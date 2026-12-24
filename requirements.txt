@@ -1,0 +1,20 @@
+# The libraries of the Cepuk server, installed by install.sh and windows/setup.ps1.
+# Exact versions: a newer FastAPI, for example, no longer has what main_impl.py calls.
+uvicorn==0.40.0
+fastapi==0.128.0
+starlette==0.50.0
+pydantic==2.12.5
+httpx==0.28.1
+requests==2.32.5
+certifi==2026.10.23
+PyYAML==6.0.3
+pillow==13.0.0
+cryptography==50.0.2
+python-docx==1.2.0
+openpyxl==3.1.5
+pypdf==6.21.4
+python-multipart==0.0.22
+fpdf2==2.9.0
+# Windows and a bare Linux have no time zone database of their own: without it ZoneInfo fails and the
+# server never starts.
+tzdata==2026.6

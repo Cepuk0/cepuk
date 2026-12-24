@@ -1,0 +1,3643 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <!--brand head-->
+  <style>
+    html, body { overflow: hidden; overscroll-behavior: none; }
+    /* one look, the dark one of every page of Cepuk, whatever the system prefers */
+    html { height: 100%; color-scheme: dark; }
+    body { 
+      font-family: sans-serif; 
+      margin: 0; 
+      padding: 0; 
+      background: #0b0b0b; 
+      color: #eee; 
+      height: 100vh;
+      height: var(--app-h, 100dvh);
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .header {
+      position: relative;
+      padding: 8px 12px;
+      background: #141414;
+      border-bottom: 1px solid #2a2a2a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 8px;
+      z-index: 40;
+    }
+    
+    #headerText {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      flex: 1;
+    }
+    
+    #userId { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    
+    .agent-user-id {
+      font-weight: bold;
+      cursor: pointer;
+    }
+    
+    .settings-button {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid #2a2a2a;
+      background: #1f1f1f;
+      color: #eee;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    
+    /* the switches fold behind the single ⚙ button on every screen: a sheet on a phone, a panel
+       under the button on a wide one */
+    .settings-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 8px;
+      right: 8px;
+      z-index: 45;
+      box-sizing: border-box;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
+      font-size: 14px;
+      max-width: calc(100vw - 16px);
+      max-height: calc(100vh - 90px);
+      max-height: calc(100dvh - 90px);
+      overflow-y: auto;
+      /* a long mission name or commit token has no space to break on; let it wrap instead of
+         pushing the whole menu past the edge of the phone screen */
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    /* one column: let each row shrink to the menu width so a long mission name wraps instead of
+       widening the flex line and pushing the block off the phone screen */
+    .settings-menu > * { min-width: 0; }
+    .settings-menu > button { align-self: flex-start; }
+    .settings-version { min-width: 0; }
+    .settings-changelog { min-width: 0; }
+    .settings-menu.open { display: flex; }
+    @media (min-width: 481px) {
+      .settings-menu { left: auto; width: 420px; }
+    }
+    
+    .settings-menu label { display: flex; align-items: center; gap: 6px; }
+
+    /* Mesh choice card: polite explanation + two buttons of equal width, no default selected.
+       Pinned as its own flex row between the feed and the input (flex: 0 0 auto) so it keeps its
+       place while the feed scrolls above it and is fully visible in the window without scrolling. */
+    .mesh-choice-card {
+      flex: 0 0 auto;
+      border: 1px solid #2a2a2a; border-radius: 12px; padding: 14px; margin: 10px;
+      background: #161616; color: #eee; box-sizing: border-box;
+    }
+    .mesh-choice-text { white-space: pre-line; margin-bottom: 12px; line-height: 1.4; }
+    .mesh-choice-buttons { display: flex; gap: 10px; }
+    .mesh-choice-btn {
+      flex: 1 1 0; box-sizing: border-box; padding: 10px; border-radius: 8px;
+      border: 1px solid #2a2a2a; background: #1c1c1c; color: #eee; font-size: 16px; cursor: pointer;
+    }
+    .mesh-setting-row { color: #eee; }
+    .mesh-change-btn {
+      background: #1c1c1c; color: #eee; border: 1px solid #2a2a2a; border-radius: 6px;
+      padding: 4px 10px; cursor: pointer;
+    }
+    /* Trust-mode choice card: three equal buttons of a row (mode names), wrapping on a narrow
+       window. It reuses the mesh card's frame; only the number of buttons differs. */
+    .trust-choice-btn { flex: 1 1 30%; text-align: center; }
+    /* Lab-question card reuses the pinned mesh frame; the free-answer row is an input + send. */
+    .lab-answer-row { display: flex; gap: 10px; margin-top: 10px; }
+    #lab-answer-input {
+      flex: 1 1 auto; box-sizing: border-box; padding: 10px; border-radius: 8px;
+      border: 1px solid #2a2a2a; background: #1c1c1c; color: #eee; font-size: 16px;
+    }
+    .lab-question-btn { flex: 1 1 0; text-align: center; }
+    
+    #uninstall-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .settings-version { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; color: #9a9a9a; }
+    .update-row { display: flex; flex-direction: column; gap: 8px; max-width: 100%; }
+    .update-text { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.4; }
+    .update-text:empty { display: none; }
+    .update-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .settings-changelog summary { cursor: pointer; color: #eee; }
+    .settings-changelog-deploy { color: #eee; margin-top: 4px; }
+    .settings-changelog-missions { margin: 2px 0 0 18px; padding: 0; color: #9a9a9a; }
+    
+    .chat-container {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    
+    .home-link {
+      color: #eee;
+      text-decoration: none;
+      font-size: 16px;
+    }
+    
+    .card-strip {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      align-items: center;
+      height: 44px;
+      box-sizing: border-box;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 0 12px;
+      background: #141414;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    
+    .card-strip::-webkit-scrollbar { display: none; }
+    
+    .strip-card {
+      flex: 0 0 auto;
+      font-size: 16px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid #2a2a2a;
+      background: #1f1f1f;
+      color: #eee;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    
+    .strip-card.active { border-color: #7ce2b0; }
+    
+    /* The data of a tapped card opens as a sheet that floats above the feed, just over the input
+       line: the feed of the chat and its input keep their place, and the open chip closes it. */
+    .strip-data {
+      position: fixed;
+      left: 8px;
+      right: 8px;
+      bottom: 100px;
+      max-height: 55vh;
+      overflow: auto;
+      padding: 12px;
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
+      z-index: 60;
+    }
+    .strip-data h2 { font-size: 18px; margin: 0 0 6px; }
+    .strip-data p, .strip-data ul, .strip-data li, .strip-data summary { font-size: 16px; margin: 4px 0; }
+    .strip-data a { font-size: 16px; color: inherit; }
+    .strip-data[hidden] { display: none; }
+    
+    .message {
+      margin-bottom: 12px;
+      max-width: 800px;
+    }
+    
+    .message.user {
+      margin-left: auto;
+      text-align: right;
+    }
+    
+    .message.agent {
+      margin-right: auto;
+    }
+    
+    .message-content {
+      white-space: pre-wrap;
+      line-height: 1.35;
+      padding: 10px;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+    }
+    
+    .message-attachments {
+      margin-top: 4px;
+      font-size: 13px;
+      color: #888;
+      overflow-wrap: anywhere;
+    }
+    
+    .message.user .message-content {
+      background: #2a4d7d;
+      border: 1px solid #3a6d9d;
+    }
+    
+    .message.agent .message-content {
+      background: #2a2a2a;
+      border: 1px solid #3a3a3a;
+    }
+    
+    .thinking-indicator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px;
+      background: #2a2a2a;
+      border-radius: 8px;
+      border: 1px solid #3a3a3a;
+      max-width: 800px;
+    }
+    
+    .thinking-indicator .status-line,
+    .thinking-indicator span {
+      margin-left: 0;
+    }
+    
+    /* ---- the live brand drop: the shared web/brand/drop.js module owns the lamp, the
+       lava blobs, the flyer, the pop and the ghost; the chat adds only its own touches:
+       the breathe of the waiting box and the phase the bubble opens in ---- */
+    .brand-goo { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+    .lamp-wrap { display: inline-flex; flex: 0 0 auto; }
+
+    /* the approved sign of 22.11 stands between the lamp and the user name; the file of the sign
+       is taken as it is and only its height follows the header row, which the lamp of
+       web/brand/drop.js makes 44 px tall (the width is the sign's own ratio) */
+    .brand-wordmark { flex: 0 0 auto; height: 44px; width: auto; }
+
+    @keyframes drop-box-breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+    .thinking-indicator .drop-box { animation: drop-box-breathe 2.2s ease-in-out infinite; }
+    .thinking-indicator .b1 { animation-delay: -0.8s; }
+
+    .actions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 8px;
+    }
+    
+    .message-time {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .message-duration {
+      font-size: 12px;
+      color: #888;
+      margin-top: 2px;
+    }
+
+    .action-item {
+      font-size: 12px;
+      color: #aaa;
+      padding: 4px;
+      background: #1a1a1a;
+      border-radius: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .actions-toggle {
+      font-size: 12px;
+      color: #888;
+      cursor: pointer;
+      margin-top: 6px;
+      padding: 4px 8px;
+      display: inline-block;
+    }
+    
+    .actions-toggle:hover {
+      text-decoration: underline;
+    }
+    
+    .input-area {
+      padding: 12px;
+      background: #141414;
+      border-top: 1px solid #2a2a2a;
+      flex: 0 0 auto;
+    }
+    
+    textarea {
+      width: 100%;
+      min-height: 0;
+      resize: vertical;
+      padding: 5px 10px;
+      line-height: 20px;
+      border-radius: 8px;
+      border: 1px solid #2a2a2a;
+      background: #0f0f0f;
+      color: #eee;
+      font-size: 15px;
+      box-sizing: border-box;
+      max-height: 112px;
+      overflow-y: auto;
+    }
+    
+    .attachment-chips {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    
+    .chip {
+      background: #2a4d7d;
+      border: 1px solid #3a6d9d;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    
+    .chip .remove {
+      cursor: pointer;
+      color: #ff5555;
+    }
+    
+    .chip.uploading {
+      opacity: 0.75;
+      font-style: italic;
+    }
+    
+    .send-button,
+    .input-button {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #2a2a2a;
+      background: #1f1f1f;
+      color:#eee;
+      cursor:pointer;
+      font-size: 16px;
+    }
+    
+    .send-button:hover,
+    .input-button:hover {
+      background: #2a2a2a;
+    }
+    
+    .mic-button.recording {
+      background: #7a2b2b;
+      border-color: #b04a4a;
+      color: #ffeaea;
+      font-style: italic;
+    }
+    
+    .talk-mode-button.on {
+      background: #2b4a7a;
+      border-color: #4a6ab0;
+      color: #eaeaff;
+      font-style: italic;
+    }
+    
+    .talk-state {
+      width: 100%;
+      font-size: 13px;
+      color: #aaa;
+      font-style: italic;
+    }
+    
+    .debug-line {
+      width: 100%;
+      font-size: 12px;
+      color: #88aadd;
+      font-family: monospace;
+      display: none;
+    }
+    
+    body.debug .debug-line { display: block; }
+    
+    .debug-panel {
+      padding: 8px 12px;
+      background: #141414;
+      border-top: 1px solid #2a2a2a;
+      font-family: monospace;
+      font-size: 12px;
+      color: #88aadd;
+    }
+
+    .debug-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tts-button {
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #2a2a2a;
+      background: #1f1f1f;
+      color: #eee;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    
+    .tts-error {
+      color: #ff5555;
+      font-size: 12px;
+      margin-left: 6px;
+    }
+    
+    .auto-speak-setting {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-right: 8px;
+      font-size: 14px;
+    }
+    
+    input[type="file"] {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #2a2a2a;
+      background: #0f0f0f;
+      color:#eee;
+    }
+    
+    .error-message {
+      color: #ff5555;
+      padding: 10px;
+      margin-top: 8px;
+      background: #2a1a1a;
+      border-radius: 8px;
+      border: 1px solid #5a2a2a;
+    }
+    
+    /* reduced motion: no flight, no morphing, only a short disappearance; the body prefix
+       keeps these wins over the module styles, which are injected into head afterwards */
+    @media (prefers-reduced-motion: reduce) {
+      body .brand-lamp .blob { animation: none; }
+      body .brand-lamp.recoil .lava { animation: none; }
+      body .brand-lamp.detach .b4 { animation: none; }
+      body .thinking-indicator .drop-box { animation: none; }
+      body .lava.pop { animation-duration: .18s; }
+      body .spray { animation-duration: .18s; }
+    }
+    body.reduce-motion .brand-lamp .blob { animation: none; }
+    body.reduce-motion .brand-lamp.recoil .lava { animation: none; }
+    body.reduce-motion .thinking-indicator .drop-box { animation: none; }
+    body.reduce-motion .lava.pop { animation-duration: .18s; }
+    body.reduce-motion .spray { animation-duration: .18s; }
+    body.reduce-motion .splash-overlay { transition: none; }
+    .message-resume {
+      border-left: 2px solid #4a4a4a;
+      padding-left: 8px;
+    }
+    .message-resume-note {
+      margin-top: 4px;
+      font-size: 12px;
+      font-style: italic;
+      color: #8a8a8a;
+    }
+  </style>
+</head>
+<body>
+  <!-- The shared splash module plays the brand film on a black overlay before the interface. -->
+  <script src="/brand/splash.js"></script>
+  <script src="/brand/drop.js"></script>
+  <svg class="brand-goo" aria-hidden="true" focusable="false">
+    <filter id="goo">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.6" result="blur"/>
+      <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/>
+    </filter>
+  </svg>
+    <div class="header">
+      <!--home link-->
+      <div id="headerText"><span class="lamp-wrap"><span class="brand-lamp logo"><span class="lava"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span></span></span></span><img src="/brand/wordmark_clear.svg" class="brand-wordmark" id="brand-wordmark" alt="Cepuk"><span class="agent-user-id" id="userId"></span></div>
+      <button id="settings-button" class="settings-button" onclick="toggleSettings()" aria-label="Settings">⚙</button>
+      <button id="game-button" class="settings-button" style="display:none" onclick="gameMode('on')">🎮</button>
+      <div class="settings-menu" id="settings-menu">
+        <div class="settings-title" id="settings-title"></div>
+        <label><span><span id="language-label"></span>:</span>
+          <select id="lang" style="background: #141414; color: #eee; border: 1px solid #2a2a2a; padding: 4px; border-radius: 4px;" onchange="chooseLanguage(this.value)">
+            <option value="ru">Русский</option>
+            <option value="de">Deutsch</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label title="ui sounds"><span id="ui-sounds-label"></span>
+          <input type="checkbox" id="sound-toggle" checked onchange="rememberUiSetting(this)">🔈
+        </label>
+        <label title="chime"><span id="chime-label"></span>
+          <input type="checkbox" id="chime-toggle" checked onchange="rememberUiSetting(this)">🔔
+        </label>
+        <label title="think ticks"><span id="tick-label"></span> ⏱
+          <input type="checkbox" id="tick-toggle" checked onchange="rememberUiSetting(this)">⏱
+        </label>
+        <label><span id="splash-label"></span>
+          <select id="splash-mode" onchange="rememberSplashMode(this)">
+            <option value="always" id="splash-opt-always"></option>
+            <option value="on_start" id="splash-opt-on-start"></option>
+            <option value="off" id="splash-opt-off"></option>
+          </select>
+        </label>
+        <label class="talk-pause-setting" title="talk pause" data-setting="talk_pause_s">
+          <span id="pause-setting-label"></span>
+          <select id="talk-pause" data-setting="talk_pause_s" onchange="rememberTalkPause(this)">
+            <option value="1.2">1.2</option>
+            <option value="1.8">1.8</option>
+            <option value="2.5">2.5</option>
+          </select>
+        </label>
+        <label class="auto-speak-setting" title="auto-speak"><span id="auto-speak-label"></span>
+          <input type="checkbox" id="auto-speak" onchange="toggleAutoSpeak(this)">🔊
+        </label>
+        <label class="talk-fillers-setting" title="filler phrases" data-setting-label="talk_fillers">
+          <input type="checkbox" id="talk-fillers" data-setting="talk_fillers" onchange="rememberTalkFillers(this)">
+          <span id="fillers-setting-label"></span>
+        </label>
+        <label><span id="reduce-motion-label"></span>
+          <input type="checkbox" id="reduce-motion" onchange="applyReduceMotion(this)">
+        </label>
+        <div class="mesh-setting-row">Mesh: <span id="mesh-setting-value"></span></div>
+        <button type="button" class="mesh-change-btn" id="mesh-change-btn" onclick="showMeshCard()"></button>
+        <div class="mesh-setting-row"><span id="trust-mode-label"></span>: <span id="trust-mode-value"></span></div>
+        <button type="button" class="mesh-change-btn" id="trust-change-btn" onclick="showTrustCard()"></button>
+        <!--version block-->
+        <div id="update-row" class="update-row" style="display:none">
+          <div id="update-text" class="update-text" role="status"></div>
+          <div class="update-buttons">
+            <button type="button" class="mesh-change-btn" id="update-install-btn" onclick="updateAct('install')"></button>
+            <button type="button" class="mesh-change-btn" id="update-check-btn" onclick="updateAct('check')"></button>
+            <button type="button" class="mesh-change-btn" id="update-back-btn" onclick="updateAct('rollback')"></button>
+          </div>
+          <label><input type="checkbox" id="update-auto" onchange="updateAct(this.checked ? 'auto_on' : 'auto_off')">
+            <span id="update-auto-label"></span></label>
+        </div>
+        <div id="uninstall-row" class="mesh-setting-row">
+          <span id="uninstall-label"></span>
+          <button type="button" class="mesh-change-btn" id="uninstall-keep-btn" onclick="showUninstallCard()"></button>
+          <button type="button" class="mesh-change-btn" id="uninstall-all-btn" onclick="showUninstallCard()"></button>
+        </div>
+      </div>
+    </div>
+  
+  <!--card strip-->
+  <div class="chat-container" id="chatContainer">
+    <!-- Messages will be displayed here -->
+  </div>
+  
+  <!-- The Mesh choice card is a pinned block of its own, sitting between the scrolling feed and the
+       input: it stays put while the feed scrolls to the newest line, is fully visible without any
+       scroll, and never covers the newest message or the input. Same question, same two equal buttons. -->
+  <div id="mesh-choice-card" class="mesh-choice-card" style="display:none">
+    <div class="mesh-choice-text" id="mesh-choice-text"></div>
+    <div class="mesh-choice-buttons">
+      <button type="button" id="mesh-yes-btn" class="mesh-choice-btn" onclick="meshChoose('yes')"></button>
+      <button type="button" id="mesh-no-btn" class="mesh-choice-btn" onclick="meshChoose('no')"></button>
+      <button type="button" id="mesh-cancel-btn" class="mesh-choice-btn" onclick="hideMeshCard()"></button>
+    </div>
+  </div>
+  
+  <!-- The game pause: the same pinned frame, shown while the person plays and the model is unloaded. -->
+  <div id="game-card" class="mesh-choice-card" style="display:none">
+    <div class="mesh-choice-text" id="game-text"></div>
+    <div class="mesh-choice-buttons">
+      <button type="button" id="game-back-btn" class="mesh-choice-btn" onclick="gameMode('off')"></button>
+    </div>
+  </div>
+  
+  <!-- The trust-mode choice card: the same pinned frame as the Mesh card, but three equal buttons —
+       the three trust modes. The server writes the current mode into hidden #trust-state; the words
+       of the buttons come from the page dictionary, and the explanation of each mode is the server's. -->
+  <div id="trust-mode-card" class="mesh-choice-card" style="display:none">
+    <div class="mesh-choice-text" id="trust-mode-text"></div>
+    <div class="mesh-choice-buttons">
+      <button type="button" id="trust-question-btn" class="mesh-choice-btn trust-choice-btn" onclick="trustChoose('question')"></button>
+      <button type="button" id="trust-hybrid-btn" class="mesh-choice-btn trust-choice-btn" onclick="trustChoose('hybrid')"></button>
+      <button type="button" id="trust-trust-btn" class="mesh-choice-btn trust-choice-btn" onclick="trustChoose('trust')"></button>
+      <button type="button" id="trust-cancel-btn" class="mesh-choice-btn trust-choice-btn" onclick="hideTrustCard()"></button>
+    </div>
+  </div>
+  
+  <!-- The removal dialog: the two buttons of the removal row only open this card, so that the
+       touch on removal can be taken back. Nothing here deletes anything and nothing is sent —
+       a running server never removes itself; the real removal is only the Cepuk-Uninstall.cmd /
+       uninstall.sh a person runs. «Cancel» closes the card with no request and no change. -->
+  <div id="uninstall-choice-card" class="mesh-choice-card" style="display:none">
+    <div class="mesh-choice-text" id="uninstall-choice-text"></div>
+    <div class="mesh-choice-buttons">
+      <button type="button" id="uninstall-cancel-btn" class="mesh-choice-btn" onclick="hideUninstallCard()"></button>
+    </div>
+  </div>
+  
+  <!-- The lab-question card: the same pinned frame as the Mesh card. The server writes the question
+       awaiting the owner into a hidden lab-question state div; the script shows the ask, builds one button
+       per offered option and keeps a free-answer field. The answer posts back to this page's own route,
+       exactly like the Mesh and trust cards, and the card closes with the lab's own confirmation. -->
+  <div id="lab-question-card" class="mesh-choice-card" style="display:none">
+    <div class="mesh-choice-text" id="lab-question-text"></div>
+    <div id="lab-question-buttons" class="mesh-choice-buttons"></div>
+    <div class="lab-answer-row">
+      <input type="text" id="lab-answer-input" />
+      <button type="button" id="lab-answer-send" class="mesh-choice-btn" onclick="sendLabAnswer()"></button>
+    </div>
+  </div>
+  
+  <div class="input-area">
+    <textarea id="messageInput" rows="2"></textarea>
+    
+    <div class="attachment-chips" id="attachmentChips"></div>
+    
+    <button class="input-button" onclick="showFileSelection()"></button>
+    <button class="input-button mic-button" id="mic-button" onclick="toggleRecording()"></button>
+    <button class="input-button talk-mode-button" id="talk-mode"></button>
+    <input type="file" id="fileInput" multiple style="display: none;" />
+    
+    <button class="send-button" onclick="sendMessage()"></button>
+    <div class="talk-state" id="talk-state"></div>
+    <div class="debug-line" id="talk-counters"><span id="debug-flight">0 in flight</span> · <span id="debug-rustles">0 rustles dropped</span></div>
+  </div>
+
+  <!-- Debug panel, opened with ?debug=1: live RMS, noise floor, echo floor and the real state -->
+  <div class="debug-panel" id="debug-panel" hidden>
+    <div class="debug-row">RMS: <span id="debug-rms">0</span></div>
+    <div class="debug-row">noise floor: <span id="debug-noise-floor">0</span></div>
+    <div class="debug-row">echo floor: <span id="debug-echo-floor">0</span></div>
+    <div class="debug-row">state: <span id="debug-state">idle</span></div>
+    <div class="debug-row">recorder: <span id="debug-recorder">inactive</span></div>
+    <div class="debug-row">sent clips: <span id="debug-clips">0</span></div>
+    <div class="debug-row">mic level from: <span id="debug-mic-muted">no</span></div>
+    <div class="debug-row">mic track: <span id="debug-mic">unknown</span></div>
+  </div>
+
+  <script>
+    // The drop icon of Cepuk, always before the brand word in the header
+    const BRAND_ICON_HTML = '<img class="brand-icon" src="/brand/icon_app_32.png" alt="Cepuk" width="24" height="24" />';
+
+    // Talk mode detector config: the numbers the quiet-speech path works with
+    const TALK_CONFIG = {
+      noiseFloorMs: 400,        // the noise floor is measured only while nothing plays: 400 ms after playback ends
+      noiseFloorCap: 0.01,      // the top level of room noise: a sample above it is speech, so it never becomes the floor
+      minRms: 0.006,            // an absolute minimum: below it nothing counts as speech
+      speechFactor: 2.5,        // speech is RMS above noise_floor * 2.5, so quiet speech is still speech
+      silenceMs: 1800,          // the clip ends only after the configured pause (default 1.8 s) of unbroken silence, never before 2.5 s
+      minClipMs: 2500,          // a clip is never shorter than 2.5 s
+      hardLimitMs: 30000,       // hard limit: 30 s for one utterance
+      watchdogMs: 3000,         // talk mode is on but nothing records for 3 s: re-arm, or say so honestly
+      rustleSpeechMs: 500,      // speech shorter than this is a rustle, not a phrase: nothing is sent, only counted
+      uploadAbortMs: 15000,     // base wait for an upload; uploadDeadlineMs() adds room for the clip length
+      echoFloorFactor: 3,       // echo floor: the level the mic hears while our own audio plays; barge-in needs RMS above echo_floor * 3
+      bargeInSustainMs: 300,    // the level must stay above the echo floor for at least 300 ms
+      bargeInGuardMs: 800,      // never a barge-in in the first 800 ms of a playback
+      idleResetMs: 8000,        // 8 s of listening with no speech: back to idle listening, nothing is sent
+      voicePeriodicity: 0.5,    // a voice repeats itself from period to period at least this much; a rustle or a knock does not
+      voiceMinMs: 80,           // this much voice opens a speech segment while listening; anything less is a sound of the room
+      voiceHangMs: 700,         // hissing consonants and short stops inside words: the voice is not over yet
+      pausedSilenceMs: 1200,    // our answer is held for a short sound: decide sooner whether it goes on
+      resumeRewindMs: 1000      // a held answer goes on one second earlier, so no word is lost
+    };
+
+    // A question stays pending until its own answer arrives; a transcript already answered must not start a new job
+    let pendingJobs = {};
+    let answeredTranscripts = new Set();
+
+    // Inline dictionary for UI elements in different languages
+    const translations = {
+      ru: {
+        "file_note_title": "Cepuk ещё не запущен",
+        "file_note_text": "Вы открыли страницу как файл. Откройте папку windows, дважды щёлкните Cepuk-Setup и дождитесь конца установки. Потом чат живёт здесь:",
+        "send_button": "Отправить",
+        "attach_file": "Прикрепить файл",
+        "mic_button": "Микрофон",
+        "mic_recording": "Запись…",
+        "mic_error": "Микрофон недоступен",
+        "no_speech": "Не расслышал, скажи ещё раз",
+        "tts_button": "Озвучить",
+        "tts_error": "Не получилось озвучить, попробуй ещё раз",
+        "placeholder": "Напишите сообщение...",
+        "user_id": "Вы",
+        "actions": "Действия",
+        "collapse": "Свернуть",
+        "thinking": "Вспоминаю…",
+        "thinking_secs": "Думаю… {s} с",
+        "error_prefix": "Не получилось: ",
+        "upload_error": "Ошибка загрузки файла",
+        "uploading": "Загрузка…",
+        "recognizing": "распознаю…",
+        "send_error": "Ошибка отправки сообщения",
+        "server_error": "Произошла ошибка обработки",
+        "prompt_name": "Введите имя пользователя:",
+        "attach_marker": "вложение",
+        "transcript_label": "🎤 расшифровка:",
+        "transcript_empty": "(не удалось распознать)",
+        "audio_marker": "Голосовое сообщение, расшифровка",
+        "talk_mode": "Говорить",
+        "talk_listening": "Слушаю…",
+        "talk_thinking": "Думаю…",
+         "talk_speaking": "Говорю…",
+        "talk_idle": "Слушаю, но речи нет…",
+        "talk_broken": "Запись не идёт: микрофон не удалось перезапустить",
+        "header_text": "Cepuk",
+        "duration_unit": "с",
+        "queue_line": "в очереди: ",
+        "pause_setting": "Пауза перед отправкой",
+        "fillers_setting": "Фразы-заполнители",
+        "settings": "Настройки",
+        "uninstall_title": "Удаление Cepuk",
+        "uninstall_dialog": "На этой странице ничего не удаляется: работающий Cepuk не может удалить сам себя.\n\nЧтобы удалить его, запустите на компьютере, где он установлен:\n{command}\n\nТам Cepuk сначала спросит, оставить ли память и настройки. Ваши собственные файлы он не трогает.",
+        "language_label": "Язык",
+        "ui_sounds": "Звуки интерфейса",
+        "chime_setting": "Звук-уведомление",
+        "think_ticks": "Тики-капли",
+        "splash_setting": "Заставка (splash)",
+        "splash_always": "всегда",
+        "splash_on_start": "только при запуске",
+        "splash_off": "выкл",
+        "auto_speak_setting": "Речь: озвучивать ответы",
+        "reduce_motion": "Уменьшить движение",
+        "mesh_yes": "Да",
+        "mesh_no": "Нет",
+        "mesh_change": "Изменить",
+        "lab_answer_send": "Ответить",
+        "mesh_choice_yes": "да",
+        "mesh_choice_no": "нет",
+        "mesh_choice_unset": "не выбрано",
+        "cancel": "Отмена",
+        "trust_mode_label": "Режим управления",
+        "trust_change": "Изменить",
+        "trust_mode_question": "Всё через вопрос",
+        "trust_mode_hybrid": "Гибрид",
+        "trust_mode_trust": "Полное доверие",
+        "game_button": "Играю: освободить видеокарту",
+        "game_freeing": "Освобождаю видеокарту…",
+        "game_free": "Видеокарта свободна, приятной игры! Я на паузе и ничего не загружаю.",
+        "game_busy": "Модель ещё заканчивает работу. Видеокарта пока занята, пробую дальше…",
+        "game_failed": "Не получилось связаться с Cepuk. Попробуйте ещё раз.",
+        "game_back": "Я вернулся",
+        "update_check": "Проверить обновления",
+        "update_install": "Обновить до {v}",
+        "update_back": "Вернуть версию {v}",
+        "update_auto": "Обновляться самому, когда со мной не разговаривают",
+        "update_looking": "Проверяю…",
+        "update_loading": "Скачиваю и проверяю новую версию…",
+        "update_running": "Обновляюсь. Страница оживёт примерно через минуту…",
+        "queue_note": "Секунду, сначала отвечу на предыдущее",
+        "rustle": "шорох",
+        "rustle_dropped": "отсеян",
+        "rustle_too_short": "слишком короткий",
+        "stt_failed": "Не удалось распознать речь",
+        "stt_too_long": "запись слишком длинная, разбей на части",
+        "stt_timeout": "сервер распознавания не успел ответить",
+        "stt_unavailable": "сервер распознавания недоступен",
+        "stt_bad_response": "сервер вернул непонятный ответ",
+        "retry_send": "Повторить отправку",
+        "steps": {}
+      },
+      de: {
+        "file_note_title": "Cepuk läuft noch nicht",
+        "file_note_text": "Du hast die Seite als Datei geöffnet. Öffne den Ordner windows, doppelklicke auf Cepuk-Setup und warte, bis die Installation fertig ist. Danach findest du den Chat hier:",
+        "send_button": "Senden",
+        "attach_file": "Datei anhängen",
+        "mic_button": "Mikrofon",
+        "mic_recording": "Aufnahme…",
+        "mic_error": "Mikrofon nicht verfügbar",
+        "no_speech": "Ich habe dich nicht gehört, bitte sag es noch einmal",
+        "tts_button": "Vorlesen",
+        "tts_error": "Ich konnte das nicht vorsprechen, versuch nochmal",
+        "placeholder": "Nachricht schreiben...",
+        "user_id": "Du",
+        "actions": "Aktionen",
+        "collapse": "Einklappen",
+        "thinking": "Erinnere mich…",
+        "thinking_secs": "Ich denke… {s} s",
+        "error_prefix": "Fehler: ",
+        "upload_error": "Datei-Upload fehlgeschlagen",
+        "uploading": "Wird hochgeladen…",
+        "recognizing": "erkenne…",
+        "send_error": "Senden fehlgeschlagen",
+        "server_error": "Fehler bei der Verarbeitung",
+        "prompt_name": "Benutzernamen eingeben:",
+        "attach_marker": "Anhang",
+        "transcript_label": "🎤 Transkript:",
+        "transcript_empty": "(Konnte nicht erkannt werden)",
+        "talk_mode": "Sprechen",
+        "talk_listening": "Ich höre zu…",
+        "talk_thinking": "Ich denke nach…",
+         "talk_speaking": "Ich spreche…",
+        "talk_idle": "Keine Sprache, warte…",
+        "talk_broken": "Aufnahme läuft nicht: das Mikrofon konnte nicht neu gestartet werden",
+        "header_text": "Cepuk",
+        "duration_unit": "s",
+        "queue_line": "in der Warteschlange: ",
+        "pause_setting": "Pause vor dem Senden",
+        "fillers_setting": "Füllphrasen",
+        "settings": "Einstellungen",
+        "uninstall_title": "Cepuk entfernen",
+        "uninstall_dialog": "Auf dieser Seite wird nichts gelöscht: Solange Cepuk läuft, kann er sich nicht selbst entfernen.\n\nUm ihn zu entfernen, starte auf dem Computer, auf dem er installiert ist:\n{command}\n\nDort fragt Cepuk zuerst, ob Gedächtnis und Einstellungen bleiben sollen. Deine eigenen Dateien rührt er nicht an.",
+        "language_label": "Sprache",
+        "ui_sounds": "UI-Klänge",
+        "chime_setting": "Klingelton",
+        "think_ticks": "Tropf-Ticks",
+        "splash_setting": "Startfilm (splash)",
+        "splash_always": "immer",
+        "splash_on_start": "nur beim Start",
+        "splash_off": "aus",
+        "auto_speak_setting": "Sprache: Antworten vorlesen",
+        "reduce_motion": "Bewegung reduzieren",
+        "mesh_yes": "Ja",
+        "mesh_no": "Nein",
+        "mesh_change": "Ändern",
+        "lab_answer_send": "Antworten",
+        "mesh_choice_yes": "ja",
+        "mesh_choice_no": "nein",
+        "mesh_choice_unset": "nicht gewählt",
+        "cancel": "Abbrechen",
+        "trust_mode_label": "Steuerungsmodus",
+        "trust_change": "Ändern",
+        "trust_mode_question": "Alles per Rückfrage",
+        "trust_mode_hybrid": "Hybrid",
+        "trust_mode_trust": "Vollstes Vertrauen",
+        "game_button": "Spielen: Grafikkarte freigeben",
+        "game_freeing": "Ich gebe die Grafikkarte frei…",
+        "game_free": "Die Grafikkarte ist frei, viel Spaß beim Spielen! Ich mache Pause und lade nichts.",
+        "game_busy": "Das Modell arbeitet noch. Die Grafikkarte ist noch belegt, ich versuche es weiter…",
+        "game_failed": "Cepuk ist nicht erreichbar. Bitte versuchen Sie es noch einmal.",
+        "game_back": "Ich bin zurück",
+        "update_check": "Nach Updates sehen",
+        "update_install": "Auf {v} aktualisieren",
+        "update_back": "Zurück zu Version {v}",
+        "update_auto": "Selbst aktualisieren, wenn niemand mit mir spricht",
+        "update_looking": "Ich sehe nach…",
+        "update_loading": "Ich lade und prüfe die neue Version…",
+        "update_running": "Ich aktualisiere mich. Die Seite ist in etwa einer Minute wieder da…",
+        "queue_note": "Einen Moment, zuerst beantworte ich die frühere Frage",
+        "rustle": "Rascheln",
+        "rustle_dropped": "verworfen",
+        "rustle_too_short": "zu kurz",
+        "stt_failed": "Sprache konnte nicht erkannt werden",
+        "stt_too_long": "Aufnahme zu lang, bitte in Teile aufteilen",
+        "stt_timeout": "Der Server hat nicht rechtzeitig geantwortet",
+        "stt_unavailable": "Der Server ist nicht erreichbar",
+        "stt_bad_response": "Der Server gab eine unverständliche Antwort",
+        "retry_send": "Senden wiederholen",
+        "steps": {
+          "Вспоминаю…": "Erinnere mich…",
+          "Думаю…": "Denke nach…",
+          "Выполняю: ": "Führe aus: "
+        }
+      },
+      en: {
+        "file_note_title": "Cepuk is not running yet",
+        "file_note_text": "You opened this page as a file. Open the windows folder, double-click Cepuk-Setup and wait for the installation to finish. After that the chat lives here:",
+        "send_button": "Send",
+        "attach_file": "Attach file",
+        "mic_button": "Microphone",
+        "mic_recording": "Recording…",
+        "mic_error": "Microphone not available",
+        "no_speech": "I did not hear you, please say it again",
+        "tts_button": "Speak",
+        "tts_error": "I couldn't say that out loud, try again",
+        "placeholder": "Write a message...",
+        "user_id": "You",
+        "actions": "Actions",
+        "collapse": "Collapse",
+        "thinking": "Recalling…",
+        "thinking_secs": "Thinking… {s} s",
+        "error_prefix": "Error: ",
+        "upload_error": "File upload failed",
+        "uploading": "Uploading…",
+        "recognizing": "recognizing…",
+        "send_error": "Message send failed",
+        "server_error": "Processing error",
+        "prompt_name": "Enter user name:",
+        "attach_marker": "attachment",
+        "transcript_label": "🎤 transcript:",
+        "transcript_empty": "(could not be recognized)",
+        "talk_mode": "Talk",
+        "talk_listening": "Listening…",
+        "talk_thinking": "Thinking…",
+         "talk_speaking": "Speaking…",
+        "talk_idle": "No speech, waiting…",
+        "talk_broken": "Recording is not running: the microphone could not be restarted",
+        "header_text": "Cepuk",
+        "duration_unit": "s",
+        "queue_line": "in queue: ",
+        "pause_setting": "Pause before sending",
+        "fillers_setting": "Filler phrases",
+        "settings": "Settings",
+        "uninstall_title": "Removing Cepuk",
+        "uninstall_dialog": "Nothing is deleted on this page: Cepuk cannot remove itself while it is running.\n\nTo remove it, start this on the computer where it is installed:\n{command}\n\nCepuk first asks there whether to keep its memory and settings. It never touches your own files.",
+        "language_label": "Language",
+        "ui_sounds": "UI sounds",
+        "chime_setting": "Chime sound",
+        "think_ticks": "Drip ticks",
+        "splash_setting": "Splash",
+        "splash_always": "always",
+        "splash_on_start": "only at launch",
+        "splash_off": "off",
+        "auto_speak_setting": "Speech: read answers aloud",
+        "reduce_motion": "Reduce motion",
+        "mesh_yes": "Yes",
+        "mesh_no": "No",
+        "mesh_change": "Change",
+        "lab_answer_send": "Answer",
+        "mesh_choice_yes": "yes",
+        "mesh_choice_no": "no",
+        "mesh_choice_unset": "not chosen",
+        "cancel": "Cancel",
+        "trust_mode_label": "Control mode",
+        "trust_change": "Change",
+        "trust_mode_question": "Ask every time",
+        "trust_mode_hybrid": "Hybrid",
+        "trust_mode_trust": "Full trust",
+        "game_button": "Play: free the graphics card",
+        "game_freeing": "Freeing the graphics card…",
+        "game_free": "The graphics card is free, enjoy your game! I am paused and load nothing.",
+        "game_busy": "The model is still finishing. The graphics card is still in use, I keep trying…",
+        "game_failed": "Cepuk cannot be reached. Please try again.",
+        "game_back": "I'm back",
+        "update_check": "Check for updates",
+        "update_install": "Update to {v}",
+        "update_back": "Back to version {v}",
+        "update_auto": "Update by myself when nobody is talking to me",
+        "update_looking": "Checking…",
+        "update_loading": "Downloading and checking the new version…",
+        "update_running": "Updating. The page will be back in about a minute…",
+        "queue_note": "One moment, I answer the earlier question first",
+        "rustle": "rustle",
+        "rustle_dropped": "dropped",
+        "rustle_too_short": "too short",
+        "stt_failed": "Speech could not be recognized",
+        "stt_too_long": "Recording is too long, please split it into parts",
+        "stt_timeout": "The server did not respond in time",
+        "stt_unavailable": "The server is unavailable",
+        "stt_bad_response": "The server returned an unclear answer",
+        "retry_send": "Retry sending",
+        "steps": {
+          "Вспоминаю…": "Recalling…",
+          "Думаю…": "Thinking…",
+          "Выполняю: ": "Running: "
+        }
+      }
+    };
+
+    // Opened from the folder as a file there is no server behind this page: say so instead of failing to send.
+    if (location.protocol === "file:") {
+      const texts = translations[String(navigator.language).slice(0, 2).toLowerCase()] || translations.en;
+      const note = document.createElement("div");
+      note.id = "file-note";
+      note.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#0b0b0b;color:#eee;display:flex;align-items:center;justify-content:center;padding:24px;font:18px/1.5 sans-serif";
+      note.innerHTML = `<div style="max-width:34em"><h1 style="font-size:26px">${texts.file_note_title}</h1><p>${texts.file_note_text}</p><p><a style="color:#7ab8ff" href="http://localhost:8000">http://localhost:8000</a></p></div>`;
+      document.body.appendChild(note);
+    }
+    let currentLang = "ru";
+
+    function currentLanguage() {
+      return currentLang;
+    }
+
+    function T() {
+      return translations[currentLang] || translations.ru;
+    }
+
+    // Translate a server step line (Russian) by its prefix; unknown lines unchanged
+    function translateStep(text) {
+      const map = T().steps || {};
+      const s = String(text);
+      for (const prefix in map) {
+        if (s.startsWith(prefix)) {
+          return map[prefix] + s.slice(prefix.length);
+        }
+      }
+      return s;
+    }
+
+    function actionsToggleText(n) {
+      return T().actions + " (" + n + ")";
+    }
+
+    function renderToggleText(el) {
+      el.textContent = el.dataset.expanded === "1" ? T().collapse : actionsToggleText(el.dataset.count);
+    }
+
+    // Language switching logic
+    function changeLanguage(lang) {
+      localStorage.setItem('agent_ui_lang', lang);
+      // The same cookie every page of the center reads back: a pick made here is the language of
+      // the next page the person opens, not just of this chat window.
+      document.cookie = 'cepuk_lang=' + lang + ';path=/;max-age=31536000;samesite=Lax';
+      document.documentElement.lang = lang;
+      currentLang = lang;
+      
+      const currentTranslations = translations[lang];
+      
+      // Update UI elements
+      document.getElementById("messageInput").placeholder = currentTranslations.placeholder;
+      
+      // Find and update send buttons by their onclick handlers (simpler approach)
+      const sendButtons = document.querySelectorAll('.send-button, .input-button');
+      sendButtons.forEach(button => {
+        if (button.onclick && button.onclick.toString().includes('sendMessage')) {
+          button.textContent = currentTranslations.send_button;
+         } else if (button.onclick && button.onclick.toString().includes('showFileSelection')) {
+           button.textContent = currentTranslations.attach_file;
+         } else if (button.onclick && button.onclick.toString().includes('toggleRecording')) {
+           button.textContent = button.classList.contains('recording') ? currentTranslations.mic_recording : currentTranslations.mic_button;
+         } else if (button.id === 'talk-mode') {
+           button.textContent = currentTranslations.talk_mode;
+         }
+      });
+      
+      // Update thinking indicator: a running status line is re-translated below, only the
+      // initial placeholder span takes the plain "thinking" text
+      const thinkingIndicator = document.getElementById("thinkingIndicator");
+      if (thinkingIndicator && !thinkingIndicator.querySelector('.status-line')) {
+        const dots = thinkingIndicator.querySelector('span');
+        if (dots) {
+          dots.textContent = thinkingLineText(currentTranslations);
+        }
+      }
+      
+      // Update error messages
+      const errorMessages = document.querySelectorAll('.error-message');
+      errorMessages.forEach(msg => {
+        // a plate that carries a button (a retryable recognition failure) must not be rebuilt
+        // through textContent: only its labels are re-translated, the button itself stays alive
+        if (msg.querySelector('button')) {
+          const label = msg.querySelector('.plate-text');
+          // a retry plate keeps naming the real reason after a language switch: the line comes
+          // from stt_<reason>; "other" (no stt_other key) and an unknown reason use stt_failed
+          const reason = msg.dataset.reason;
+          const body = reason ? (currentTranslations["stt_" + reason] || currentTranslations.stt_failed)
+                              : currentTranslations.stt_failed;
+          if (label) label.textContent = currentTranslations.error_prefix + (body || "") + (msg.dataset.suffix || "");
+          msg.querySelectorAll('button').forEach(b => { b.textContent = currentTranslations.retry_send; });
+          return;
+        }
+        const body = msg.dataset.key && currentTranslations[msg.dataset.key]
+          ? currentTranslations[msg.dataset.key]
+          : msg.dataset.body;
+        msg.textContent = currentTranslations.error_prefix + (body || "") + (msg.dataset.suffix || "");
+      });
+      
+      // Re-translate already rendered status, step and action lines
+      document.querySelectorAll('.step-item, .action-item, .status-line').forEach(el => {
+        const dur = el.dataset.dur;
+        el.textContent = translateStep(el.dataset.raw || el.textContent) + (dur !== "" && dur !== undefined ? " " + formatDuration(Number(dur)) : "");
+      });
+      document.querySelectorAll('.actions-toggle').forEach(renderToggleText);
+      document.querySelectorAll('.message-time').forEach(renderMessageTimeLine);
+      document.querySelectorAll('.message-duration').forEach(el => el.textContent = formatDuration(Number(el.dataset.dur)));
+      
+      // Update header and static text elements: the lamp and the sign are live brand files
+      const pauseLabel = document.getElementById("pause-setting-label");
+      if (pauseLabel) pauseLabel.textContent = currentTranslations.pause_setting;
+      const fillersLabel = document.getElementById("fillers-setting-label");
+      if (fillersLabel) fillersLabel.textContent = currentTranslations.fillers_setting;
+      // the labels of the settings menu live in the dictionary, not in the static markup
+      const menuLabels = [
+        ["settings-title", "settings"],
+        ["language-label", "language_label"],
+        ["ui-sounds-label", "ui_sounds"],
+        ["chime-label", "chime_setting"],
+        ["tick-label", "think_ticks"],
+        ["splash-label", "splash_setting"],
+        ["splash-opt-always", "splash_always"],
+        ["splash-opt-on-start", "splash_on_start"],
+        ["splash-opt-off", "splash_off"],
+        ["auto-speak-label", "auto_speak_setting"],
+        ["reduce-motion-label", "reduce_motion"],
+        ["uninstall-label", "uninstall_title"],
+      ];
+      for (const [id, key] of menuLabels) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = currentTranslations[key];
+      }
+      const settingsButton = document.getElementById("settings-button");
+      if (settingsButton) settingsButton.setAttribute("aria-label", currentTranslations.settings);
+      applyMeshState();
+      loadUninstallInfo();
+      applyTrustState();
+      applyLabQuestionState();
+      applyGameState();
+      loadUpdateState();
+    }
+
+    // The Mesh row of the gear and the choice card of the chat: the state (the owner's choice and
+    // the question of the card) is written by the page route into #mesh-state, while every word of
+    // the interface comes from the dictionary, like the labels of the neighbouring settings.
+    function applyMeshState() {
+      const state = document.getElementById("mesh-state");
+      const choice = state ? (state.dataset.choice || "unset") : "unset";
+      const card = document.getElementById("mesh-choice-card");
+      if (card) card.style.display = choice === "unset" ? "" : "none";
+      const text = document.getElementById("mesh-choice-text");
+      if (text && state && state.dataset.question) text.textContent = state.dataset.question;
+      const yes = document.getElementById("mesh-yes-btn");
+      if (yes) yes.textContent = T().mesh_yes;
+      const no = document.getElementById("mesh-no-btn");
+      if (no) no.textContent = T().mesh_no;
+      const change = document.getElementById("mesh-change-btn");
+      if (change) change.textContent = T().mesh_change;
+      // The first Mesh choice is mandatory (no default): while it is unset the pinned card has no
+      // way out. Once a choice exists the card opens from the gear on purpose, so it gets Cancel.
+      const cancel = document.getElementById("mesh-cancel-btn");
+      if (cancel) {
+        cancel.textContent = T().cancel;
+        cancel.style.display = choice === "unset" ? "none" : "";
+      }
+      const value = document.getElementById("mesh-setting-value");
+      if (value) value.textContent = T()["mesh_choice_" + choice] || T().mesh_choice_unset;
+    }
+
+    // The gear only mirrors the removal: it reads from the server WHICH two honest variants there
+    // are and the exact no-server command, and never deletes anything itself — a running server
+    // must not remove itself, so only the Cepuk-Uninstall.cmd / uninstall.sh a person runs deletes
+    // Cepuk. If the server is broken the labels simply stay as they are; removal still works.
+    let uninstallCommand = "Cepuk-Uninstall.cmd / uninstall.sh";
+    function loadUninstallInfo() {
+      const url = '/v1/uninstall/info?lang=' + encodeURIComponent(currentLanguage());
+      fetch(url, { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !Array.isArray(data.variants)) return;
+          uninstallCommand = data.command || uninstallCommand;
+          data.variants.forEach(function (v) {
+            if (!v || !v.id) return;
+            const el = document.getElementById(v.id === 'keep_data' ? 'uninstall-keep-btn'
+                        : v.id === 'remove_all' ? 'uninstall-all-btn' : '');
+            if (el) el.textContent = v.label;
+          });
+        })
+        .catch(function () { /* offline/broken server: the .cmd still does the honest removal */ });
+    }
+
+    // The game pause: #game-state is written by the page route only where Cepuk may unload the
+    // model; data-phase is the page's own step (freeing, free, busy, failed).
+    function applyGameState() {
+      const state = document.getElementById("game-state");
+      const on = !!(state && state.dataset.on);
+      const button = document.getElementById("game-button");
+      if (button) {
+        button.style.display = state && !on ? "" : "none";
+        button.title = T().game_button;
+        button.setAttribute("aria-label", T().game_button);
+      }
+      const card = document.getElementById("game-card");
+      const phase = state ? (state.dataset.phase || (on ? "free" : "")) : "";
+      if (card) card.style.display = phase ? "" : "none";
+      const text = document.getElementById("game-text");
+      if (text && phase) text.textContent = T()["game_" + phase];
+      const back = document.getElementById("game-back-btn");
+      if (back) {
+        back.textContent = T().game_back;
+        back.style.display = on ? "" : "none";
+      }
+    }
+
+    // The trust-mode row of the gear and its choice card: the state (the owner's mode and the
+    // explanation of each mode) is written by the page route into #trust-state, while the words of
+    // the buttons come from the dictionary — like the neighbouring Mesh setting.
+    function applyTrustState() {
+      const state = document.getElementById("trust-state");
+      const mode = state ? (state.dataset.mode || "question") : "question";
+      const card = document.getElementById("trust-mode-card");
+      if (card) card.style.display = "none";
+      const label = document.getElementById("trust-mode-label");
+      if (label) label.textContent = T().trust_mode_label;
+      const change = document.getElementById("trust-change-btn");
+      if (change) change.textContent = T().trust_change;
+      const value = document.getElementById("trust-mode-value");
+      if (value) value.textContent = T()["trust_mode_" + mode] || T().trust_mode_question;
+      const text = document.getElementById("trust-mode-text");
+      if (text && state && state.dataset.question) text.textContent = state.dataset.question;
+      const bq = document.getElementById("trust-question-btn");
+      if (bq) bq.textContent = T().trust_mode_question;
+      const bh = document.getElementById("trust-hybrid-btn");
+      if (bh) bh.textContent = T().trust_mode_hybrid;
+      const bt = document.getElementById("trust-trust-btn");
+      if (bt) bt.textContent = T().trust_mode_trust;
+      const cancel = document.getElementById("trust-cancel-btn");
+      if (cancel) cancel.textContent = T().cancel;
+    }
+
+    // The lab-question card: the state (the mission, the ask and the button labels) is written by the
+    // page route into a hidden lab-question state div; the ask line is the lab's own words, the send-field label
+    // comes from the dictionary. The card shows only while the server carried a question; answering
+    // posts to the page's own route and the card closes for good until the lab asks something new.
+    function applyLabQuestionState() {
+      const card = document.getElementById("lab-question-card");
+      if (!card) return;
+      const state = document.getElementById("lab-question" + "-state");
+      if (!state) { card.style.display = "none"; return; }
+      const text = document.getElementById("lab-question-text");
+      if (text) text.textContent = state.dataset.ask || "";
+      const wrap = document.getElementById("lab-question-buttons");
+      if (wrap) {
+        wrap.innerHTML = "";
+        let options = [];
+        try { options = JSON.parse(state.dataset.options || "[]"); } catch (e) { options = []; }
+        (Array.isArray(options) ? options : []).forEach(function (label) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "lab-question-btn mesh-choice-btn";
+          btn.textContent = label;
+          btn.addEventListener("click", function () { sendLabAnswer(label); });
+          wrap.appendChild(btn);
+        });
+      }
+      const send = document.getElementById("lab-answer-send");
+      if (send) send.textContent = T().lab_answer_send;
+      card.style.display = "";
+    }
+
+    // The answer leaves through the page's own route like every other card: a tapped button posts its
+    // label, the send-field posts its text. On the lab's confirmation the card hides and the answer is
+    // echoed into the feed, so the owner sees that his reply was taken and work continues.
+    function sendLabAnswer(value) {
+      const state = document.getElementById("lab-question" + "-state");
+      const missionId = state ? (state.dataset.mission || "") : "";
+      if (!missionId) return;
+      let answer = value;
+      if (answer === undefined || answer === null) {
+        const input = document.getElementById("lab-answer-input");
+        answer = input ? String(input.value).trim() : "";
+      }
+      answer = String(answer || "").trim();
+      if (!answer) return;
+      fetch("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "lab_mission_id=" + encodeURIComponent(missionId) + "&lab_answer=" + encodeURIComponent(answer),
+      })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (data) {
+          const card = document.getElementById("lab-question-card");
+          if (card) card.style.display = "none";
+          if (state) state.remove();
+          const input = document.getElementById("lab-answer-input");
+          if (input) input.value = "";
+          if (data && data.reply) addMessageToChat("assistant", data.reply);
+        })
+        .catch(function () {});
+    }
+
+    function getLanguageFromUserPreferences() {
+      // The cookie is the language the server drew this very page in: the choice made in the
+      // center is the last word, ahead of whatever a script of this tab left in localStorage.
+      let lang = null;
+      const kept = document.cookie.match(/(?:^|;\s*)cepuk_lang=([^;]+)/);
+      if (kept && translations[kept[1]]) lang = kept[1];
+
+      // Otherwise the language picked on this device, kept across the reloads of one tab
+      if (!lang) lang = localStorage.getItem('agent_ui_lang');
+
+      // Without an explicit choice: the language the server drew this page in (the project's own
+      // language, else the browser's), so a first visit greets a person in words he can read
+      if (!lang) lang = document.documentElement.lang;
+
+      // If that language has no dictionary block, detect from browser settings
+      if (!translations[lang]) {
+        const browserLang = navigator.language || navigator.userLanguage;
+        if (browserLang.startsWith('de')) {
+          lang = 'de';
+        } else if (browserLang.startsWith('en')) {
+          lang = 'en';
+        } else {
+          lang = 'ru';
+        }
+      }
+      
+      // Set the select element value
+      document.getElementById("lang").value = lang;
+      
+      return lang;
+    }
+
+    // The draft of the input, kept under one key so the page can be thrown away and rebuilt
+    // (a reload, the one thing a language pick does) without losing the words typed into it.
+    function saveDraft() {
+      const box = document.getElementById("messageInput");
+      try {
+        if (box && box.value) sessionStorage.setItem('agent_ui_draft', box.value);
+        else sessionStorage.removeItem('agent_ui_draft');
+      } catch (e) { /* private mode: nothing to carry */ }
+    }
+
+    // An explicit pick by the person on #lang: keep the choice on the device (the same
+    // localStorage key and the same cookie changeLanguage writes), carry the draft of the
+    // input, and reload the page itself, so every text the server draws comes back in the
+    // chosen language and the person never has to leave the chat and come back.
+    function chooseLanguage(lang) {
+      localStorage.setItem('agent_ui_lang', lang);
+      document.cookie = 'cepuk_lang=' + lang + ';path=/;max-age=31536000;samesite=Lax';
+      saveDraft();
+      location.reload();
+    }
+
+    // A reload by hand or a step away keeps the draft through the same key.
+    window.addEventListener('beforeunload', saveDraft);
+
+    // Initialize language when page loads: changeLanguage only translates the nodes already
+    // drawn and must NOT reload here, or every load would start the next one forever.
+    window.addEventListener('load', function() {
+      // The words the person typed are carried across the reload a language pick starts: the
+      // draft was put into sessionStorage before location.reload(), and here it goes back into
+      // the box and the key is removed again.
+      try {
+        const carried = sessionStorage.getItem('agent_ui_draft');
+        if (carried !== null) {
+          document.getElementById('messageInput').value = carried;
+          sessionStorage.removeItem('agent_ui_draft');
+        }
+      } catch (e) { /* private mode: nothing to carry */ }
+
+      const lang = getLanguageFromUserPreferences();
+      changeLanguage(lang);
+      
+      // Set up language selector listener
+      document.getElementById("lang").addEventListener("change", function() {
+        chooseLanguage(this.value);
+      });
+    });
+  </script>
+
+<script>
+<!--card strip script-->
+const LS = {
+  userId: "agent_user_id"
+};
+
+// Debug panel is opened with ?debug=1 so the owner can send a screenshot of the live numbers
+const DEBUG = /[?&]debug=1/.test(location.search);
+if (DEBUG) document.body.classList.add("debug");
+
+let lastMessageIndex = 0;
+let currentChatJobId = null;
+let jobSteps = [];
+let sendMomentMs = null;
+
+function tsNow() {
+  try { return new Date().toLocaleString(); } catch(e) { return ""; }
+}
+
+function escapeHtml(s) {
+  if (s === null || s === undefined) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function mdInline(s) {
+  return s
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/gm, "$1<em>$2</em>")
+    .replace(/(^|[^_\w])_([^_\n]+)_(?!_)/gm, "$1<em>$2</em>");
+}
+
+function renderAnswerHtml(text) {
+  // An answer must look like an answer, not like asterisks: markdown becomes real
+  // elements. The text is escaped FIRST, so HTML from an answer can never execute.
+  const esc = escapeHtml(text);
+  const lines = esc.split("\n");
+  const blocks = [];
+  const isBullet = (l) => /^\s*[-*] /.test(l);
+  const isTableLine = (l) => /^\s*\|/.test(l);
+  const isTableSep = (l) => /^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$/.test(l) && l.includes("-");
+  const tableCells = (row) => row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => mdInline(c.trim()));
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (/^\s*```/.test(line)) {
+      const body = [];
+      i += 1;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) { body.push(lines[i]); i += 1; }
+      i += 1;
+      blocks.push("<pre><code>" + body.join("\n") + "</code></pre>");
+      continue;
+    }
+    const head = line.match(/^(#{1,4}) (.*)$/);
+    if (head) {
+      const lv = String(head[1].length);
+      blocks.push("<h" + lv + ">" + mdInline(head[2]) + "</h" + lv + ">");
+      i += 1;
+      continue;
+    }
+    const inlineBullet = line.match(/^(.+?)\s+[-*]\s+(.+)$/);
+    if (isBullet(line) || (inlineBullet && i + 1 < lines.length && isBullet(lines[i + 1]))) {
+      const items = [];
+      if (isBullet(line)) {
+        items.push("<li>" + mdInline(line.trim().slice(2)) + "</li>");
+      } else {
+        blocks.push("<p>" + mdInline(inlineBullet[1]) + "</p>");
+        items.push("<li>" + mdInline(inlineBullet[2]) + "</li>");
+      }
+      i += 1;
+      while (i < lines.length && isBullet(lines[i])) {
+        items.push("<li>" + mdInline(lines[i].trim().slice(2)) + "</li>");
+        i += 1;
+      }
+      blocks.push("<ul>" + items.join("") + "</ul>");
+      continue;
+    }
+    if (isTableLine(line) && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+      const headCells = tableCells(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && isTableLine(lines[i])) { rows.push(tableCells(lines[i])); i += 1; }
+      blocks.push("<table><thead><tr>" + headCells.map(c => "<th>" + c + "</th>").join("") +
+        "</tr></thead><tbody>" +
+        rows.map(r => "<tr>" + r.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") +
+        "</tbody></table>");
+      continue;
+    }
+    if (line.trim() === "") {
+      i += 1;
+      continue;
+    }
+    const para = [line];
+    i += 1;
+    while (i < lines.length && lines[i].trim() !== "" && !/^\s*```/.test(lines[i]) &&
+           !/^(#{1,4}) /.test(lines[i]) && !isBullet(lines[i]) && !isTableLine(lines[i])) {
+      para.push(lines[i]);
+      i += 1;
+    }
+    blocks.push("<p>" + mdInline(para.join("\n")) + "</p>");
+  }
+  return blocks.join("");
+}
+
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function isToday(date) {
+  const now = new Date();
+  return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
+}
+
+function formatMessageTime(date) {
+  const clock = pad2(date.getHours()) + ":" + pad2(date.getMinutes());
+  if (isToday(date)) return clock;
+  return pad2(date.getDate()) + "." + pad2(date.getMonth() + 1) + " " + clock;
+}
+
+function formatDuration(seconds) {
+  return Math.round(seconds) + " " + T().duration_unit;
+}
+
+function renderMessageTimeLine(el) {
+  el.textContent = el.dataset.time || "";
+}
+
+function getUserFromStorage() {
+  try {
+    const userId = localStorage.getItem(LS.userId);
+    if (userId) return userId;
+  } catch(e) {}
+  return "owner"; // default
+}
+
+function setUserInStorage(userId) {
+  try {
+    localStorage.setItem(LS.userId, userId.trim());
+  } catch(e) {}
+}
+
+function displayUser() {
+  const userId = getUserFromStorage();
+  // the built-in owner id is not a name: a new owner sees "you", not somebody else's name
+  document.getElementById("userId").textContent = userId === "owner" ? T().user_id : userId;
+}
+
+function showUserIdSelector() {
+  const newUserId = prompt(T().prompt_name, getUserFromStorage());
+  if (newUserId !== null && newUserId.trim() !== "") {
+    setUserInStorage(newUserId);
+    displayUser();
+  }
+}
+
+document.getElementById("userId").addEventListener("click", showUserIdSelector);
+
+window.addEventListener("load", () => {
+  displayUser();
+});
+
+function storedMessageTranscript(content) {
+  // The stored voice message carries the words the person spoke after the audio marker; the bubble must show the same
+  const marker = `[${translations.ru.audio_marker}]`;
+  const text = String(content || "");
+  const at = text.indexOf(marker);
+  if (at < 0) return null;
+  return text.slice(at + marker.length).trim();
+}
+
+function addMessageToChat(role, content, actions, durationSeconds, attachments, transcript) {
+  const chatContainer = document.getElementById("chatContainer");
+  
+  const messageDiv = document.createElement("div");
+  messageDiv.className = `message ${role}`;
+  
+  const contentDiv = document.createElement("div");
+  contentDiv.className = "message-content";
+  
+  contentDiv.innerHTML = renderAnswerHtml(content);
+  
+  if (content.trim() !== "") {
+    // a voice message is one bubble: an empty transcript adds no empty content div under it
+    messageDiv.appendChild(contentDiv);
+  }
+
+  // What the user actually said is shown under the message text, for every voice message
+  if (role === "user") {
+    const shown = (transcript !== null && transcript !== undefined)
+      ? String(transcript)
+      : (storedMessageTranscript(content) || "");
+    if (shown || (transcript !== null && transcript !== undefined)) {
+      const transcriptDiv = document.createElement("div");
+      transcriptDiv.className = "message-transcript";
+      transcriptDiv.innerHTML = escapeHtml(T().transcript_label) + "<br>" +
+        escapeHtml(String(shown).trim() || T().transcript_empty);
+      messageDiv.appendChild(transcriptDiv);
+    }
+  }
+
+  if (attachments && attachments.length > 0) {
+    // Attached file names are shown under the text of the sent message
+    const attachmentsDiv = document.createElement("div");
+    attachmentsDiv.className = "message-attachments";
+    attachmentsDiv.innerHTML = attachments.map(name => "📎 " + escapeHtml(name)).join("<br>");
+    messageDiv.appendChild(attachmentsDiv);
+  }
+  
+  const timeLine = document.createElement("div");
+  timeLine.className = "message-time";
+  timeLine.dataset.time = formatMessageTime(new Date());
+  renderMessageTimeLine(timeLine);
+  messageDiv.appendChild(timeLine);
+  if (durationSeconds !== null && durationSeconds !== undefined) {
+    const durLine = document.createElement("div");
+    durLine.className = "message-duration";
+    durLine.dataset.dur = String(durationSeconds);
+    durLine.textContent = formatDuration(Number(durationSeconds));
+    messageDiv.appendChild(durLine);
+  }
+  
+    if (actions && actions.length > 0) {
+    const actionsListContainer = document.createElement("div");
+    actionsListContainer.className = "actions-list";
+    
+    const normAction = (a) => (a && typeof a === "object") ? a : { text: String(a), dur: null };
+    const stepLine = (raw, dur) => translateStep(raw) + (dur === null || dur === undefined || dur === "" || Number.isNaN(Number(dur)) ? "" : " " + formatDuration(Number(dur)));
+    
+    // Toggle with the actions list (collapsed by default), for any number of steps
+    const expandableActions = document.createElement("div");
+    expandableActions.style.display = "none";
+    
+    actions.forEach(action => {
+      const a = normAction(action);
+      const actionDiv = document.createElement("div"); 
+      actionDiv.className = "action-item";
+      actionDiv.dataset.raw = a.text;
+      actionDiv.dataset.dur = (a.dur === null || a.dur === undefined) ? "" : String(a.dur);
+      actionDiv.textContent = stepLine(a.text, a.dur);
+      expandableActions.appendChild(actionDiv);
+    });
+    
+    const toggle = document.createElement("div");
+    toggle.className = "actions-toggle";
+    toggle.dataset.count = actions.length;
+    toggle.dataset.expanded = "0";
+    toggle.textContent = `${T().actions} (${actions.length})`;
+    toggle.addEventListener("click", () => {
+      if (expandableActions.style.display === "none") {
+        expandableActions.style.display = "block";
+        toggle.dataset.expanded = "1";
+        toggle.textContent = T().collapse;
+      } else {
+        expandableActions.style.display = "none";
+        toggle.dataset.expanded = "0";
+        toggle.textContent = actionsToggleText(actions.length);
+      }
+    });
+    
+    actionsListContainer.appendChild(toggle);
+    actionsListContainer.appendChild(expandableActions);
+    
+    messageDiv.appendChild(actionsListContainer);
+  }
+  
+  if (role === "agent") {
+    // Speaker button for every assistant answer
+    const speakButton = document.createElement("button");
+    speakButton.className = "tts-button";
+    speakButton.textContent = T().tts_button;
+    speakButton.addEventListener("click", () => speakMessage(content, speakButton));
+    messageDiv.appendChild(speakButton);
+    if (localStorage.getItem("auto_speak") === "1" && !talkActive) {
+      // in talk mode the answer is spoken by the talk path only, never twice
+      speakMessage(content, speakButton);
+    }
+  }
+  
+  chatContainer.appendChild(messageDiv);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+// The first seconds the bubble remembers (the approved sample), and if it waits longer it
+// counts the seconds in the interface language. Once the server starts reporting its steps,
+// those become the status line and the timer stops.
+let thinkingLineTimer = null;
+let thinkingStarted = 0;
+
+function thinkingLineText(t) {
+  const secs = Math.floor((Date.now() - thinkingStarted) / 1000);
+  if (secs >= 2 && t.thinking_secs) return t.thinking_secs.replace("{s}", String(secs));
+  return t.thinking;
+}
+
+function stopThinkingLine() {
+  if (thinkingLineTimer) {
+    clearInterval(thinkingLineTimer);
+    thinkingLineTimer = null;
+  }
+}
+
+function startThinkingLine() {
+  stopThinkingLine();
+  thinkingStarted = Date.now();
+  thinkingLineTimer = setInterval(() => {
+    const indicator = document.getElementById("thinkingIndicator");
+    if (!indicator) {
+      stopThinkingLine();
+      return;
+    }
+    const line = indicator.querySelector(":scope > span:not(.status-line)");
+    if (line) line.textContent = thinkingLineText(T());
+  }, 250);
+}
+
+function addThinkingIndicator() {
+  const chatContainer = document.getElementById("chatContainer");
+  
+  const indicatorDiv = document.createElement("div");
+  indicatorDiv.className = "thinking-indicator";
+  indicatorDiv.id = "thinkingIndicator";
+  
+  // the bubble carries the drop box next to the status line; it stays hidden until this
+  // flight's own drop lands (the shared module sheds .hidden at onfinish), like the sample
+  const box = document.createElement("div");
+  box.className = "drop-box hidden";
+  box.innerHTML = '<div class="lava"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>';
+  indicatorDiv.appendChild(box);
+  
+  const dots = document.createElement("span");
+  dots.textContent = T().thinking;
+  indicatorDiv.appendChild(dots);
+  chatContainer.appendChild(indicatorDiv);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+  startThinkingLine();
+}
+
+function removeThinkingIndicator() {
+  stopThinkTicks();
+  stopThinkingLine();
+  const indicator = document.getElementById("thinkingIndicator");
+  if (indicator) {
+    indicator.remove();
+  }
+}
+
+function updateThinkingIndicator(steps) {
+  const indicator = document.getElementById("thinkingIndicator");
+  if (!indicator) return;
+  
+  // the bubble shows ONE current status line next to the drop box: every update replaces the
+  // previous text, nothing is ever concatenated, and the feed is never scrolled by a status change
+  stopThinkingLine();   // the server reports its steps now: they are the status line, not a timer
+  const placeholder = indicator.querySelector(":scope > span:not(.status-line)");
+  if (placeholder) placeholder.remove();
+  
+  let line = indicator.querySelector(".status-line");
+  if (!line) {
+    line = document.createElement("div");
+    line.className = "status-line";
+    indicator.appendChild(line);
+  }
+  
+  if (steps.length > 0) {
+    const last = steps[steps.length - 1];
+    const prev = steps.length > 1 ? steps[steps.length - 2] : null;
+    const a = (last && typeof last === "object") ? last : { text: String(last), ts: null };
+    const prevTs = (prev && typeof prev === "object") ? prev.ts : null;
+    const dur = (a.ts !== null && a.ts !== undefined && prevTs !== null && prevTs !== undefined) ? a.ts - prevTs : null;
+    line.dataset.raw = a.text;
+    line.dataset.dur = (dur === null) ? "" : String(dur);
+    line.textContent = translateStep(a.text) + (dur === null ? "" : " " + formatDuration(dur));
+  } else {
+    line.dataset.raw = "";
+    line.dataset.dur = "";
+    line.textContent = "";
+  }
+}
+
+function addErrorToChat(keyOrText, suffix) {
+  const chatContainer = document.getElementById("chatContainer");
+  const t = T();
+  const isKey = Object.prototype.hasOwnProperty.call(t, keyOrText) && translations[currentLang][keyOrText];
+  const body = isKey ? t[keyOrText] : String(keyOrText);
+  const text = T().error_prefix + body + (suffix || "");
+  // a flood of the very same notice breaks the feel of a live conversation: while it is the last
+  // plate in the chat, repeats of it (same data-key or the same text) are not shown again
+  const plates = chatContainer.querySelectorAll(".error-message");
+  const lastPlate = plates[plates.length - 1];
+  if (lastPlate && ((isKey && lastPlate.dataset.key === keyOrText) || lastPlate.textContent === text)) return;
+  const errorDiv = document.createElement("div");
+  errorDiv.className = "error-message";
+  errorDiv.dataset.key = isKey ? keyOrText : "";
+  errorDiv.dataset.body = body;
+  errorDiv.dataset.suffix = suffix || "";
+  errorDiv.textContent = text;
+  chatContainer.appendChild(errorDiv);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+// ONE audio player for the whole page: answers, fillers and the speaker button share it.
+// Starting any playback stops the previous one, so an answer is never spoken in two voices.
+let currentAudio = null;
+// interface sounds (tap, send, tick, answer ding…) play here, never in currentAudio: they are
+// not the answer voice, so isPlaying()/echo protection/the recorder look only at the real voice.
+let currentUiAudio = null;
+let playbackStartedAt = 0;
+// while one of the page's own short brand sounds plays, the think ticks stay silent:
+// ticks use performance.now (the test clock mocks Date.now, so the window must not depend on it)
+let uiDingUntil = 0;
+// the drop pop answer() plays is the ONE interface sound the answer voice waits for (m1122):
+// while it may still play, {el, until, done}; the voice never pauses it and starts only after
+// its `ended`, and never later than 600 ms after the pop began — the same window as uiDingUntil
+let answerPop = null;
+
+// Levels the state machine works with
+let lastRms = 0;
+let echoFloor = 0;
+let echoMeasured = 0;
+let bargeInSince = null;
+let noiseFloor = 0;
+let noiseMeasured = 0;
+let noiseWindowStart = null;
+let speechWasHeard = false;
+let talkHadSpeech = false;
+let talkSilenceSince = null;
+let talkIdleSince = null;
+let talkChunks = [];
+let talkSpeechStartIndex = -1;
+let clipStartedAt = 0;
+let clipEndedAt = 0;
+let speechStartedAt = 0;   // the moment the human speech began, for the 30 s limit
+let idleResetPending = false;
+let sentClips = 0;
+let rustlesDropped = 0;         // short sounds dropped as rustles are counted here, never sent
+let speechActiveSince = null;   // the moment the level crossed up above the threshold: the open speech segment
+let speechActiveMs = 0;         // the real speech time of the window, summed from closed segments
+let voiceRunMs = 0;             // how long a human voice (loud AND periodic) has been heard without a real break
+let voiceLastAt = 0;            // the last moment a voice was heard
+let voiceFrameAt = 0;
+let talkPaused = null;          // our answer held by a barge-in: it goes on if the sound was not a phrase
+let bargeProbe = false;         // the mic records under our own answer while we find out whether it is a voice
+let dropClip = false;           // the clip being closed holds nothing of the person: it is thrown away in onstop
+let talkQueue = [];             // phrases waiting their turn: at most one upload can be in flight
+let talkBuffer = null;          // the one phrase spoken while an answer is awaited
+let lastRecordingAt = 0;   // the moment the recorder was last seen recording: the watchdog reference
+let realState = "idle";
+let queueNoteShown = false;   // the queue answer is said once, not on every change of the queue
+let queueItemsAwaitingAnswer = new Set();  // queue phrases already sent, whose own answer has not sounded yet
+let flushAfterRoomMeasured = false;         // the held phrase goes out when the page listens again with the room measured
+
+function answerAwaited() {
+  // an answer is awaited only while a question still has no answer of its own
+  return Object.keys(pendingJobs).length > 0;
+}
+
+function renderTalkQueue() {
+  const chatContainer = document.getElementById("chatContainer");
+  if (!chatContainer) return;
+  const count = talkQueue.length + (talkBuffer ? 1 : 0) + queueItemsAwaitingAnswer.size;
+  const line = chatContainer.querySelector(".talk-queue-line");
+  if (!count) {
+    if (line) line.remove();
+    return;
+  }
+  if (!line) {
+    const div = document.createElement("div");
+    div.className = "message agent talk-queue-line";
+    const content = document.createElement("div");
+    content.className = "message-content";
+    div.appendChild(content);
+    chatContainer.appendChild(div);
+  }
+  chatContainer.querySelector(".talk-queue-line .message-content").textContent = T().queue_line + count;
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function finishQueueItem(key) {
+  // the line must not disappear while the phrase it counted still awaits the sound of its own answer
+  if (!key || !queueItemsAwaitingAnswer.has(key)) return;
+  queueItemsAwaitingAnswer.delete(key);
+  renderTalkQueue();
+}
+
+function showQueueNote() {
+  if (queueNoteShown) return;
+  const chatContainer = document.getElementById("chatContainer");
+  if (!chatContainer) return;
+  queueNoteShown = true;
+  const div = document.createElement("div");
+  div.className = "message agent talk-queue-note";
+  const content = document.createElement("div");
+  content.className = "message-content";
+  content.textContent = T().queue_note;
+  div.appendChild(content);
+  chatContainer.appendChild(div);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function renderDebug() {
+  const put = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+  // the counters are read without ?debug=1 too: the owner must see what is in flight and what was dropped as a rustle
+  put("debug-flight", pendingUploads + " in flight");
+  put("debug-rustles", rustlesDropped + " rustles dropped");
+  if (!DEBUG) return;
+  const panel = document.getElementById("debug-panel");
+  if (!panel) return;
+  panel.hidden = false;
+  put("debug-rms", lastRms.toFixed(4));
+  put("debug-noise-floor", Math.min(noiseFloor, TALK_CONFIG.noiseFloorCap).toFixed(4));
+  put("debug-echo-floor", echoFloor.toFixed(4));
+  const key = realState === "listening" ? "talk_listening" : (realState === "thinking" ? "talk_thinking" : (realState === "speaking" ? "talk_speaking" : "talk_idle"));
+  put("debug-state", T()[key] || realState);
+  // the debug state must not lie: the listening label only means the recorder really records
+  put("debug-recorder", talkRecorder && talkRecorder.state === "recording" ? "recording" : "inactive");
+  put("debug-clips", String(sentClips));
+        const tracks = talkStream && talkStream.getTracks();
+        if (tracks && tracks.length) {
+          const track = tracks[0];
+          const ready = track.readyState || "unknown";
+          put("debug-mic", `${ready} ${track.muted ? "true" : "false"}`);
+        } else {
+          put("debug-mic", "no stream");
+        }
+  put("debug-mic-muted", isPlaying() ? "playback (own sound, echo gate)" : "no");
+}
+
+// one line in the debug panel telling why a clip was dropped: what it was, how long it was, and the reason
+function debugRustleDrop(seconds) {
+  const panel = document.getElementById("debug-panel");
+  if (!panel) return;
+  const row = document.createElement("div");
+  row.className = "debug-row";
+  row.textContent = `${T().rustle} ${seconds.toFixed(1)} ${T().rustle_dropped} ${T().rustle_too_short}`;
+  panel.appendChild(row);
+  renderDebug();
+}
+
+function micTrackLive() {
+  if (!talkStream) return "no stream";
+  const tracks = talkStream.getTracks();
+  if (!tracks.length) return "no track";
+  const track = tracks[0];
+  const ready = track.readyState || "unknown";
+  // the snapshot must show literal true/false so the host can read whether the stream is alive
+  return `${ready} ${track.muted ? "true" : "false"}`;
+}
+
+function voiceLike(samples, rate) {
+  // A voice is periodic: the vocal cords repeat 75..450 times a second. A rustle, a knock, a hiss or a breath
+  // has no such period, and the ring of a glass repeats much faster. Level alone cannot tell them apart.
+  const step = Math.max(1, Math.round(rate / 8000));
+  const n = Math.floor(samples.length / step);
+  const low = new Float32Array(n);
+  let mean = 0;
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    for (let j = 0; j < step; j++) sum += samples[i * step + j];
+    low[i] = sum / step;
+    mean += low[i] / n;
+  }
+  for (let i = 0; i < n; i++) low[i] -= mean;
+  const lowRate = rate / step;
+  const shortest = Math.floor(lowRate / 450);
+  const longest = Math.min(Math.ceil(lowRate / 75), n >> 1);
+  let dipped = false;   // the sound first has to stop resembling itself: slow rumble never does within one period
+  let voice = 0;
+  let ring = 0;
+  for (let lag = 1; lag <= longest; lag++) {
+    let product = 0;
+    let energy = 0;
+    for (let i = 0; i + lag < n; i++) {
+      product += low[i] * low[i + lag];
+      energy += low[i] * low[i] + low[i + lag] * low[i + lag];
+    }
+    const likeness = energy > 0 ? 2 * product / energy : 0;
+    if (!dipped) dipped = likeness < 0.3;
+    else if (lag < shortest) ring = Math.max(ring, likeness);
+    else voice = Math.max(voice, likeness);
+  }
+  return voice >= TALK_CONFIG.voicePeriodicity && ring < 0.9 * voice;
+}
+
+function trackVoice(loud, samples, rate) {
+  // one measure for listening and for barge-in: how long a voice has been sounding, breaks up to voiceHangMs included
+  const now = Date.now();
+  const frame = Math.min(now - voiceFrameAt, 100);
+  voiceFrameAt = now;
+  if (now - voiceLastAt > TALK_CONFIG.voiceHangMs) voiceRunMs = 0;
+  if (loud && voiceLike(samples, rate)) {
+    voiceRunMs += frame;
+    voiceLastAt = now;
+  }
+  return voiceRunMs >= TALK_CONFIG.voiceMinMs;
+}
+
+function dropTalkClip() {
+  // close the running clip without judging or sending it
+  bargeProbe = false;
+  if (talkRecorder && talkRecorder.state === "recording") {
+    dropClip = true;
+    talkRecorder.stop();
+  }
+  resetTalkWindow();
+}
+
+function isPlaying() {
+  // a player that never loaded any sound data is not playing: a brand sound that can never be decoded
+  // must not make the VAD think our own sound is sounding and swallow the person's speech
+  return currentAudio !== null && !currentAudio.paused && currentAudio.readyState >= 2;
+}
+
+function stopAudio() {
+  markUiSpeaking(false);
+  if (currentAudio) {
+    if (typeof currentAudio.pause === "function") currentAudio.pause();
+    else currentAudio.paused = true;   // honest flag when the player object cannot be paused
+    currentAudio = null;
+    playbackStartedAt = 0;
+  }
+  bargeInSince = null;
+  // the noise floor is measured only while nothing is playing
+  noiseFloor = 0;
+  noiseMeasured = 0;
+  noiseWindowStart = Date.now();
+}
+
+function playAudio(blob, kind, rest, queueKey) {
+  if (!blob) return null;
+  if (kind === "answer" && answerPop && !answerPop.done && performance.now() < answerPop.until) {
+    // the drop pop owns the first 600 ms after answer(): this answer voice waits for the pop
+    // element's `ended` — but never longer than the window — instead of cutting the pop short
+    const pop = answerPop;
+    let started = false;
+    const proceed = () => {
+      if (started) return;
+      started = true;
+      pop.el.removeEventListener("ended", proceed);
+      pop.el.removeEventListener("error", proceed);
+      playAudio(blob, kind, rest, queueKey);
+    };
+    // a pop sound that cannot play at all (broken/blocked file) leaves nothing to wait for:
+    // its `error` releases the voice immediately, the 600 ms cap is only for a pop still sounding
+    pop.el.addEventListener("ended", proceed);
+    pop.el.addEventListener("error", proceed);
+    setTimeout(proceed, Math.max(0, pop.until - performance.now()));
+    return null;
+  }
+  if (kind !== "ui") {
+    if (kind !== "filler") forgetPausedAnswer();   // a newer answer sounds: the held one is over
+    stopAudio();                       // starting the answer voice stops the previous voice
+    markUiSpeaking(true);
+    if (talkActive && talkRecorder && talkRecorder.state === "recording" && !bargeProbe) {
+      // the recording window ends before our own answer sound begins; UI brand sounds (send, tap, chime) are
+      // not heard by the mic, so they must not close the live phrase window in the middle
+      talkRecorder.stop();
+    }
+  }
+  const audio = new Audio(typeof blob === "string" ? blob : URL.createObjectURL(blob));
+  if (kind === "ui") {
+    // An interface sound plays in its own slot, never in currentAudio: it is not the voice, so it
+    // never stops the voice, never marks speaking, never touches the recorder or the talk state.
+    // It only steps on the previous interface sound, the way two taps would.
+    if (currentUiAudio) currentUiAudio.pause();
+    uiDingUntil = performance.now() + 600;   // a brand ding must never be stepped on by a tick
+    currentUiAudio = audio;
+    if (window.__uiVolume !== undefined) audio.volume = Number(window.__uiVolume);
+    if (String(blob).indexOf("/brand/sounds/answer.ogg") >= 0) {
+      // answer()'s drop pop: the answer voice must wait for this very element to end (m1122)
+      const pop = answerPop = {el: audio, until: performance.now() + 600, done: false};
+      const finishPop = () => { pop.done = true; };
+      // `ended` normally, but a sound that fails to load ends the wait just as honestly
+      audio.addEventListener("ended", finishPop);
+      audio.addEventListener("error", finishPop);
+    }
+  } else {
+    if (currentUiAudio && currentUiAudio !== (answerPop && answerPop.el)) {
+      // and the voice silences the playing interface sound — except the answer pop it waits for
+      currentUiAudio.pause();
+      currentUiAudio = null;
+    }
+    currentAudio = audio;
+    audio.talkKind = kind;             // a barge-in holds an answer, but a filler is simply over
+    audio.talkQueueKey = queueKey;
+    playbackStartedAt = Date.now();
+    bargeInSince = null;
+    if (talkActive) setTalkState("speaking");
+  }
+  // an interface sound never equals currentAudio, so onended and onerror end its line at once:
+  // only the voice goes on with the rest of the answer, resets the noise window, returns the mic to listening
+  audio.onended = () => {
+    if (currentAudio !== audio) return;
+    if (rest && rest.length) {
+      // an answer of several files (see ttsParts): the next file starts when this one ends, the voice goes on
+      playAudio(rest[0], kind, rest.slice(1), queueKey);
+      return;
+    }
+    markUiSpeaking(false);
+    currentAudio = null;
+    playbackStartedAt = 0;
+    noiseFloor = 0;
+    noiseMeasured = 0;
+    noiseWindowStart = Date.now();   // the room is measured only now, when nothing plays
+    if (talkActive) {
+      armTalkRecording();            // the mic was kept live during the answer; re-ensure before listening
+      // while a question still awaits its own answer the screen keeps saying it thinks, not that it listens
+      setTalkState(answerAwaited() ? "thinking" : "listening");
+      finishQueueItem(queueKey);     // the queue line counts the phrase until its own answer has sounded
+      // the phrase kept while the answer was awaited goes out when the page really listens again:
+      // the room must be measured once more after our sound, so the send is not in the same moment it ended
+      flushAfterRoomMeasured = true;
+    }
+  };
+  audio.onerror = () => {
+    if (currentAudio !== audio) return;   // a broken interface sound must not stop the voice either
+    markUiSpeaking(false);
+    // the sound cannot be played at all: this playback is over honestly, the waiting phrase must not stay stuck
+    stopAudio();
+    if (rest && rest.length) {
+      playAudio(rest[0], kind, rest.slice(1), queueKey);
+      return;
+    }
+    if (talkActive) {
+      armTalkRecording();
+      setTalkState(answerAwaited() ? "thinking" : "listening");
+      finishQueueItem(queueKey);
+      flushAfterRoomMeasured = true;
+    }
+  };
+  const played = audio.play();
+  if (played && played.catch) played.catch(() => {});
+  return audio;
+}
+
+function ttsParts(response) {
+  // /v1/tts answers with one sound file, or with JSON {"parts": [base64, ...]} when the answer has sound of
+  // different sample rates: such sound is never glued into one file, the files are played one after another
+  const type = response.headers.get("Content-Type") || "";
+  if (!type.includes("json")) return response.blob().then(blob => [blob]);
+  return response.json().then(data => {
+    const parts = (data.parts || []).map(part =>
+      new Blob([Uint8Array.from(atob(part), c => c.charCodeAt(0))], { type: "audio/mpeg" }));
+    if (!parts.length) throw new Error(T().tts_error);
+    return parts;
+  });
+}
+
+function resetTalkWindow() {
+  talkChunks.length = 0;
+  talkSpeechStartIndex = -1;
+  speechWasHeard = false;
+  talkHadSpeech = false;
+  talkSilenceSince = null;
+  talkIdleSince = null;
+  echoFloor = 0;
+  echoMeasured = 0;
+  bargeInSince = null;
+  noiseFloor = 0;
+  noiseMeasured = 0;
+  noiseWindowStart = Date.now();
+  clipStartedAt = Date.now();
+  clipEndedAt = Date.now();
+  speechStartedAt = 0;
+  speechActiveSince = null;
+  speechActiveMs = 0;
+}
+
+function speakMessage(text, button) {
+  if (isPlaying()) {
+    // A second click stops the playback
+    stopAudio();
+    return;
+  }
+
+  const errorLine = button.closest(".message").querySelector(".tts-error");
+  if (errorLine) {
+    errorLine.remove();
+  }
+
+  fetch("/v1/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: text }),
+  })
+    .then(response => {
+      if (!response.ok) {
+        return response.json().catch(() => ({})).then(data => { throw new Error(data.error || T().tts_error); });
+      }
+      return ttsParts(response);
+    })
+    .then(parts => {
+      playAudio(parts.shift(), "answer", parts);   // the first file sounds at once, the rest wait in line
+    })
+    .catch(() => {
+      const bubble = button.closest(".message");
+      if (!bubble || bubble.querySelector(".tts-error")) {
+        return;   // one plate per answer, no matter how many attempts failed
+      }
+      const near = document.createElement("span");
+      near.className = "tts-error";
+      near.textContent = T().tts_error;
+      button.insertAdjacentElement("afterend", near);
+    });
+}
+
+function toggleAutoSpeak(checkbox) {
+  localStorage.setItem("auto_speak", checkbox.checked ? "1" : "0");
+}
+
+let firstUserGesture = false;
+let uiSpeaking = false;
+let thinkTimer = null;
+let thinkStartedAt = 0;
+let micHoldTimer = null;
+
+function userInteracted() {
+  return firstUserGesture;
+}
+
+function rememberUiSetting(checkbox) {
+  localStorage.setItem("ui_" + checkbox.id, checkbox.checked ? "1" : "0");
+}
+
+function applyTalkPause(raw) {
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds > 0) TALK_CONFIG.silenceMs = Math.round(seconds * 1000);
+}
+
+function rememberTalkPause(select) {
+  // the raw value ("1.2") is stored as it stands: the page comes back to the same pause after a reload
+  localStorage.setItem("talk_pause_s", select.value);
+  applyTalkPause(select.value);
+}
+
+function uiSettingOn(id) {
+  const el = document.getElementById(id);
+  if (el) return el.checked;
+  return localStorage.getItem("ui_" + id) !== "0";
+}
+
+function speechPlaying() {
+  return uiSpeaking;
+}
+
+function markUiSpeaking(on) {
+  uiSpeaking = Boolean(on);
+}
+
+function uiChannel(name) {
+  if (!userInteracted()) return false;
+  if (!uiSettingOn("sound-toggle")) return false;
+  if (name === "cepuk_chime") return uiSettingOn("chime-toggle");
+  if (String(name).startsWith("tick_")) {
+    if (speechPlaying()) return false;
+    if (performance.now() < uiDingUntil) return false;   // no tick ever plays over the page's own answer or send sound
+    return uiSettingOn("tick-toggle");
+  }
+  if (name === "tap" && speechPlaying()) return false;
+  return true;
+}
+
+window.__uiplays = () => (window.__log || []).filter(e => e.name !== "other").map(e => ({
+  name: e.name,
+  src: e.src,
+  vol: e.vol,
+  t: e.t / 1000
+}));
+
+function playUiSound(name, volume) {
+  if (!uiChannel(name)) return false;
+  window.__uiVolume = Number(volume || 0.5);
+  const played = playAudio("/brand/sounds/" + name + ".ogg", "ui", [], null);
+  return Boolean(played);
+}
+
+function stopThinkTicks() {
+  if (thinkTimer) clearTimeout(thinkTimer);
+  thinkTimer = null;
+  thinkStartedAt = 0;
+}
+
+function startThinkTicks() {
+  if (thinkTimer) return;
+  if (talkActive) return;   // live talk listens for the person while the answer is awaited: drips would be heard as Cepuk's own sound
+  thinkStartedAt = Date.now();
+  const names = ["tick_1", "tick_2", "tick_3"];
+  const tick = () => {
+    if (!thinkTimer) return;
+    const elapsed = Date.now() - thinkStartedAt;
+    if (elapsed > 60000) {
+      stopThinkTicks();
+      return;
+    }
+    const name = names[Math.floor(Math.random() * 3)];
+    playUiSound(name, 0.3);
+    thinkTimer = setTimeout(tick, 700 + Math.floor(Math.random() * 901));
+  };
+  thinkTimer = setTimeout(() => {
+    if (!thinkTimer) return;
+    playUiSound(names[Math.floor(Math.random() * 3)], 0.3);
+    thinkTimer = setTimeout(tick, 700 + Math.floor(Math.random() * 901));
+  }, 1200);
+}
+
+document.addEventListener("pointerdown", (event) => {
+  firstUserGesture = true;
+  const button = event.target && event.target.closest ? event.target.closest("button") : null;
+  if (button) playUiSound("tap", 0.5);
+  if (button && button.id === "mic-button") {
+    if (micHoldTimer) clearTimeout(micHoldTimer);
+    micHoldTimer = setTimeout(() => playUiSound("hold", 0.5), 1200);
+  }
+});
+
+document.addEventListener("pointerup", () => {
+  if (micHoldTimer) clearTimeout(micHoldTimer);
+  micHoldTimer = null;
+});
+
+// ---- The live brand drop (T3): the lamp keeps the drops calm; on send one detaches and flies
+// into the thinking bubble (fly/launch), on answer it swells and pops into a splash (answer).
+// The markup and keyframes mirror .mission/cepuk_thinking_drop.html.
+const reduceMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+function isReducedMotion() {
+  const wish = document.getElementById("reduce-motion");
+  if (wish && wish.checked) return true;
+  return Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+}
+
+function applyReduceMotion(checkbox) {
+  localStorage.setItem("ui_reduce_motion", checkbox.checked ? "1" : "0");
+  document.body.classList.toggle("reduce-motion", checkbox.checked);
+}
+
+function toggleSettings() {
+  document.getElementById("settings-menu").classList.toggle("open");
+}
+
+function closeSettings() {
+  document.getElementById("settings-menu").classList.remove("open");
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#settings-menu, #settings-button")) closeSettings();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSettings(); });
+
+// Mesh choice: the page saves the owner's choice by POSTing to its own page route (no separate
+// API); the answer is read back server-side on the next load, so the card is only shown while unset.
+function showMeshCard() {
+  closeSettings();
+  const card = document.getElementById("mesh-choice-card");
+  // The card is pinned between the feed and the input, so showing it is enough: it is already in the
+  // window and in place, no need to scroll the feed to reach it.
+  if (card) card.style.display = "";
+}
+
+// Cancel from the Mesh-change card: the owner changed his mind, so the card just disappears.
+// Nothing is sent and nothing is written — the choice stays exactly as it was.
+function hideMeshCard() {
+  const card = document.getElementById("mesh-choice-card");
+  if (card) card.style.display = "none";
+}
+
+function meshChoose(choice) {
+  fetch("/", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "mesh_choice=" + encodeURIComponent(choice),
+  })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function () {
+      const state = document.getElementById("mesh-state");
+      if (state) state.dataset.choice = choice;
+      applyMeshState();
+    })
+    .catch(function () {});
+}
+
+// Trust mode: same round-trip as the Mesh choice — the card's buttons POST to the page's own route;
+// the mode is read back server-side, and the gear row repeats it in the owner's language.
+function showTrustCard() {
+  closeSettings();
+  const card = document.getElementById("trust-mode-card");
+  if (card) card.style.display = "";
+}
+
+// Cancel from the trust-mode card: the card disappears, the mode is not touched and no request
+// leaves the page — «Change» in the gear can open the card again at any time.
+function hideTrustCard() {
+  const card = document.getElementById("trust-mode-card");
+  if (card) card.style.display = "none";
+}
+
+// Removal row: both buttons just open this dialog so the touch on removal has something to
+// cancel. The dialog deletes nothing and sends nothing — the real removal stays what the person
+// runs (Cepuk-Uninstall.cmd / uninstall.sh). Cancel closes it unchanged, and the same button
+// opens it again; the words come from the dictionary, so they follow the page language.
+function showUninstallCard() {
+  closeSettings();
+  const card = document.getElementById("uninstall-choice-card");
+  if (!card) return;
+  const text = document.getElementById("uninstall-choice-text");
+  if (text) text.textContent = T().uninstall_dialog.replace("{command}", () => uninstallCommand);
+  const cancel = document.getElementById("uninstall-cancel-btn");
+  if (cancel) cancel.textContent = T().cancel;
+  card.style.display = "";
+}
+
+function hideUninstallCard() {
+  const card = document.getElementById("uninstall-choice-card");
+  if (card) card.style.display = "none";
+}
+
+// Every press gets its own number: an answer to an older press never overwrites a newer choice.
+let gameTurn = 0;
+
+function gameMode(asked, turn) {
+  const state = document.getElementById("game-state");
+  if (!state) return;
+  if (turn === undefined) {
+    turn = ++gameTurn;
+    if (asked === "on") { state.dataset.phase = "freeing"; applyGameState(); }
+  }
+  fetch("/", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "game_mode=" + asked,
+  })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (data) {
+      if (turn !== gameTurn) return;
+      state.dataset.on = data.on ? "1" : "";
+      state.dataset.phase = data.on ? (data.free ? "free" : "busy") : "";
+      applyGameState();
+      if (data.on && !data.free) {
+        setTimeout(function () { if (turn === gameTurn) gameMode("on", turn); }, 2000);
+      }
+    })
+    .catch(function () {
+      if (turn !== gameTurn) return;
+      state.dataset.phase = "failed";
+      applyGameState();
+    });
+}
+
+// The version part of the gear. The server owns every sentence about the version, the page only
+// names its buttons. While the server is away for the restart the questions simply repeat; the
+// banner of update.js offers the new page once the new version answers.
+let updateState = null;
+let updateTimer = 0;
+
+function applyUpdateState(said) {
+  const row = document.getElementById("update-row");
+  const state = updateState;
+  if (!row || !state) return;
+  row.style.display = state.source ? "none" : "";
+  const label = function (id, words, shown) {
+    const button = document.getElementById(id);
+    button.textContent = words;
+    button.style.display = shown ? "" : "none";
+    button.disabled = false;
+  };
+  const free = !state.running;
+  label("update-install-btn", T().update_install.replace("{v}", state.offer), free && state.offer);
+  label("update-check-btn", T().update_check, free);
+  label("update-back-btn", T().update_back.replace("{v}", state.previous), free && state.previous);
+  document.getElementById("update-auto").checked = state.auto;
+  document.getElementById("update-auto-label").textContent = T().update_auto;
+  const news = state.offer ? state.notes.map(function (n) { return "• " + n; }).join("\n") : "";
+  document.getElementById("update-text").textContent = state.running
+    ? T().update_running
+    : said || [state.recalled, state.last, news].filter(Boolean).join("\n");
+  clearTimeout(updateTimer);
+  if (state.running) updateTimer = setTimeout(loadUpdateState, 3000);
+}
+
+function loadUpdateState() {
+  fetch("/update/state?lang=" + currentLang)
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (state) { updateState = state; applyUpdateState(); })
+    .catch(function () { applyUpdateState(); });
+}
+
+function updateAct(action) {
+  document.querySelectorAll("#update-row button").forEach(function (b) { b.disabled = true; });
+  const wait = { check: T().update_looking, install: T().update_loading }[action];
+  if (wait) document.getElementById("update-text").textContent = wait;
+  fetch("/update?lang=" + currentLang, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: action }),
+  })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function (data) { updateState = data.state; applyUpdateState(data.message); })
+    .catch(function () { applyUpdateState(T().game_failed); });
+}
+
+function trustChoose(mode) {
+  fetch("/", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "trust_mode=" + encodeURIComponent(mode),
+  })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function () {
+      const state = document.getElementById("trust-state");
+      if (state) state.dataset.mode = mode;
+      applyTrustState();
+    })
+    .catch(function () {});
+}
+
+function rememberSplashMode(select) {
+  localStorage.setItem("splash_mode", select.value);
+}
+
+function fly() {
+  const box = document.querySelector("#thinkingIndicator .drop-box");
+  if (!box) return;
+  const lamp = document.querySelector(".brand-lamp");
+  const lampRect = lamp ? lamp.getBoundingClientRect() : null;
+  // nothing to fly into (no module/lamp, reduced motion, header scrolled out): the drop just
+  // sits visible in the bubble, so it is never left hidden and there is never a second drop.
+  const canFly = window.cepukDrop && lamp && !isReducedMotion() &&
+    lampRect.top >= 0 && lampRect.bottom <= window.innerHeight;
+  if (!canFly) { box.classList.remove("hidden"); return; }
+  cepukDrop.flyTo(box, 0);   // the shared module: recoil, flyer, whistle of its own pitch
+}
+
+function answer(dropBox) {
+  playUiSound("answer", 0.55);
+  uiDingUntil = performance.now() + 600;   // the pop ding must not be stepped on by a tick
+  if (!dropBox || isReducedMotion()) return;
+  // the splash finishes outside the bubble as a free .drop-ghost, so the reply text and the
+  // cleaned feed never wait for the pop: the shared module bursts the box and detaches it.
+  if (window.cepukDrop) cepukDrop.pop(dropBox, { sound: false });
+}
+
+// The flight whistle and the burst live in the shared web/brand/drop.js module (window.cepukDrop),
+// the same one the /home page uses: the chat only plays its own answer ding and keeps the tick
+// channel open underneath it.
+
+// The input box grows with the text: about two empty lines, never more than five.
+function autosizeInput() {
+  const t = document.getElementById("messageInput");
+  if (!t) return;
+  const cs = window.getComputedStyle(t);
+  const lh = parseFloat(cs.lineHeight) || 20;
+  const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  t.style.height = "auto";
+  t.style.height = Math.min(t.scrollHeight, lh * 5 + pad) + "px";
+}
+
+document.addEventListener("input", (e) => {
+  if (e.target && e.target.id === "messageInput") autosizeInput();
+});
+
+function showFileSelection() {
+  document.getElementById("fileInput").click();
+}
+
+function handleFileSelect(event) {
+  const files = event.target.files;
+  
+  // Real implementation: show the loading chip at once, then upload each file via POST /v1/upload
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const chip = addAttachmentChip(file.name, true);
+    uploadFile(file, chip);
+  }
+}
+
+let micRecorder = null;
+
+function toggleRecording() {
+  const button = document.getElementById("mic-button");
+  playUiSound("cepuk_chime", 0.5);
+  
+  // Second click stops the recording; the recorded blob then goes through the normal upload path
+  if (micRecorder && micRecorder.state === "recording") {
+    micRecorder.stop();
+    return;
+  }
+  
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    addErrorToChat("mic_error");
+    return;
+  }
+  
+  navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: true, noiseSuppression: true, echoCancellation: true } }).then(stream => {
+    const startedAt = Date.now();
+    const chunks = [];
+    // the page listens to its own level while the button is down: a silent window gets the honest
+    // «nothing heard» notice right away, without waiting for the server to find an empty transcript
+    const context = new AudioContext();
+    if (context.resume && context.resume().catch) context.resume().catch(() => {});
+    const source = context.createMediaStreamSource(stream);
+    const analyser = context.createAnalyser();
+    source.connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    let manualHeard = false;
+    const levelTimer = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+      if (Math.sqrt(sum / samples.length) >= TALK_CONFIG.minRms) manualHeard = true;
+    }, 80);
+    micRecorder = new MediaRecorder(stream, { mimeType: "audio/webm;codecs=opus" });
+    micRecorder.ondataavailable = (event) => { if (event.data && event.data.size > 0) chunks.push(event.data); };
+    micRecorder.onstop = async () => {
+      button.classList.remove("recording");
+      button.textContent = T().mic_button;
+      clearInterval(levelTimer);
+      if (context.state !== "closed") context.close();
+      stream.getTracks().forEach(track => track.stop());
+      if (!manualHeard) {
+        addErrorToChat("no_speech");
+        return;
+      }
+      const name = `voice_${Date.now()}.webm`;
+      const file = new File(chunks, name, { type: "audio/webm" });
+      const chip = addAttachmentChip(name, true);
+      const result = await uploadFile(file, chip, (Date.now() - startedAt) / 1000);
+      if (result === "empty") {
+        // the server heard silence too: the same honest notice, no chat job is started
+        addErrorToChat("no_speech");
+      } else if (result === "ok") {
+        sendMessage();
+      }
+    };
+    button.classList.add("recording");
+    button.textContent = T().mic_recording;
+    micRecorder.start();
+  }).catch(() => {
+    addErrorToChat("mic_error");
+  });
+}
+
+// --- talk mode: hands-free listen, filler phrases while the agent works, spoken answer ---
+let talkActive = false;
+let talkStream = null;
+let talkRecorder = null;
+let talkAnalyser = null;
+let talkRecent = [];
+let talkStartTimer = null;
+let talkProgressTimer = null;
+
+function setTalkState(state) {
+  if (state === "listening" && talkActive && (!talkRecorder || talkRecorder.state !== "recording")) {
+    // the screen must not claim listening while the recorder does not record: arm first, only then say it
+    armTalkRecording();
+    if (!talkRecorder || talkRecorder.state !== "recording") state = "idle";
+  }
+  realState = state;
+  const line = document.getElementById("talk-state");
+  if (!line) return;
+  const key = state === "listening" ? "talk_listening" : (state === "thinking" ? "talk_thinking" : (state === "speaking" ? "talk_speaking" : "talk_idle"));
+  line.textContent = T()[key] || state;
+  renderDebug();
+}
+
+function armTalkRecording() {
+  // a live conversation needs a live recorder: if talk mode is on but the recorder is not recording, start it
+  if (!talkActive || !talkRecorder) return;
+  // while our own answer sound plays, nothing is recorded: the clip must hold the person's speech only
+  if (isPlaying()) return;
+  // the answer voice was just started but has not loaded yet: it is still our own sound taking
+  // over the mic, and restarting the recorder inside that gap would undo the voice-start stop
+  if (currentAudio && !currentAudio.ended && currentAudio.readyState < 2) return;
+  if (talkRecorder.state !== "recording") {
+    talkRecorder.start();
+    clipStartedAt = Date.now();   // the window begins when the recorder really starts, not at the last reset
+  }
+}
+
+function stopTalkPlayback() {
+  stopAudio();
+}
+
+function clearTalkFillers() {
+  clearTimeout(talkStartTimer);
+  clearInterval(talkProgressTimer);
+  talkStartTimer = null;
+  talkProgressTimer = null;
+}
+
+function playTalkFiller(group) {
+  if (!talkActive) return;
+  fetch(`/v1/voice/filler?group=${group}&language=${currentLang}&recent=${encodeURIComponent(talkRecent.join(","))}`)
+    .then(response => {
+      if (!response.ok) return null;
+      const phrase = decodeURIComponent(response.headers.get("X-Filler-Text") || "");
+      if (phrase) talkRecent.push(phrase);
+      return response.blob();
+    })
+    .then(blob => {
+      if (!blob || !talkActive) return;
+      playAudio(blob, "filler");
+    })
+    .catch(() => {});
+}
+
+function rememberTalkFillers(checkbox) {
+  // filler phrases are an opt-in: off by default, remembered on the device when switched on
+  localStorage.setItem("talk_fillers", checkbox.checked ? "1" : "0");
+  if (!checkbox.checked) clearTalkFillers();
+}
+
+function armTalkFillers() {
+  clearTalkFillers();
+  if (localStorage.getItem("talk_fillers") !== "1") return;   // the owner never asked to be talked to while it thinks
+  // the start filler is said if the answer is not ready after ~1.5 s, then progress every ~18 s
+  talkStartTimer = setTimeout(() => {
+    if (!talkActive) return;
+    playTalkFiller("start");
+    talkProgressTimer = setInterval(() => { if (talkActive) playTalkFiller("progress"); }, 18000);
+  }, 1500);
+}
+
+function forgetPausedAnswer() {
+  if (!talkPaused) return;
+  const held = talkPaused;
+  talkPaused = null;
+  finishQueueItem(held.talkQueueKey);   // it will not sound any more: its phrase must not keep the queue line
+}
+
+function resumeTalkAnswer() {
+  // the sound that held our answer was not a phrase: go on reading from the same place
+  if (!talkPaused || !talkActive || speechWasHeard) return false;
+  if (isPlaying() && currentAudio.talkKind !== "filler") return false;
+  const audio = talkPaused;
+  talkPaused = null;
+  clearTalkFillers();
+  stopAudio();
+  dropTalkClip();
+  audio.currentTime = Math.max(0, audio.currentTime - TALK_CONFIG.resumeRewindMs / 1000);
+  currentAudio = audio;
+  playbackStartedAt = Date.now();
+  markUiSpeaking(true);
+  setTalkState("speaking");
+  const played = audio.play();
+  if (played && played.catch) played.catch(() => {});
+  return true;
+}
+
+function talkBargeIn() {
+  // the user starts speaking while an answer or a filler is playing: stop the playback and keep recording
+  // an answer is only held: if the server finds no words in what was heard, it goes on
+  if (currentAudio && currentAudio.talkKind !== "filler") talkPaused = currentAudio;
+  bargeProbe = false;
+  stopTalkPlayback();
+  clearTalkFillers();
+  setTalkState("listening");
+}
+
+function speakTalkAnswer(text, queueKey) {
+  setTalkState("speaking");
+  fetch("/v1/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: text }),
+  })
+    .then(response => {
+      if (!response.ok) throw new Error(T().tts_error);
+      return ttsParts(response);
+    })
+    .then(parts => {
+      playAudio(parts.shift(), "answer", parts, queueKey);   // the first file sounds at once, the rest wait in line
+    })
+    .catch(() => {
+      if (talkActive) setTalkState("idle");
+      // the answer cannot sound: the phrase must not keep the queue line forever
+      finishQueueItem(queueKey);
+    });
+}
+
+function talkAnswerArrived(reply, queueKey) {
+  // fillers stop immediately when the answer arrives
+  clearTimeout(talkStartTimer);
+  clearInterval(talkProgressTimer);
+  speakTalkAnswer(reply, queueKey);
+}
+
+function stopTalkMode() {
+  talkActive = false;
+  localStorage.setItem("talk_mode", "0");   // the device must not resume the mode the user ended
+  clearTalkFillers();
+  forgetPausedAnswer();
+  bargeProbe = false;
+  dropClip = false;
+  stopTalkPlayback();
+  if (talkRecorder && talkRecorder.state === "recording") talkRecorder.stop();
+  if (talkStream) talkStream.getTracks().forEach(track => track.stop());
+  const line = document.getElementById("talk-state");
+  if (line) setTalkState("idle");
+  const button = document.getElementById("talk-mode");
+  if (button) button.classList.remove("on");
+}
+
+function startTalkMode() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    addErrorToChat("mic_error");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: true, noiseSuppression: true, echoCancellation: true }   }).then(stream => {
+    talkActive = true;
+    localStorage.setItem("talk_mode", "1");   // the mode is remembered on the device: a reload finds it still speaking
+    talkStream = stream;
+    const context = new AudioContext();
+    const source = context.createMediaStreamSource(stream);
+    const analyser = context.createAnalyser();
+    if (!(analyser instanceof AnalyserNode)) return;
+    source.connect(analyser);
+    talkAnalyser = analyser;
+    const samples = new Float32Array(analyser.fftSize);
+    resetTalkWindow();
+    talkRecorder = new MediaRecorder(stream, { mimeType: "audio/webm;codecs=opus" });
+    talkRecorder.ondataavailable = (event) => {
+      if (!event.data || event.data.size === 0) return;
+      // sound recorded while our own answer plays is never part of the clip
+      if (dropClip) return;
+      if (isPlaying()) return;
+      // the first chunk recorded after human speech was heard starts the clip we send
+      if (speechWasHeard && talkSpeechStartIndex === -1) talkSpeechStartIndex = talkChunks.length;
+      talkChunks.push(event.data);
+    };
+    talkRecorder.onstop = async () => {
+      if (!talkActive) return;
+      if (dropClip) {
+        dropClip = false;
+        armTalkRecording();   // refuses by itself while our answer sounds
+        return;
+      }
+      if (idleResetPending) {
+        // 8 s of listening without speech: back to idle listening, nothing is sent; a window
+        // closed without speech is a dropped rustle: it is counted, never announced with a plate
+        idleResetPending = false;
+        rustlesDropped++;
+        resetTalkWindow();
+        setTalkState("idle");
+        armTalkRecording();
+        resumeTalkAnswer();
+        return;
+      }
+      if (!speechWasHeard) {
+        // nothing was heard above the noise floor: a rustle, not a phrase — counted and forgotten,
+        // the live mic must never blame the person with a red plate for a silent window
+        rustlesDropped++;
+        resetTalkWindow();
+        setTalkState("idle");
+        armTalkRecording();
+        resumeTalkAnswer();
+        return;
+      }
+      const speechMs = speechActiveMs + (speechActiveSince !== null ? Date.now() - speechActiveSince : 0);
+      // a short sound that held our answer may be a short word ("stop"): then the server decides, not the length
+      if (!talkPaused && speechMs < TALK_CONFIG.rustleSpeechMs) {
+        // a rustle is not a phrase: count the drop honestly, keep listening, send nothing
+        // the length of what was heard decides it, so a segment cut off by our own answer is still counted as a rustle
+        rustlesDropped++;
+        debugRustleDrop(speechMs / 1000);
+        resetTalkWindow();
+        armTalkRecording();
+        return;
+      }
+      if (talkChunks.length === 0) {
+        // a long window without any data: the recorder died, so nothing can be sent
+        armTalkRecording();
+        return;
+      }
+      const seconds = (clipEndedAt - clipStartedAt) / 1000;
+      const name = `voice_${Date.now()}.webm`;
+      // only chunks recorded after human speech: our own answer sound must not go out as speech
+      const file = new File(talkChunks.slice(talkSpeechStartIndex), name, { type: "audio/webm" });
+      if (currentChatJobId) {
+        // the answer is awaited: nothing is sent during thinking, only one full phrase is kept for after it plays
+        if (!talkBuffer) {
+          talkBuffer = { file: file, name: name, seconds: seconds };
+          showQueueNote();          // said once, when the queue gets its first phrase
+        }
+        renderTalkQueue();          // the phrase heard while thinking is one queue item, not a second one
+        resetTalkWindow();
+        armTalkRecording();
+        return;
+      }
+      const chip = addAttachmentChip(name, true);
+      resetTalkWindow();
+      // the mic must stay live during our long answer: re-arm here, not after playback, so barge-in and the 30 s limit work
+      armTalkRecording();
+      setTalkState("idle");   // listening on the screen only while the recorder is really recording
+      armTalkFillers();
+      if (pendingUploads > 0) {
+        // at most one upload can be in flight: the next phrase waits in the queue for its turn
+        talkQueue.push({ file: file, chip: chip, seconds: seconds });
+        return;
+      }
+        // the recording goes through the normal v02 voice path
+        const result = await uploadFile(file, chip, seconds);
+        if (result === "ok") {
+          sentClips++;
+          sendMessage();
+        } else if (result === "empty") {
+          // the server heard silence in what the local level called speech: drop it honestly as a rustle
+          rustlesDropped++;
+          clearTalkFillers();   // nothing was asked, so there is nothing to think about
+          resumeTalkAnswer();
+          renderDebug();
+        }
+    };
+    const talkTick = () => {
+      if (!talkActive || !talkAnalyser) return;
+      talkAnalyser.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+      const rms = Math.sqrt(sum / samples.length);
+      lastRms = rms;
+      if (talkActive && !isPlaying()) {
+        if (talkRecorder && talkRecorder.state === "recording") {
+          lastRecordingAt = Date.now();
+        } else if (Date.now() - lastRecordingAt >= TALK_CONFIG.watchdogMs) {
+          // the watchdog: nothing records for 3 s means the recorder died — re-arm, and say so honestly if it does not come back
+          armTalkRecording();
+          if (talkRecorder && talkRecorder.state !== "recording") {
+            addErrorToChat("talk_broken");
+            stopTalkMode();
+            return;
+          }
+        }
+      }
+      if (isPlaying()) {
+        // echo floor: the level the mic hears while OUR OWN audio plays, so the speaker is not counted as speech
+        if (rms <= TALK_CONFIG.noiseFloorCap) {   // the floor is built only from samples that really are the room level
+          echoFloor = (echoFloor * echoMeasured + rms) / (echoMeasured + 1);
+          echoMeasured++;
+        }
+        const loud = echoMeasured > 0 && rms > Math.max(echoFloor * TALK_CONFIG.echoFloorFactor, TALK_CONFIG.minRms);
+        const voiced = trackVoice(loud, samples, context.sampleRate);
+        if (loud && !bargeProbe && talkRecorder && talkRecorder.state === "inactive") {
+          // record from the first loud moment: the person's first word must be in the clip if this is a voice
+          bargeProbe = true;
+          talkRecorder.start();
+          clipStartedAt = Date.now();
+        } else if (bargeProbe && !loud && !voiced && Date.now() - clipStartedAt > TALK_CONFIG.voiceHangMs) {
+          dropTalkClip();   // it was a sound of the room: our answer was not disturbed
+        }
+        if (voiced) {
+          // a level above its own floor cannot be our own sound: this is the person, so the segment must count it
+          speechWasHeard = true;
+          talkHadSpeech = true;
+          if (speechStartedAt === 0) speechStartedAt = Date.now();   // the 30 s limit runs from the person's first word
+          if (speechActiveSince === null) speechActiveSince = Date.now();   // the voiced segment starts here
+          if (bargeInSince === null) bargeInSince = Date.now();
+          const held = voiceRunMs >= TALK_CONFIG.bargeInSustainMs;   // of voice itself, not of any noise
+          const pastGuard = Date.now() - playbackStartedAt >= TALK_CONFIG.bargeInGuardMs;
+          if (held && pastGuard) {
+            // a voice above the echo floor after guard and sustain stops our own playback
+            talkBargeIn();
+          }
+        } else {
+          bargeInSince = null;
+          if (speechActiveSince !== null) {
+            speechActiveMs += Date.now() - speechActiveSince;   // the person stopped: our playback time is not the person's speech
+            speechActiveSince = null;
+          }
+        }
+      } else {
+        if (noiseWindowStart !== null && Date.now() - noiseWindowStart <= TALK_CONFIG.noiseFloorMs && !speechWasHeard) {
+          // the noise floor of the room is measured only while nothing plays, in the window after playback ends
+          if (rms <= TALK_CONFIG.noiseFloorCap) {   // a sample above the cap is not the room: it is a sound, so it is not the floor
+            noiseFloor = (noiseFloor * noiseMeasured + rms) / (noiseMeasured + 1);
+            noiseMeasured++;
+          }
+        } else if (!speechWasHeard && noiseMeasured === 0) {
+          // the window closed without a single measurement: open it again, the first value must come from the real level
+          noiseWindowStart = Date.now();
+          if (rms <= TALK_CONFIG.noiseFloorCap) {   // only a sample that really is silence can start the floor
+            noiseFloor = rms;
+            noiseMeasured = 1;
+          }
+        }
+        if (flushAfterRoomMeasured && noiseMeasured > 0 && Date.now() - noiseWindowStart > TALK_CONFIG.noiseFloorMs) {
+          // the room has been measured again after our sound ended: the page really listens, so the phrase it held goes out now
+          flushAfterRoomMeasured = false;
+          flushTalkBuffer();
+        }
+        bargeProbe = false;   // our sound is over: the running clip is an ordinary one now
+        const threshold = Math.max(Math.min(noiseFloor, TALK_CONFIG.noiseFloorCap) * TALK_CONFIG.speechFactor, TALK_CONFIG.minRms);
+        const voiced = trackVoice(rms >= threshold, samples, context.sampleRate);
+        if (rms >= threshold && voiced) {
+          if (speechActiveSince === null) speechActiveSince = Date.now();   // the speech segment opens here
+          if (speechStartedAt === 0) speechStartedAt = Date.now();   // the person began here, not when the window was armed
+          speechWasHeard = true;
+          talkHadSpeech = true;
+          talkSilenceSince = null;
+          talkIdleSince = null;
+        } else if (talkHadSpeech) {
+          if (speechActiveSince !== null) {
+            speechActiveMs += Date.now() - speechActiveSince;   // the segment closed: add its time to the window
+            speechActiveSince = null;
+          }
+          // a short sound held our answer: do not keep it silent for the full pause
+          const quick = talkPaused && speechActiveMs < 1000;
+          const pauseMs = quick ? Math.min(TALK_CONFIG.silenceMs, TALK_CONFIG.pausedSilenceMs) : TALK_CONFIG.silenceMs;
+          const shortestMs = quick ? 0 : TALK_CONFIG.minClipMs;
+          if (talkSilenceSince === null) {
+            talkSilenceSince = Date.now();
+            // the first silent frame only opens the silence window: a pause inside a phrase must not break it
+          } else if (Date.now() - talkSilenceSince >= pauseMs && Date.now() - clipStartedAt >= shortestMs) {
+            // the end of speech: only after speech was heard and then the full configured pause of non-speech
+            clipEndedAt = Date.now();
+            talkSilenceSince = null;
+            talkHadSpeech = false;
+            if (talkRecorder && talkRecorder.state === "recording") talkRecorder.stop();
+          }
+        } else if (!currentChatJobId && !document.getElementById("thinkingIndicator")) {
+          // endless listening must end only while no chat job is running
+          if (talkIdleSince === null) {
+            talkIdleSince = Date.now();
+          } else if (Date.now() - talkIdleSince >= TALK_CONFIG.idleResetMs) {
+            idleResetPending = true;
+            if (talkRecorder && talkRecorder.state === "recording") talkRecorder.stop();
+          }
+        }
+      }
+      if (speechWasHeard && Date.now() - speechStartedAt >= TALK_CONFIG.hardLimitMs && talkRecorder) {
+        // hard limit 30 s measures the PERSON's speech only — and must act when the recorder died
+        if (isPlaying() || (currentAudio && !currentAudio.ended && currentAudio.readyState < 2)) {
+          // our own answer still plays or loads: the mic is not the person's, the limit must wait
+        } else if (talkRecorder.state === "recording" && speechStartedAt >= clipStartedAt) {
+          // the recorder really recorded the person past the limit: end the clip
+          clipEndedAt = Date.now();
+          talkRecorder.stop();
+        } else {
+          // the recorder was stopped by our answer and the window re-armed after it (or the recorder
+          // died): bring the mic back; the expired phrase belonged to the answer, not to this window
+          armTalkRecording();
+          if (talkRecorder.state !== "recording") {
+            // the recorder is really dead and re-arming does not bring it back: one honest plate,
+            // leave the mode and the rAF cycle, exactly like the watchdog above
+            addErrorToChat("talk_broken");
+            stopTalkMode();
+            return;
+          }
+          speechWasHeard = false;
+          speechStartedAt = 0;
+        }
+      }
+      renderDebug();
+      requestAnimationFrame(talkTick);
+    };
+    const button = document.getElementById("talk-mode");
+    if (button) button.classList.add("on");
+    // armTalkRecording is the ONLY starter: setTalkState would arm it a moment later anyway,
+    // and a second start() on a recorder that already records throws InvalidStateError into the
+    // catch below and blames the person with a mic-unavailable plate while all is fine
+    clipStartedAt = Date.now();
+    talkRecorder.start();
+    setTalkState("listening");
+    talkTick();
+  }).catch(() => {
+    addErrorToChat("mic_error");
+  });
+}
+
+function toggleTalkMode() {
+  if (talkActive) {
+    // second click on the button ends the mode
+    stopTalkMode();
+    return;
+  }
+  startTalkMode();
+}
+
+function uploadDeadlineMs(duration) {
+  // the page must not quit before the server does: the base wait plus 2 s for every second of the clip
+  const seconds = Number.isFinite(duration) && duration > 0 ? duration : 0;
+  return TALK_CONFIG.uploadAbortMs + 2000 * seconds;
+}
+
+function isVoiceFile(file) {
+  const type = (file && file.type) || "";
+  const name = (file && file.name) || "";
+  return type.indexOf("audio/") === 0 || /^voice_.+\.(webm|ogg|mp3|m4a|wav)$/i.test(name);
+}
+
+function setChipRecognizing(chip, filename) {
+  if (!chip) return;
+  chip.classList.add("uploading");
+  const label = `${T().recognizing} ${escapeHtml(filename)}`;
+  chip.innerHTML = `${label} <span class="remove" onclick="this.parentElement.remove()">&times;</span>`;
+}
+
+async function uploadFile(file, chip, duration) {
+  pendingUploads++;
+  if (chip && isVoiceFile(file)) setChipRecognizing(chip, file.name);   // while the server works, say "recognizing…", not an error
+  const controller = new AbortController();
+  const abortTimer = setTimeout(() => controller.abort(), uploadDeadlineMs(duration));   // quit only past the clip's own deadline
+  try {
+    // Create FormData to upload file
+    const formData = new FormData();
+    formData.append("file", file);
+    // Contract T1: the interface language is not the language of the speech — no language is
+    // sent, the server auto-detects (and retries without language on a low_confidence answer).
+    if (duration) formData.append("duration", String(duration));
+    
+    // Include project, path, user_id, session_id parameters for upload endpoint
+    const userId = getUserFromStorage();
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const path = `inbox/${dateStr}/${file.name}`;
+    formData.append("project", "agent_core");
+    formData.append("path", path);
+    formData.append("user_id", userId);
+    formData.append("session_id", "chat");
+    
+    const response = await fetch("/v1/upload", {
+      method: "POST",
+      body: formData,
+      signal: controller.signal
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Upload failed with status ${response.status}`);
+    }
+    
+    // For a voice file the upload answer carries the transcript of what the user said
+    let transcript = null;
+    try {
+      const data = await response.json();
+      if (data && data.kind === "audio") {
+        transcript = data.transcript || "";
+        if (!transcript.trim()) {
+          if (data.retryable) {
+            // contract T3: the clip is stored on the server and the failure is not silence —
+            // the chip stays with its path and the plate offers to send it again, the person
+            // must not speak the words a second time
+            if (chip) {
+              chip.dataset.sttPath = data.path || "";
+              finishAttachmentChip(chip, "");
+            }
+            // the plate names the reason the server gave (data.error_reason), never a guess
+            // from the raw error text and never a silence word for a non-silence failure
+            addSttRetryPlate(chip, data.name || file.name, data.error_reason || "other");
+            return "retryable";
+          }
+          // an empty transcript is not a phrase: the chip goes away, no chat message and no chat job
+          if (chip) chip.remove();
+          return "empty";
+        }
+      }
+    } catch (e) {
+      // other files answer with plain text, they have no transcript
+    }
+
+    // Loading chip becomes the normal chip when the file is stored
+    finishAttachmentChip(chip, transcript);
+    if (transcript) forgetPausedAnswer();   // real words: the answer they interrupted is over
+    return "ok";
+  } catch (error) {
+    console.error("File upload error:", error);
+    if (chip) chip.remove();
+    addErrorToChat("upload_error", ": " + file.name);
+    return "error";
+  } finally {
+    clearTimeout(abortTimer);
+    pendingUploads--;
+    if (pendingUploads === 0) {
+      // The message can only be shown once the upload answer brought the transcript
+      const waiting = uploadCallbacks.shift();
+      if (waiting) waiting();
+      flushTalkQueue();   // the flight is over: the phrase that waited in the queue goes out
+    }
+  }
+}
+
+function flushTalkQueue() {
+  // at most one upload in flight: the queue is served only when the current flight is really over
+  if (pendingUploads > 0 || answerAwaited() || talkQueue.length === 0) return;
+  const item = talkQueue.shift();
+  const key = item.chip && item.chip.dataset.name ? item.chip.dataset.name : item.name;
+  // the phrase still counts in the queue until the sound of its own answer: sending it does not finish it
+  queueItemsAwaitingAnswer.add(key);
+  renderTalkQueue();
+  uploadFile(item.file, item.chip, item.seconds).then((result) => {
+    if (result === "ok") sendMessage();
+    else {
+      finishQueueItem(key);
+      if (result === "empty") resumeTalkAnswer();
+    }   // silence or failure: no answer can come for it, the line must not hang
+  });
+}
+
+function flushTalkBuffer() {
+  // the phrase spoken while the answer was awaited goes out only after the answer has played
+  if (pendingUploads > 0 || answerAwaited() || !talkBuffer) return;
+  const item = talkBuffer;
+  talkBuffer = null;
+  // the line must stay while this phrase still awaits the sound of its own answer
+  queueItemsAwaitingAnswer.add(item.name);
+  renderTalkQueue();
+  const chip = addAttachmentChip(item.name, true);
+  uploadFile(item.file, chip, item.seconds).then((result) => {
+    if (result === "ok") sendMessage();
+    else {
+      finishQueueItem(item.name);
+      if (result === "empty") resumeTalkAnswer();
+    }   // silence or failure: no answer can come for it, the line must not hang
+  });
+}
+
+function addAttachmentChip(filename, uploading) {
+  const chipsContainer = document.getElementById("attachmentChips");
+  
+  const chipDiv = document.createElement("div");
+  chipDiv.className = uploading ? "chip uploading" : "chip";
+  chipDiv.dataset.name = filename;
+  const label = uploading ? `${T().uploading} ${escapeHtml(filename)}` : escapeHtml(filename);
+  chipDiv.innerHTML = `${label} <span class="remove" onclick="this.parentElement.remove()">&times;</span>`;
+  
+  chipsContainer.appendChild(chipDiv);
+  return chipDiv;
+}
+
+function finishAttachmentChip(chip, transcript) {
+  if (!chip) return;
+  const filename = chip.dataset.name || "";
+  if (transcript !== null && transcript !== undefined) chip.dataset.transcript = transcript;
+  chip.classList.remove("uploading");
+  chip.className = "chip";
+  chip.innerHTML = `${escapeHtml(filename)} <span class="remove" onclick="this.parentElement.remove()">&times;</span>`;
+}
+
+function addSttRetryPlate(chip, filename, reason) {
+  // a failed recognition answers in human words and with a way out: the same plate style as
+  // every error, plus a button repeating the recognition over the file that is already stored.
+  // `reason` is the machine field the server sent (data.error_reason): the plate shows the line
+  // named by that reason and remembers it, so a language switch keeps naming the real reason.
+  // "other" and an unknown reason fall back to the existing stt_failed line.
+  const chatContainer = document.getElementById("chatContainer");
+  const suffix = filename ? ": " + filename : "";
+  for (const existing of chatContainer.querySelectorAll(".error-message")) {
+    if (existing.dataset.sttRetry === (chip ? chip.dataset.sttPath : "") + suffix) return;
+  }
+  const plate = document.createElement("div");
+  plate.className = "error-message";
+  plate.dataset.key = "";
+  plate.dataset.sttRetry = (chip ? chip.dataset.sttPath : "") + suffix;
+  plate.dataset.suffix = suffix;
+  plate.dataset.reason = reason || "";
+  const label = document.createElement("span");
+  label.className = "plate-text";
+  label.textContent = T().error_prefix + (T()["stt_" + reason] || T().stt_failed) + suffix;
+  const button = document.createElement("button");
+  button.className = "retry-send-button";
+  button.textContent = T().retry_send;
+  button.onclick = () => retrySttUpload(plate, chip);
+  plate.appendChild(label);
+  plate.appendChild(button);
+  chatContainer.appendChild(plate);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+async function retrySttUpload(plate, chip) {
+  const path = chip && chip.dataset.sttPath ? chip.dataset.sttPath : "";
+  if (!path) {
+    plate.remove();
+    addErrorToChat("upload_error");
+    return;
+  }
+  const button = plate.querySelector("button");
+  if (button) button.disabled = true;
+  setChipRecognizing(chip, chip ? chip.dataset.name : "");
+  try {
+    const formData = new FormData();
+    formData.append("project", "agent_core");
+    formData.append("path", path);
+    formData.append("user_id", getUserFromStorage());
+    formData.append("session_id", "chat");
+    const response = await fetch("/v1/upload/retry", { method: "POST", body: formData });
+    if (!response.ok) throw new Error(`retry failed with status ${response.status}`);
+    const data = await response.json();
+    if (data && data.transcript) {
+      // the file is recognized at last: the plate disappears and the phrase the person said
+      // once goes out as a normal message, exactly as after a successful upload
+      plate.remove();
+      finishAttachmentChip(chip, data.transcript);
+      sendMessage();
+      return;
+    }
+    // still not recognized: the chip stays, the plate stays, the button becomes clickable again
+    finishAttachmentChip(chip, "");
+    if (button) button.disabled = false;
+  } catch (e) {
+    console.error("Recognition retry error:", e);
+    finishAttachmentChip(chip, "");
+    if (button) button.disabled = false;
+  }
+}
+
+function clearAttachmentChips() {
+  const chipsContainer = document.getElementById("attachmentChips");
+  chipsContainer.innerHTML = "";
+}
+
+let pendingUploads = 0;
+let uploadCallbacks = [];
+
+function sendMessage() {
+  if (pendingUploads > 0) {
+    // The upload answer has not arrived yet, so the voice chip has no transcript: show the message after the upload
+    uploadCallbacks.push(sendMessage);
+    return false;
+  }
+
+  const inputElement = document.getElementById("messageInput");
+  const message = inputElement.value.trim();
+  
+  const chipsContainer = document.getElementById("attachmentChips");
+  const chipElements = chipsContainer.children;
+  const attachmentNames = [];
+  const transcripts = [];
+  for (let i = 0; i < chipElements.length; i++) {
+    attachmentNames.push(chipElements[i].dataset.name || chipElements[i].textContent.trim());
+    if (chipElements[i].dataset.transcript !== undefined) transcripts.push(chipElements[i].dataset.transcript || "");
+  }
+  
+  if (!message && attachmentNames.length === 0) {
+    return;
+  }
+  
+  sendMomentMs = Date.now();
+  playUiSound("send", 0.5);
+  startThinkTicks();
+  
+  // What the person said once is remembered per recording (the clip or chip), not per words:
+  // the same words in a new recording must get their own answer, only the same recording must not start a second job
+  const recordingKey = (attachmentNames.length ? attachmentNames.join("\n") : message).trim();
+  const spokenKey = (transcripts.length ? transcripts.join("\n") : message).trim();
+  if (recordingKey && answeredTranscripts.has(recordingKey)) {
+    // this recording was answered already: it cannot get an answer again, so it must not stay in the queue line
+    finishQueueItem(recordingKey);
+    return false;
+  }
+  
+  // Display the user's message, with the attached file names under the text
+  addMessageToChat("user", message, [], null, attachmentNames, transcripts.length ? transcripts.join("\n") : null);
+  
+  // Prepare for sending - build attachment markers
+  let finalMessage = message;
+  const dateStr = new Date().toISOString().slice(0, 10);
+  for (const filename of attachmentNames) {
+    finalMessage += `\n[${T().attach_marker}: inbox/${dateStr}/${filename}]`;
+  }
+  
+  if (attachmentNames.length > 0) {
+    clearAttachmentChips();
+  }
+  
+  // Get user ID from storage
+  const userId = getUserFromStorage();
+  
+  // Send message to backend
+  fetch("/v1/chat_jobs", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      project:"agent_core",
+      user_id: userId,
+      session_id: "chat",
+      message: finalMessage,
+      ui_language: currentLanguage()
+    })
+  })
+    .then(response => {
+      if (!response.ok) {
+        playUiSound("oops", 0.5);
+        addErrorToChat("send_error");
+        removeThinkingIndicator();
+        document.getElementById("messageInput").disabled = false;
+        return null;
+      }
+      return response.json();
+    })
+    .then(data => {
+      if (!data) return;
+      if (data && data.job_id) {
+        playUiSound("ready", 0.5);
+        // each question keeps its own steps, its own message index and its own send moment
+        pendingJobs[data.job_id] = { steps: [], index: 0, sendMomentMs: sendMomentMs, transcript: spokenKey, recording: recordingKey };
+        if (!currentChatJobId) currentChatJobId = data.job_id;   // the oldest question still without its answer
+        pollForMessages(data.job_id);
+      }
+    })
+    .catch(error => {
+      console.error("Error sending message:", error);
+      playUiSound("oops", 0.5);
+      addErrorToChat("send_error");
+      removeThinkingIndicator();
+      document.getElementById("messageInput").disabled = false;
+    });
+  
+  inputElement.value = "";
+  autosizeInput();
+  
+  // Add thinking indicator and let the drop take off into it
+  addThinkingIndicator();
+  fly();
+  if (talkActive) setTalkState("thinking");   // the screen says it thinks, not that it is idle
+  inputElement.disabled = true;
+  
+  return false; // prevent form submission
+}
+
+function pollForMessages(jobId) {
+  const job = pendingJobs[jobId];
+  if (!job) return;
+  
+  const url = `/v1/chat_jobs/${jobId}?after=${job.index}`;
+  
+  fetch(url)
+  .then(response => response.json())
+  .then(data => {
+    // Check if we have a complete result with reply, finalize immediately
+    if (data && data.status === "done" && data.result && data.result.reply !== undefined && data.result.reply !== null) {
+      const jobSteps = job.steps;
+      for (const step of (data.steps || [])) {
+        if (step.i > job.index) { jobSteps.push({ i: step.i, text: step.text, ts: step.ts }); job.index = step.i; }
+      }
+      const replyMomentSec = Date.now() / 1000;
+      const totalSeconds = job.sendMomentMs !== null ? Math.round((Date.now() - job.sendMomentMs) / 1000) : null;
+      const withDurations = jobSteps.map((s, idx) => {
+        const next = jobSteps[idx + 1];
+        const end = next ? next.ts : replyMomentSec;
+        const dur = (s.ts !== null && s.ts !== undefined && end !== null && end !== undefined) ? Math.round(end - s.ts) : null;
+        return { text: s.text, dur: dur };
+      });
+      chatCompleted = true;
+      stopThinkTicks();
+      // the drop pops first as a ghost, the bubble is cleaned and the answer comes in the same step
+      const thinkingNode = document.getElementById("thinkingIndicator");
+      const dropBox = thinkingNode ? thinkingNode.querySelector(".drop-box") : null;
+      answer(dropBox);
+      removeThinkingIndicator();
+      addMessageToChat("agent", data.result.reply, withDurations, totalSeconds);
+      // this question has its own answer now: it is no longer pending and this recording must not start a new job
+      const answeredKey = job.recording || job.transcript || "";
+      answeredTranscripts.add(answeredKey);
+      delete pendingJobs[jobId];
+      currentChatJobId = Object.keys(pendingJobs)[0] || null;
+      renderTalkQueue();
+      if (talkActive) talkAnswerArrived(data.result.reply, answeredKey);
+      else finishQueueItem(answeredKey);   // nothing can sound here: the phrase is answered as it stands
+      
+      // Ensure any expandable action sections are properly hidden after reply
+      const allExpandableActions = document.querySelectorAll('.expandable-actions');
+      allExpandableActions.forEach(section => {
+        if (section.style.display === 'block') {
+          section.style.display = 'none';
+        }
+      });
+      
+      document.getElementById("messageInput").disabled = false;
+      return;
+    }
+    
+    if (data && data.steps) {
+      // Process all new steps of this job into its own thinking indicator
+      const jobSteps = job.steps;
+      for (const step of data.steps) {
+        if (step.i > job.index) {
+          jobSteps.push({ i: step.i, text: step.text, ts: step.ts });
+          job.index = step.i;
+        }
+      }
+      // Update thinking indicator with collected steps only for new steps in this batch
+      updateThinkingIndicator(jobSteps);
+    }
+    
+    // Check if job is complete 
+    if (data && data.status === "complete") {
+      removeThinkingIndicator();
+      document.getElementById("messageInput").disabled = false;
+      delete pendingJobs[jobId];
+      currentChatJobId = Object.keys(pendingJobs)[0] || null;
+      renderTalkQueue();
+      return; // Stop polling this job
+    } else if (data && data.status !== "error" && data.status !== "done") {
+      // Continue polling this concrete job while its answer has not arrived
+      setTimeout(() => pollForMessages(jobId), 1000);
+    } else if (data && data.status === "error") {
+      stopThinkTicks();
+      playUiSound("oops", 0.5);
+      removeThinkingIndicator();
+      addErrorToChat(data.error || "server_error");
+      document.getElementById("messageInput").disabled = false;
+      delete pendingJobs[jobId];
+      currentChatJobId = Object.keys(pendingJobs)[0] || null;
+      renderTalkQueue();
+    }
+  })
+  .catch(error => {
+    console.error("Polling error:", error);
+    // If polling fails (network issue), we just continue polling the same job
+    if (pendingJobs[jobId]) setTimeout(() => pollForMessages(jobId), 1000);
+  });
+}
+
+// Handle Enter and Shift+Enter in the textarea
+document.getElementById("messageInput").addEventListener("keydown", function(event) {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+});
+
+// Initialize file input handler
+document.getElementById("fileInput").addEventListener("change", handleFileSelect);
+
+// The talk mode button: first click starts, second click ends the mode
+document.getElementById("talk-mode").addEventListener("click", toggleTalkMode);
+
+// Auto-speak setting is remembered across visits
+document.getElementById("auto-speak").checked = localStorage.getItem("auto_speak") === "1";
+document.getElementById("chime-toggle").checked = localStorage.getItem("ui_chime-toggle") !== "0";
+document.getElementById("sound-toggle").checked = localStorage.getItem("ui_sound-toggle") !== "0";
+document.getElementById("tick-toggle").checked = localStorage.getItem("ui_tick-toggle") !== "0";
+
+// The pause before sending is remembered too: the default 1.8 s stands until the setting changes it
+const talkPauseSaved = localStorage.getItem("talk_pause_s");
+document.getElementById("talk-pause").value = talkPauseSaved || "1.8";
+applyTalkPause(talkPauseSaved || "1.8");
+document.getElementById("pause-setting-label").textContent = T().pause_setting;
+
+// filler phrases are off until the owner switches them on: an unchecked box is the honest default
+document.getElementById("talk-fillers").checked = localStorage.getItem("talk_fillers") === "1";
+document.getElementById("fillers-setting-label").textContent = T().fillers_setting;
+if (localStorage.getItem("talk_mode") === "1") startTalkMode();
+
+// The splash setting shows the stored choice; without one the film plays once per tab
+document.getElementById("splash-mode").value = localStorage.getItem("splash_mode") || "always";
+
+// The reduced-motion wish is remembered like the sound switches
+document.getElementById("reduce-motion").checked = localStorage.getItem("ui_reduce_motion") === "1";
+document.body.classList.toggle("reduce-motion", localStorage.getItem("ui_reduce_motion") === "1");
+
+// The input box starts at its two lines
+autosizeInput();
+
+// The visible part of the screen, not the layout viewport, is the height of the page: after
+// coming back from /home (or under the splash film) Android keeps the old layout height and
+// only the keyboard's resize reveals the bottom row again (the owner's phone, 21.11).
+function recomputeAppHeight() {
+  const vv = window.visualViewport;
+  const h = (vv && vv.height) ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty("--app-h", h + "px");
+}
+recomputeAppHeight();
+addEventListener("pageshow", recomputeAppHeight);
+addEventListener("resize", recomputeAppHeight);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", recomputeAppHeight);
+}
+// The film overlay covers the screen while it plays; when splash.js detaches it the real
+// viewport may have changed under it, so measure again the moment it leaves the DOM.
+new MutationObserver((records) => {
+  for (const rec of records) {
+    for (const node of rec.removedNodes) {
+      if (node.nodeType === 1 && node.classList && node.classList.contains("splash-overlay")) {
+        recomputeAppHeight();
+        break;
+      }
+    }
+  }
+}).observe(document.documentElement, { childList: true, subtree: true });
+
+</script>
+<script>
+// What the person missed: the words the agent wrote to them while this window was closed. One fetch
+// per opening, served from the memory, asked with this device's own pointer to the last line it has
+// already shown. A pointer kept on the device, not on the server, is what makes the next opening of
+// this same browser quiet while another device of the same person still sees the words as new.
+(function () {
+  var NOTES = {
+    ru: "\u043f\u043e\u043a\u0430 \u0432\u0430\u0441 \u043d\u0435 \u0431\u044b\u043b\u043e",
+    de: "w\u00e4hrend Sie weg waren",
+    en: "while you were away"
+  };
+  function noteText() {
+    var lang = "ru";
+    try { lang = localStorage.getItem("agent_ui_lang") || "ru"; } catch (e) {}
+    var base = String(lang).slice(0, 2).toLowerCase();
+    return NOTES[base] || NOTES.ru;
+  }
+  function current() {
+    try { return getUserFromStorage(); } catch (e) { return "owner"; }
+  }
+  function readPointer(user) {
+    try { return parseInt(localStorage.getItem("agent_resume_read:" + user) || "0", 10) || 0; }
+    catch (e) { return 0; }
+  }
+  function writePointer(user, id) {
+    try {
+      var key = "agent_resume_read:" + user;
+      var seen = parseInt(localStorage.getItem(key) || "0", 10) || 0;
+      if (id > seen) localStorage.setItem(key, String(id));
+    } catch (e) {}
+  }
+  function render(messages) {
+    var container = document.getElementById("chatContainer");
+    if (!container || !messages || !messages.length) return;
+    var note = noteText();
+    var newest = 0;
+    // A line the person already sees — from the lines the page opened with, or from another loader of
+    // the same turn — must not be shown a second time; one message is one bubble.
+    var seen = {};
+    container.querySelectorAll(".message-content").forEach(function (el) {
+      seen[el.textContent.trim()] = true;
+    });
+    messages.forEach(function (m) {
+      var id = parseInt(m.id, 10) || 0;
+      if (id > newest) newest = id;
+      var words = String(m.text == null ? "" : m.text);
+      if (m.role === "user" && typeof storedMessageTranscript === "function") {
+        words = storedMessageTranscript(words) || words;
+      }
+      var key = words.trim();
+      if (seen[key]) return;
+      seen[key] = true;
+      var div = document.createElement("div");
+      var own = m.role === "user";
+      div.className = "message " + (own ? "user" : "agent") + " message-resume";
+      var content = document.createElement("div");
+      content.className = "message-content";
+      content.textContent = words;
+      div.appendChild(content);
+      if (m.unread) {
+        var badge = document.createElement("div");
+        badge.className = "message-resume-note";
+        badge.textContent = "\u2014 " + note;
+        div.appendChild(badge);
+      }
+      container.appendChild(div);
+    });
+    writePointer(current(), newest);
+  }
+  function load() {
+    var user = current();
+    var qs = "user=" + encodeURIComponent(user) + "&after=" + encodeURIComponent(readPointer(user));
+    fetch("/chat/resume?" + qs, { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : { messages: [] }; })
+      .then(function (data) { render((data && data.messages) || []); })
+      .catch(function () {});
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", load, { once: true });
+  } else {
+    load();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1674 @@
+# Code map of Cepuk
+
+Written by a program from the sources; do not edit it by hand.
+Fingerprint of the sources: 31e47df74bd3
+
+## action_execution_runtime (98 lines)
+Runs a stored action set: checks that it may run, then does its actions one by one.
+
+Used by: chat_exec_runtime, plan_answer_runtime
+
+- Run the actions in order and stop at the first failure. `run_action_set(project, action_set_id)` — action_execution_runtime.py:64
+
+## action_format_runtime (290 lines)
+Tells a person in plain words what a plan will do and what came out of it.
+
+Used by: action_execution_runtime, action_status_runtime, chat_exec_runtime, chat_phase_runtime, plan_answer_runtime
+
+- Plain human words for a pending confirmation: what will be done + yes/no in the user's language. `format_human_reply(action_set_id, base, actions, context_path, language, replaced)` — action_format_runtime.py:86
+- The answer to a plan that ran at once: what was read is shown, the rest is told in words. `format_shown_reply(tool_calls, language)` — action_format_runtime.py:249
+- Human words for the result of executed actions: 'Готово: файл notes.txt записан'. `format_human_exec_reply(tool_calls, language)` — action_format_runtime.py:263
+
+## action_runtime (89 lines)
+Stores a plan of actions and moves it from status to status.
+
+Used by: action_execution_runtime, action_status_runtime, chat_phase_runtime, memory_request_runtime, notes_runtime, plan_answer_runtime, routes.chat_routes, routes.status_json_routes, shopping_list_runtime
+
+- `save_action_set(project, session_id, user_id, context_path, user_message, reply, needs_approval, actions, status, meta)` — action_runtime.py:22
+- `load_action_set(project, action_set_id)` — action_runtime.py:65
+- `update_action_set_status(project, action_set_id, status)` — action_runtime.py:76
+
+## action_status_runtime (141 lines)
+Finds the plan that waits for an answer, says what it is about, and closes plans nobody answered.
+
+Used by: chat_deterministic_runtime, chat_exec_runtime, chat_phase_runtime, routes.status_json_routes, routes.upload_routes
+
+- The freshest open plan the owner may still confirm; None when nothing `get_last_executable_action_set_id(project, session_id, user_id, context_path)` — action_status_runtime.py:27
+- Whether a plan of this talk was never answered, however long ago it was offered. `has_open_action_set(project, session_id, user_id, context_path)` — action_status_runtime.py:46
+- Every 'pending'/'planned' action_set older than the answer window is `close_stale_action_sets(project)` — action_status_runtime.py:59
+- What waits for the person's word, in their language; nothing waiting is said plainly. `describe_pending(project, session_id, user_id, context_path, language)` — action_status_runtime.py:95
+- Cancel all pending action sets in the current project/session/user/context. `cancel_all_pending_action_sets(project, session_id, user_id, context_path)` — action_status_runtime.py:107
+
+## answer_provenance_runtime (358 lines)
+Marks what Cepuk only assumes about a person of the family, so that it never sounds like a fact.
+
+Used by: cepuk_mentor_runtime, chat_llm_runtime
+
+- The short mark appended to an unsourced sentence, in that language. `annotation_phrase(language)` — answer_provenance_runtime.py:84
+- Names and nicknames of the family people (family.json) plus the owner's name. `family_person_names(project)` — answer_provenance_runtime.py:94
+- Concretions that stand in the same sentence as a family person's name. `person_concretions(reply, names)` — answer_provenance_runtime.py:183
+- True when the prompt the model really got contains this concrete. `is_sourced(concrete, prompt_text)` — answer_provenance_runtime.py:202
+- True when the sentence itself marks its content as an assumption. `has_assumption_marker(sentence)` — answer_provenance_runtime.py:210
+- Mark every unsourced, unmarked person concretion; return (text, cases). `annotate_concretions(reply, prompt_text, names, language)` — answer_provenance_runtime.py:224
+- files/mind/provenance.jsonl — next to the other mind journals. `provenance_journal_path(project)` — answer_provenance_runtime.py:249
+- Append one JSON line per case: ts, mode, name, concrete, sourced, annotated `log_cases(project, cases, mode)` — answer_provenance_runtime.py:254
+- The self-confidence metric of the last 24h the owner reads on /mind: over `day_metrics(project, now)` — answer_provenance_runtime.py:294
+- The whole-answer mark of reflect mode: the reply starts with the banner `with_reflect_banner(reply, language)` — answer_provenance_runtime.py:337
+- The after-answer guard of the chat path; reflect mode leaves the reply alone. `apply_provenance_check(reply, prompt_text, project, user_id, language, mode)` — answer_provenance_runtime.py:347
+
+## api_models (67 lines)
+The shapes of the requests and answers of the chat, memory and notes API.
+
+Used by: chat_jobs_runtime, chat_response_runtime, plan_answer_runtime, routes.chat_jobs_routes, routes.chat_routes, routes.memory_routes, routes.notes_routes, routes.working_routes
+
+## attachments_runtime (258 lines)
+Read attachments the owner sends in chat (files mount: inbox/<date>/<name>): text, pdf, docx, xlsx, images via the vision model, audio via the STT server.
+
+Used by: chat_deterministic_runtime, context_runtime, infra.tool_runtime, routes.upload_routes
+
+- Real binary-ness from the bytes: a zero byte in the head is binary; text is not. `is_probably_binary(head)` — attachments_runtime.py:43
+- A known binary extension or a magic signature is binary even without zero `looks_binary(path, head)` — attachments_runtime.py:67
+- `read_attachment(project, path, max_chars, language, duration, expecting_answer)` — attachments_runtime.py:205
+
+## audio_normalize_runtime (103 lines)
+Quiet audio normalization: ffmpeg (loudnorm) when a ffmpeg binary is available, otherwise the original file.
+
+Used by: stt_runtime
+
+- Level of the recorded input: the RMS of its int16 samples, 0.0 silence to 1.0 full scale. `input_level(path)` — audio_normalize_runtime.py:22
+- The ffmpeg binary to use: AGENT_CORE_FFMPEG (default "ffmpeg"), None when it is not available. `ffmpeg_binary()` — audio_normalize_runtime.py:57
+- Normalize quiet audio with the loudnorm filter; never fail — always returns a usable path. `normalize(path)` — audio_normalize_runtime.py:71
+
+## brand_identity_runtime (186 lines)
+Cepuk page identity: the brand word, the title of every page, and the head links.
+
+Used by: home_page_runtime, routes.basic_routes, status_page_runtime
+
+- The tab title of a page: brand word alone for the chat, `Cepuk · <page>` otherwise. `brand_title(page)` — brand_identity_runtime.py:79
+- The three links every served page must carry: the favicon, the manifest, apple-touch-icon. `head_links()` — brand_identity_runtime.py:85
+- A short mark of what the brand scripts and the film contain: it changes only with them. `scripts_version()` — brand_identity_runtime.py:101
+- The page with that mark in the address of every brand script it loads. `with_current_scripts(page)` — brand_identity_runtime.py:110
+- The meta a page carries so its client script knows which build it was served with. `version_meta()` — brand_identity_runtime.py:119
+- The banner script as one text, read from `web/brand/update.js` and remembered per path. `update_js_text()` — brand_identity_runtime.py:133
+- The update banner, inline in the page, with the name of the file it comes from. `update_script()` — brand_identity_runtime.py:143
+- The head block a page renders: title, brand links, and the update-banner meta + script. `head(page)` — brand_identity_runtime.py:151
+- The install document: app id and scope, name, three-purpose icons, dark colors, start page. `manifest()` — brand_identity_runtime.py:161
+- The manifest as it is written in `web/manifest.webmanifest`. `manifest_text()` — brand_identity_runtime.py:179
+- The manifest file as the browser reads it; the file is the answer, not this module. `read_manifest()` — brand_identity_runtime.py:184
+
+## browser_guard_runtime (98 lines)
+Keeps foreign web pages away from the Cepuk of this home.
+
+Used by: main_impl
+
+- `is_home_name(name)` — browser_guard_runtime.py:58
+- The browser itself says where a request comes from. An older one, or a page without https, `from_foreign_page(headers)` — browser_guard_runtime.py:68
+
+## build_version_runtime (292 lines)
+The build label the server advertises: WHEN the last deploy happened, not when we booted.
+
+Used by: brand_identity_runtime, install_script_runtime, mesh_chat_runtime, mesh_proof_runtime, routes.basic_routes
+
+- Deploys of `repo` (the app checkout by default), newest first, at most `limit`. `deploy_commits(repo, limit)` — build_version_runtime.py:178
+- What a person reads as the version: "04.12 22:11 · <short hash>" of the last deploy. `version_line(repo)` — build_version_runtime.py:192
+- The recent deploys for "What's new": newest first, at most `limit`. `changelog(repo, limit)` — build_version_runtime.py:204
+- The version of a released build; "" in a checkout of the source code. `released_version(repo)` — build_version_runtime.py:237
+- The build label for the whole system: the released version, the last deploy, else honest `build_version()` — build_version_runtime.py:245
+- The HTML of the version line and "What's new" for the bottom of the settings gear. `settings_version_block(repo, language)` — build_version_runtime.py:255
+
+## cepuk_mentor_runtime (684 lines)
+The channel with the mentor and the page of thinking.
+
+Used by: answer_provenance_runtime, cepuk_watch_runtime, chat_llm_runtime, lab_question_runtime, memory_maintenance_trigger_runtime, nightly_review_runtime, routes.mind_routes, self_check_runtime
+
+- `mind_dir(project)` — cepuk_mentor_runtime.py:131
+- `to_mentor_path(project)` — cepuk_mentor_runtime.py:138
+- `from_mentor_path(project)` — cepuk_mentor_runtime.py:142
+- `decisions_path(project)` — cepuk_mentor_runtime.py:146
+- The mentor's secret: the only thing a local answer write must match in X-Mentor-Key. `mentor_key_path(project)` — cepuk_mentor_runtime.py:150
+- Append one event as one JSON line: ts, what, knows, tried, ask. `write_to_mentor(project, entry)` — cepuk_mentor_runtime.py:179
+- The mentor's answers, in the order the mentor wrote them. `read_from_mentor(project)` — cepuk_mentor_runtime.py:193
+- The questions Cepuk wrote to the mentor, in the order they were written. `read_to_mentor(project)` — cepuk_mentor_runtime.py:198
+- Append the mentor's answer as one JSON line: the body fields stored as-is plus ts. `write_from_mentor(project, body)` — cepuk_mentor_runtime.py:203
+- The thinking journal: every decision that was made, in the order it was written. `read_decisions(project)` — cepuk_mentor_runtime.py:262
+- The right to disagree: one «I disagree» line into the thinking journal. `log_disagreement(project, entry)` — cepuk_mentor_runtime.py:267
+- The counters the owner measures: voiced disagreements and the mentor's answers. `disagreement_counts(project)` — cepuk_mentor_runtime.py:293
+- The one writer of the thinking journal: exactly one line {ts, what, why, leans_on}. `log_decision(project, what, why, leans_on)` — cepuk_mentor_runtime.py:306
+- Whether this home has the memory exam: it is the owner's own tool and is not shipped. `night_exam_here()` — cepuk_mentor_runtime.py:339
+- The last night memory exam result, as ops.memory_exam wrote it, or None. `exam_result(project)` — cepuk_mentor_runtime.py:344
+- The exam score the owner can believe: the score, and — when the run really `format_exam_score(result, lang)` — cepuk_mentor_runtime.py:365
+- The understanding exam file, as ops/understanding_exam.py wrote it, or None. `understanding_exam_result(project)` — cepuk_mentor_runtime.py:391
+- `mind_api(project, now)` — cepuk_mentor_runtime.py:486
+- `mind_page(project, language, now)` — cepuk_mentor_runtime.py:533
+
+## cepuk_report_runtime (697 lines)
+What the Cepuk tells the owner: one line for each thing that happened in the lab.
+
+Used by: cepuk_watch_runtime, correction_lesson_runtime, home_cards_runtime, lab_question_runtime, mission_runtime, nightly_review_runtime, routes.basic_routes, routes.chat_messages_routes, self_check_runtime
+
+- The report table, created by its owner with the same write retry as the other project tables. `ensure_cepuk_events_schema(project)` — cepuk_report_runtime.py:124
+- The key of the event: kind plus what it happened to. Repeating the event repeats the key. `event_key(event)` — cepuk_report_runtime.py:172
+- The words the model gives for a kind of happened thing: asked once per project and language, `model_words(event, language, project)` — cepuk_report_runtime.py:295
+- The line the frame alone gives, without the model: the words the event recorded. `template_line(event, language)` — cepuk_report_runtime.py:320
+- One short human line for this event, in the language the owner decided. `human_words(event, language, project)` — cepuk_report_runtime.py:341
+- Store one happened thing once with its human line; an alert does not stack. `record_event(project, event, now)` — cepuk_report_runtime.py:374
+- Close the open alerts this mission caused, once; the keys closed are the answer. `resolve_alerts(project, mission_id, resolved_by, now)` — cepuk_report_runtime.py:434
+- One row of the lab status becomes one event, once. A row that has not happened is skipped. `record_happened(project, mission_row, deploy_blocked)` — cepuk_report_runtime.py:477
+- Every key this project has stored, in the order it happened. `stored_keys(project)` — cepuk_report_runtime.py:563
+- Mark exactly these events as read by the owner; a key of another project is not touched. `mark_read(project, keys, now)` — cepuk_report_runtime.py:578
+- What the owner has to read: the stored line of each event, in the language the owner decided. `incoming_messages(project, language)` — cepuk_report_runtime.py:606
+- The last unread lines as the chat reads them, without marking anything read. `show_messages(project, language, limit)` — cepuk_report_runtime.py:616
+- The newest unread lines, oldest first, and these same lines are marked read by this show. `unread_messages(project, language, limit)` — cepuk_report_runtime.py:627
+- One block per message for the chat page, the text escaped as HTML. `chat_messages_block(project, language)` — cepuk_report_runtime.py:637
+- The last happened thing as one line of the lab card: its time and what happened. `card_line(project, language)` — cepuk_report_runtime.py:646
+- The language of a message: what the chat chose for the owner, never the browser header. `message_language(project)` — cepuk_report_runtime.py:661
+- Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — cepuk_report_runtime.py:676
+
+## cepuk_service_runtime (588 lines)
+How Cepuk is started, stopped and kept running on Linux, macOS and Windows.
+
+Used by: install_script_runtime, uninstall_runtime, update_install_runtime, update_runtime
+
+- The language this computer speaks with its person: "ru", "de" or "en". `system_language()` — cepuk_service_runtime.py:91
+- The language chosen in the settings of this folder, else the one of the computer. `person_language()` — cepuk_service_runtime.py:110
+- `text(key, language)` — cepuk_service_runtime.py:121
+- `run_dir()` — cepuk_service_runtime.py:128
+- `log_file()` — cepuk_service_runtime.py:132
+- The host and port of the settings of this folder. `bind_address()` — cepuk_service_runtime.py:136
+- `url()` — cepuk_service_runtime.py:148
+- What the server of the settings answers at ``path``; {} when it does not answer. `fetch_json(path, timeout)` — cepuk_service_runtime.py:154
+- The one way the server is started: the folder's own interpreter, this file, ``run``. `server_argv()` — cepuk_service_runtime.py:168
+- For the PowerShell that every Windows has. A window of the newer PowerShell 7 hands on its `powershell_environment()` — cepuk_service_runtime.py:177
+- The command line of a live process; "" when there is none. `command_line(pid)` — cepuk_service_runtime.py:183
+- The pid of this folder's live server, 0 when it does not run. A number left over in the `running_pid()` — cepuk_service_runtime.py:236
+- Whether the server that wrote the pid file is the one answering on the port. `answers()` — cepuk_service_runtime.py:243
+- Serve until told to stop. `run(log)` — cepuk_service_runtime.py:287
+- The keeper file already set up for this folder, or None. `keeper_file(keeper)` — cepuk_service_runtime.py:358
+- Make Cepuk start by itself when the person logs in. Returns {"ok", "file"}: the file is `enable()` — cepuk_service_runtime.py:441
+- Take the automatic start away; a server that runs now goes down with it. `disable()` — cepuk_service_runtime.py:466
+- Start the server and wait until it really answers. ``reason`` is "", "already", `start(wait)` — cepuk_service_runtime.py:483
+- Stop this folder's server, politely first. ``reason`` "not_running" is fine too. `stop(wait)` — cepuk_service_runtime.py:525
+- `main(argv)` — cepuk_service_runtime.py:553
+
+## cepuk_settings_runtime (191 lines)
+The settings of the home, read in one place.
+
+Used by: browser_guard_runtime, cepuk_report_runtime, cepuk_service_runtime, context_runtime, family_runtime, foundation_runtime, home_assistant_runtime, infra.tool_runtime, mesh_card_runtime, mesh_policy_runtime, mesh_transport_runtime, mission_runtime, model_profile_runtime, reflection_runtime, routes.basic_routes, update_runtime, voice_retention_runtime, weather_runtime
+
+- The YAML path, resolved at call time. `config_path()` — cepuk_settings_runtime.py:61
+- One setting: env > config/cepuk.yaml > neutral default > `default`. `get(key, default)` — cepuk_settings_runtime.py:109
+- The effective settings as one dict (merged env + YAML + defaults). `settings()` — cepuk_settings_runtime.py:128
+- The owner's place: {name, lat, lon}; empty name and None coords when unset. `home_place()` — cepuk_settings_runtime.py:143
+- `timezone_name()` — cepuk_settings_runtime.py:152
+- `agent_name()` — cepuk_settings_runtime.py:156
+- `language()` — cepuk_settings_runtime.py:160
+- The language somebody really set in the file; "" when the default speaks. `chosen_language()` — cepuk_settings_runtime.py:164
+- `model_url(name)` — cepuk_settings_runtime.py:170
+- `http_host()` — cepuk_settings_runtime.py:174
+- The names, besides the usual ones of a home network, under which people open Cepuk. `http_names()` — cepuk_settings_runtime.py:178
+- `http_port()` — cepuk_settings_runtime.py:186
+
+## cepuk_watch_runtime (568 lines)
+Watches the missions of a connected lab in the background and brings their questions to the chat.
+
+Used by: main_impl
+
+- The watch state file, owned by this runtime. `state_path(project)` — cepuk_watch_runtime.py:149
+- The last seen mission-status snapshot, as id -> status. `last_status_path(project)` — cepuk_watch_runtime.py:157
+- The pause flag inside a mind dir: `watch.pause`. `watch_pause_path(mind)` — cepuk_watch_runtime.py:184
+- Pause the watch for at most WATCH_PAUSE_MAX_SECONDS: a forgotten pause self-expires. `set_watch_pause(mind, seconds, now)` — cepuk_watch_runtime.py:189
+- True only while the pause flag exists, parses as an object with a numeric until > now. `watch_paused(mind, now)` — cepuk_watch_runtime.py:201
+- Remove the pause flag; an absent flag is not an error. `clear_watch_pause(mind)` — cepuk_watch_runtime.py:219
+- Ask the model to choose a stored owner fact or admit that no stored fact answers it. `decide_from_memory(question, facts, model)` — cepuk_watch_runtime.py:231
+- The one watch lock for this project; a second copy of the watch gets None. `acquire_watch_lock(project)` — cepuk_watch_runtime.py:251
+- The step flag inside a mind dir: `watch.step.lock`, held only while one watch step runs. `watch_step_lock_path(mind)` — cepuk_watch_runtime.py:342
+- One observer step: `mind/watch.step.lock` is held for its duration only — busy inside, `watch_once(project, lock)` — cepuk_watch_runtime.py:363
+- The guarded watch cycle: at most one real look per watch interval. `run_cycle(project, lock)` — cepuk_watch_runtime.py:504
+- Start the single watch worker for this project, if this process can own it. `start_lab_watch(project)` — cepuk_watch_runtime.py:533
+- Silence and wait for every watch worker, then empty the registry. `stop_lab_watch()` — cepuk_watch_runtime.py:556
+
+## chat_conversation_router_runtime (259 lines)
+Decides whether a message is a short request, a question about the past or a long letter.
+
+Used by: chat_multi_request_runtime, memory_recall_runtime, routes.chat_routes
+
+- The router's remembered decision for this message, or None when unknown. `cached_route(message)` — chat_conversation_router_runtime.py:50
+- True when the message is a question about the past. `past_from_cache(message)` — chat_conversation_router_runtime.py:87
+- True for a short run of commands the fast gates answer word by word. `short_commands_fast(message, language)` — chat_conversation_router_runtime.py:98
+- A long message that is neither a command run nor a question about the past. `is_long_letter(message, language)` — chat_conversation_router_runtime.py:120
+- The route of one message: 'command', 'past' or 'conversation'. `route_message(message, language, allow_model)` — chat_conversation_router_runtime.py:149
+- The file path a meta-question names, or ''. `meta_file_path(text)` — chat_conversation_router_runtime.py:214
+- True for a question that names a file path and asks where to fix it / what you would do. `is_meta_question(text)` — chat_conversation_router_runtime.py:220
+- Reason about the file the owner named: one short model answer that names the file and the `meta_reasoning(text, language)` — chat_conversation_router_runtime.py:230
+
+## chat_deterministic_runtime (192 lines)
+Answers the slash commands that need neither the model nor a tool.
+
+Used by: chat_phase_runtime
+
+- Return ChatAutoResponse when a deterministic command was handled, else None. `handle_deterministic_chat_command()` — chat_deterministic_runtime.py:45
+
+## chat_exec_runtime (116 lines)
+Runs the plan that waits after the person has agreed to it.
+
+Used by: chat_phase_runtime
+
+- Return ChatAutoResponse when /exec was handled, else None. `handle_chat_exec_command()` — chat_exec_runtime.py:36
+
+## chat_honesty_runtime (431 lines)
+Keeps answers honest: Cepuk claims nothing it has not done and shows no internals.
+
+Used by: action_format_runtime, cepuk_mentor_runtime, cepuk_report_runtime, chat_jobs_runtime, chat_llm_runtime, chat_multi_request_runtime, clothing_runtime, home_cards_runtime, home_page_runtime, llm_runtime, mesh_chat_runtime, mission_runtime, notes_runtime, panel_runtime, plan_answer_runtime, reflection_runtime, routes.notes_routes, speed_summary_runtime
+
+- The language of the message (or of the reply), as the chat path decides it. `language_of(text)` — chat_honesty_runtime.py:157
+- The language the templates answer in; an unknown language falls back to English. `template_language(language)` — chat_honesty_runtime.py:163
+- True when the text is the machine's own words: error message, class or library name, `is_service_text(text)` — chat_honesty_runtime.py:169
+- What failed, as the plain sentence names it: weather, shopping, time, or general. `source_of(text, language)` — chat_honesty_runtime.py:178
+- One short sentence in that language: what failed now + what the person can do. `public_failure_phrase(language, source)` — chat_honesty_runtime.py:187
+- The same reply without the machine's words: the human part stays, the service part is `strip_service_text(text, language)` — chat_honesty_runtime.py:194
+- The model's reply with only the machine's leaked fragments cut out: a traceback, a `strip_model_text(text, language)` — chat_honesty_runtime.py:268
+- Internal names present in a text: slash commands and tool names. `service_command_names(text)` — chat_honesty_runtime.py:286
+- The same sentence without internal names: plain human words, in the language of the message. `strip_service_command_names(text, language)` — chat_honesty_runtime.py:312
+- The rules that must be inside the first system turn, in the language of the message. `model_rules(language)` — chat_honesty_runtime.py:330
+- True when an answer of the model tells of a change in the lists or notes as done. `claims_a_kept_change(text)` — chat_honesty_runtime.py:388
+- The answer without the sentences that tell of a change nobody made, and the truth instead. `without_claimed_change(text, language)` — chat_honesty_runtime.py:393
+- True when the words promise that the system is running the plan now — `claims_execution_done(text)` — chat_honesty_runtime.py:409
+- Make a reply about a not-yet-approved plan honest. `sanitize_unexecuted_claim(text, language)` — chat_honesty_runtime.py:418
+
+## chat_jobs_runtime (97 lines)
+Background chat jobs: POST starts one, the page polls it for steps and the reply.
+
+Used by: routes.chat_jobs_routes
+
+- Same as POST /v1/chat_auto with this body. `run_chat(payload)` — chat_jobs_runtime.py:22
+- `start_job(payload)` — chat_jobs_runtime.py:57
+- `get_job(job_id, after)` — chat_jobs_runtime.py:67
+- Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — chat_jobs_runtime.py:76
+
+## chat_llm_runtime (200 lines)
+The turn of the model: asks it, lets it look things up, and hands its answer or its plan on.
+
+Used by: chat_phase_runtime, routes.chat_routes
+
+- Final chat fallback. `handle_llm_chat_phase()` — chat_llm_runtime.py:31
+
+## chat_multi_request_runtime (322 lines)
+Splits a message that carries several requests and answers each of them.
+
+Used by: routes.chat_routes
+
+- Is one part of the message a bare question about the clock or the date. `asks_the_time(message, language)` — chat_multi_request_runtime.py:63
+- The requests of one message, in the order they appear. `split_requests(message, language)` — chat_multi_request_runtime.py:68
+- One chat response joining the request parts in the order of the requests. `execute_multi_request(message, project, user_id, session_id, cpath)` — chat_multi_request_runtime.py:263
+
+## chat_phase_runtime (242 lines)
+The steps a message goes through once it is stored: commands, the answer to a waiting plan, then the model.
+
+Used by: routes.chat_routes
+
+- `run_chat_phase_chain()` — chat_phase_runtime.py:94
+
+## chat_plan_runtime (37 lines)
+The /plan command: a request that is turned into actions, not into a talk.
+
+Used by: chat_phase_runtime
+
+- The answer to /plan, or None when the message is not this command. `handle_explicit_chat_plan_command()` — chat_plan_runtime.py:12
+
+## chat_response_runtime (33 lines)
+Builds the answer object of the chat, the same way everywhere.
+
+Used by: chat_deterministic_runtime, chat_exec_runtime, chat_llm_runtime, chat_multi_request_runtime, chat_phase_runtime, chat_plan_runtime, notes_runtime, plan_answer_runtime, routes.chat_routes, shopping_list_runtime
+
+- `chat_response()` — chat_response_runtime.py:9
+
+## chat_route_runtime (52 lines)
+Prepares a chat request: who asks, in which conversation, and whether it starts with a slash command.
+
+Used by: routes.chat_routes
+
+- `prepare_chat_request_context(req, app_obj)` — chat_route_runtime.py:15
+- `parse_chat_command_context(raw_msg, command_runtime_module)` — chat_route_runtime.py:44
+
+## clothing_runtime (818 lines)
+What to put on and what to take along, from the forecast of the hours that were asked about.
+
+Used by: home_cards_runtime, weather_runtime
+
+- `words(language)` — clothing_runtime.py:264
+- `season_of(dt)` — clothing_runtime.py:268
+- General advice for the season, used when the forecast itself is not available. `season_advice(dt, language)` — clothing_runtime.py:273
+- What the person is shown when the forecast is not available. `failure_answer(error, dt, language, source)` — clothing_runtime.py:296
+- `band(feels_like)` — clothing_runtime.py:311
+- `to_dt(value, tz)` — clothing_runtime.py:326
+- The asked time window: the asked day, a named part of it, a clock time, else the next 3 hours. `parse_window(message, now, tz)` — clothing_runtime.py:341
+- The day the person asked about, as the start of that day, or None. `asked_day(message, now, tz)` — clothing_runtime.py:473
+- The weekend days still ahead of the base, as start-of-day datetimes, in order. `weekend_days(text, base, tz)` — clothing_runtime.py:480
+- Deterministic advice for the asked window: summary, per_person, take_along. `advise(forecast, start, end, people, language, timezone, day)` — clothing_runtime.py:702
+- Short human answer: the weather now, one bullet per person, then what to take along. `format_answer(advice, language)` — clothing_runtime.py:802
+
+## command_runtime (45 lines)
+Reads slash commands and short words of consent such as «да», "ja" or "ok".
+
+Used by: routes.chat_routes, shopping_list_runtime
+
+- `parse_command(message)` — command_runtime.py:16
+- `map_natural_command(cmd, message)` — command_runtime.py:33
+
+## consent_runtime (66 lines)
+Decides whether a short reply means yes, no, or neither.
+
+Used by: chat_exec_runtime, chat_phase_runtime, command_runtime, memory_request_runtime, mesh_chat_runtime, notes_runtime, routes.chat_routes, shopping_list_runtime, stt_runtime
+
+- 'yes' | 'no' | 'other' for a whole short reply. `classify_consent(text, language)` — consent_runtime.py:46
+
+## context_runtime (1003 lines)
+Collects what the model gets to see for one message: who is talking, in which language, the talk so far, and what is remembered.
+
+Used by: chat_deterministic_runtime, chat_exec_runtime, chat_phase_runtime, chat_route_runtime, llm_runtime, plan_answer_runtime, reflection_runtime, routes.chat_routes, routes.upload_routes
+
+- Return 'ru' if Cyrillic present, 'de' if German hints, else 'en'. `detect_lang_hint(text)` — context_runtime.py:63
+- True if the message is basically just a language preference request. `is_language_only(message)` — context_runtime.py:79
+- User turn for a voice message: the words the person spoke, as the user's own message. `voice_user_turn(user_message, attachments)` — context_runtime.py:105
+- The language of this conversation: the words the person wrote or spoke, else the language of the recent `conversation_language(project, user_message, user_id, session_id, cpath, recent_episodes, ui_language)` — context_runtime.py:128
+- The language of this turn: the STT language of a spoken message, else the language of `answer_language(user_message, attachments, ui_language)` — context_runtime.py:182
+- The language the user actually used: STT language for a voice message, else the language `answer_language_rule_line(user_message, attachments, ui_language)` — context_runtime.py:201
+- Transcript of a voice attachment, taken from the upload episode when the page already sent it. `voice_transcript_for_attachment(project, path, user_id)` — context_runtime.py:374
+- The words the chat must decide on for this message. `words_for_decisions(project, raw_msg, user_id, attachments)` — context_runtime.py:395
+- The user message as it must be stored: for a voice message it carries the words the person spoke. `stored_user_message(project, raw_msg, user_id)` — context_runtime.py:433
+- `format_messages_for_llm(ctx, user_message)` — context_runtime.py:535
+- `build_context(project, user_id, message, session_id, context_path, app_obj, ui_language)` — context_runtime.py:750
+- Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — context_runtime.py:979
+
+## core_context (23 lines)
+Where the data of a project lives on this computer.
+
+Used by: brand_identity_runtime, build_version_runtime, cepuk_report_runtime, cepuk_settings_runtime, chat_route_runtime, context_runtime, family_runtime, foundation_runtime, game_mode_runtime, home_cards_runtime, infra.db, infra.tool_runtime, lab_status_runtime, main_impl, memory_maintenance_trigger_runtime, mesh_card_runtime, mesh_policy_runtime, notes_runtime, plan_answer_runtime, plugin_runtime, research_fetch_runtime, routes.brand_routes, self_check_runtime, shopping_list_runtime, thinking_loop_runtime, this_computer_runtime, tools.privacy_scan, trust_mode_runtime, voice_fillers_runtime, voice_retention_runtime
+
+- `project_dir(project)` — core_context.py:15
+- `project_db_path(project)` — core_context.py:21
+
+## correction_lesson_runtime (333 lines)
+Learns from corrections: what was wrong and how to act instead.
+
+Used by: context_runtime, nightly_review_runtime, routes.chat_routes, semantic_writeback_runtime, thinking_loop_runtime
+
+- Whether the message corrects the assistant, decided by the model. `detect_correction(message)` — correction_lesson_runtime.py:114
+- `record_lesson(project, user_id, detection)` — correction_lesson_runtime.py:149
+- `get_lesson(project, lesson_id)` — correction_lesson_runtime.py:215
+- The lessons the next answer is formed with; the model itself applies the fitting ones. `lessons_for_situation(project, user_id, message)` — correction_lesson_runtime.py:266
+- `lesson_context_block(lessons, lang)` — correction_lesson_runtime.py:294
+- The owner had to say it again: the lesson counts one more violation. `note_lesson_repeated(project, lesson_id)` — correction_lesson_runtime.py:308
+- Learn from one message of the owner: the id of the lesson it touched, 0 when none. `observe_owner_turn(project, user_id, message, session_id, previous_answer, ask)` — correction_lesson_runtime.py:320
+
+## execution_observability_runtime (73 lines)
+The journal of tool calls: what ran, how long it took, how it ended.
+
+Used by: mission_runtime, tool_dispatch_runtime, weather_runtime
+
+- `emit_execution_event()` — execution_observability_runtime.py:37
+
+## family_runtime (119 lines)
+Who lives in this home, and who said what.
+
+Used by: answer_provenance_runtime, context_runtime, home_cards_runtime, mission_runtime, notes_runtime, reflection_runtime, shopping_list_runtime, speed_journal_runtime, voice_retention_runtime, weather_runtime
+
+- `family_path(project)` — family_runtime.py:37
+- `members(project)` — family_runtime.py:41
+- The name for people to read; without a language it is the one of the home. `display_name(project, user_id, language)` — family_runtime.py:60
+- The name written in family.json, "" when nobody wrote one: an id or "owner" is not a name. `known_name(project, user_id)` — family_runtime.py:70
+- "baby", "child" or "adult": by the birthday, and by the role when none is written. `person_kind(entry, today)` — family_runtime.py:77
+- Who lives in this home, each kind once; the person who asks is always there. `home_kinds(project, today)` — family_runtime.py:89
+- Active profile facts of the OTHER family members, as '<display name>: <text>'. `family_facts(project, for_user_id, limit)` — family_runtime.py:95
+
+## foundation_runtime (383 lines)
+The shared base of the chat: normalised ids, the working notes of a project, the local time, the recent talk and the search in the notes.
+
+Used by: action_runtime, action_status_runtime, answer_provenance_runtime, api_models, cepuk_mentor_runtime, cepuk_report_runtime, cepuk_watch_runtime, chat_deterministic_runtime, chat_honesty_runtime, chat_multi_request_runtime, chat_route_runtime, context_runtime, correction_lesson_runtime, family_runtime, game_mode_runtime, lab_question_runtime, llm_runtime, main_impl, memory.commands, memory_digest_runtime, memory_maintenance_trigger_runtime, memory_recall_runtime, memory_request_runtime, memory_runtime, memory_topics_runtime, memory_typed_runtime, mission_runtime, nightly_review_runtime, notes_runtime, reflection_runtime, research_fetch_runtime, routes.basic_routes, routes.chat_messages_routes, routes.chat_routes, routes.home_routes, routes.memory_routes, routes.mind_routes, routes.notes_routes, routes.panel_routes, routes.speed_routes, routes.status_json_routes, routes.status_page_routes, routes.update_routes, routes.upload_routes, routes.working_routes, self_check_runtime, semantic_writeback_runtime, shopping_list_runtime, speed_summary_runtime, stats_runtime, tool_dispatch_runtime, tool_validation_runtime, update_runtime, voice_retention_runtime
+
+- The single rule for the identity of a person: one lower-case form, outer spaces `normalize_user_id(value)` — foundation_runtime.py:88
+- `project_path(project)` — foundation_runtime.py:119
+- `working_path(project)` — foundation_runtime.py:122
+- `load_yaml(path)` — foundation_runtime.py:125
+- `save_working(project, data)` — foundation_runtime.py:130
+- `now_time_context()` — foundation_runtime.py:144
+- Owner's own place and clock (the server tz name like CET says nothing about `owner_local_time(ts)` — foundation_runtime.py:167
+- `get_session_summary(project, session_id, user_id, context_path)` — foundation_runtime.py:215
+- The newest of these messages (oldest first, as given) that fit their share of the model's window. `newest_that_fit(rows, share)` — foundation_runtime.py:238
+- `get_last_episodes(project, session_id, user_id, context_path)` — foundation_runtime.py:258
+- `semantic_retrieve(project, user_id, context_path, query, k, scope)` — foundation_runtime.py:276
+
+## game_mode_runtime (145 lines)
+Game mode: somebody wants to play, and the graphics card belongs to the game, not to Cepuk.
+
+Used by: attachments_runtime, infra.tool_runtime, memory_embed_runtime, reflection_runtime, routes.basic_routes, routes.chat_routes
+
+- Can anything be freed from here: only an Ollama of this home, never another model server. `available()` — game_mode_runtime.py:49
+- Is the mode on. A broken or empty file means nobody is playing. `is_on()` — game_mode_runtime.py:60
+- Stands before every call of the model: during a game it is not loaded. `refuse_while_playing()` — game_mode_runtime.py:71
+- Ask for every model to be unloaded and wait until it is; True only when that was seen. `free_memory(wait_seconds)` — game_mode_runtime.py:104
+- Somebody goes to play. First the ban, then the unloading, or the model would be back at once. `enter(wait_seconds)` — game_mode_runtime.py:128
+- The person is back: the first question loads the model again. `leave()` — game_mode_runtime.py:136
+- `paused_reply(language)` — game_mode_runtime.py:143
+
+## home_assistant_runtime (204 lines)
+Home Assistant: read what the devices of the home say and switch them over its REST API.
+
+Used by: action_format_runtime, llm_runtime, tool_validation_runtime, trust_policy_runtime
+
+- Has this home given the address of its Home Assistant and a token? `connected()` — home_assistant_runtime.py:70
+- What the model is told about these tools; "" in a home without Home Assistant. `model_rule()` — home_assistant_runtime.py:75
+- The devices of the home, one per line: a single one, those of one kind, or all. `tool_home_state(project, domain, entity_id)` — home_assistant_runtime.py:128
+- Switch one device. Home Assistant says yes even to a device it does not know or cannot `tool_home_action(project, service, entity_id, data)` — home_assistant_runtime.py:143
+- The arguments of a home tool in their one form, or ValueError said to the model. `validate_home_action(name, args)` — home_assistant_runtime.py:155
+- The name the home gave the device; its entity_id or kind as long as no name was read. `device_name(args)` — home_assistant_runtime.py:179
+- What a switch is about to do: «включу Kitchen». `will_do(args, language)` — home_assistant_runtime.py:195
+- What a switch has done: «Kitchen: включено». `was_done(args, language)` — home_assistant_runtime.py:201
+
+## home_cards_runtime (687 lines)
+The cards of the home page: weather, shopping, notes, the talk and the devices.
+
+Used by: cepuk_mentor_runtime, cepuk_report_runtime, home_page_runtime, panel_runtime, plugin_runtime, routes.home_routes, routes.panel_routes
+
+- The cards this home has: without a lab there is no lab card, not a card with an error. `visible_card_keys()` — home_cards_runtime.py:42
+- Attach the home cards the plugins contributed: their keys join the card list, their `sync_plugin_cards(cards)` — home_cards_runtime.py:84
+- The language the person decided for this project: the active preference first, the header `preferred_language(project, accept_language)` — home_cards_runtime.py:231
+- Language of the page: the active preference first, then the header of this visit, then English. `language_for(project, accept_language)` — home_cards_runtime.py:246
+- Every block plus the time they were read at. Every source is read in a thread of its own `cards(project, language, accept_language, now)` — home_cards_runtime.py:251
+- The block of one card, with the time it was read at; None when no such card is named. `card(key, project, language, now, timeout)` — home_cards_runtime.py:270
+- The moment the page asks for the cards: the time a card says it was read at, in Berlin. `now()` — home_cards_runtime.py:288
+- The part every card carries: its accent, the page it opens, its name in the page language. `card_frame(key, language)` — home_cards_runtime.py:349
+- Now, today, tomorrow and what each person of the family should wear. `weather_card(project, language, dt)` — home_cards_runtime.py:355
+- The list as the shopping owner keeps it: at most `PREVIEW_LINES` of it, and the real count. `shopping_card(project, language)` — home_cards_runtime.py:401
+- Forget the robot reads kept: used when the program behind a project changes. `robot_cache_clear()` — home_cards_runtime.py:431
+- The robot block kept for this project and language, while it is fresh; None when `robot_cache_get(name, lang)` — home_cards_runtime.py:436
+- Keep a successful read of the robot program. `read_at` is the moment the read was `robot_cache_put(name, lang, block, read_at)` — home_cards_runtime.py:446
+- What the robot plugin reports about the robot as it stands. `robot_card(project, language)` — home_cards_runtime.py:454
+- The lab as the lab owners group it: human titles, the time in Berlin, at most `PREVIEW_LINES` lines. `lab_card(project, language, dt)` — home_cards_runtime.py:470
+- The notes as the notes owner keeps them, newest first, at most `NOTES_LINES` of them. `notes_card(project, language)` — home_cards_runtime.py:531
+- The lines the chat has for this project, as its owner reads them. Reading the card marks `chat_card(project, language)` — home_cards_runtime.py:565
+- Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — home_cards_runtime.py:661
+
+## home_page_runtime (916 lines)
+The /home card grid page (the home center v1 for the tablet in the hall and the phone).
+
+Used by: cepuk_mentor_runtime, routes.basic_routes, routes.home_routes, routes.mind_routes, routes.notes_routes, routes.panel_routes, routes.speed_routes, routes.status_page_routes, routes.update_routes, speed_summary_runtime
+
+- Let the shared splash module into a page another module built: the same tag the home `with_splash(html)` — home_page_runtime.py:119
+- One whole page of that dress: the link home, the name of the page and its blocks. `document_page(title, body, lang, script)` — home_page_runtime.py:152
+- HTML-escape what a source reports, so the page shows the words as they are. `esc(value)` — home_page_runtime.py:478
+- The language the page answers in: what the person picked on the switch of this visit, else `page_language(project, accept_language, requested, cookie)` — home_page_runtime.py:485
+- The JS that keeps a language choice on the device for a year, on every page of the site. `language_cookie_js(value_js)` — home_page_runtime.py:505
+- The switch of the language of this page: the option the page answers in is the marked one, `language_switch_html(lang)` — home_page_runtime.py:519
+- The house link of the page: the house icon and the word of the page for its own page. `home_link_html(lang)` — home_page_runtime.py:533
+- The house link as the chat page wears it: the icon only. The chat's header belongs to the `chat_home_link_html(lang)` — home_page_runtime.py:540
+- The top of a page that is not the home page itself: the house link of its own language, the `page_header_html(lang)` — home_page_runtime.py:547
+- Put the house header of this language into a page another module built: its house rules go `insert_page_header(html, lang)` — home_page_runtime.py:553
+- The strip of cards above the chat: one chip per card with `data-strip` in one compact row, `card_strip_html(lang)` — home_page_runtime.py:582
+- The script of the strip: the words of the block are the wordbook of this module, the names of `card_strip_script(lang)` — home_page_runtime.py:651
+- The whole page: one card per block, each card carrying only its own block. `render_home_page(payload)` — home_page_runtime.py:666
+- The page as it answers at once: the frame and one empty card per block. No source is read `render_home_skeleton(payload)` — home_page_runtime.py:696
+- The simple weather page: the now the source reports, the hours of today, tomorrow, and the `render_weather_page(payload)` — home_page_runtime.py:850
+
+## infra.db (432 lines)
+The SQLite database of a project: its tables, their upgrades, and connections that wait instead of failing when the file is busy.
+
+Used by: action_runtime, action_status_runtime, cepuk_report_runtime, context_runtime, correction_lesson_runtime, family_runtime, foundation_runtime, infra.project_layout, memory.commands, memory_digest_runtime, memory_embed_runtime, memory_maintenance_trigger_runtime, memory_recall_runtime, memory_request_runtime, memory_runtime, memory_schema_runtime, memory_topics_runtime, memory_typed_runtime, nightly_review_runtime, notes_runtime, owner_facts_update_runtime, reflection_runtime, routes.basic_routes, routes.chat_routes, self_check_runtime, semantic_writeback_runtime, shopping_list_runtime, speed_journal_runtime, stats_runtime, update_runtime, voice_identity_runtime
+
+- `init_db(db_path)` — infra/db.py:155
+- `migrate_db(db_path)` — infra/db.py:298
+- `db_conn(project)` — infra/db.py:409
+- `get_working_yaml(project)` — infra/db.py:424
+
+## infra.project_layout (26 lines)
+Creates the folder of a project with its files, settings and database when they are missing.
+
+Used by: chat_route_runtime, context_runtime, main_impl
+
+- `ensure_project_layout(pdir, brief)` — infra/project_layout.py:10
+
+## infra.tool_runtime (280 lines)
+Where files live (the mounts and the paths allowed in them) and the call to the local model.
+
+Used by: cepuk_report_runtime, cepuk_watch_runtime, chat_conversation_router_runtime, correction_lesson_runtime, foundation_runtime, game_mode_runtime, infra.tools, lab_question_runtime, llm_runtime, memory_digest_runtime, memory_request_runtime, memory_runtime, mesh_chat_runtime, mesh_proof_runtime, mesh_utility_runtime, mission_runtime, model_profile_runtime, nightly_review_runtime, owner_facts_update_runtime, reflection_runtime, routes.brand_routes, sandbox_policy_runtime, self_check_runtime, semantic_writeback_runtime, shopping_list_runtime, skills_registry_runtime, thinking_loop_runtime
+
+- The address of Ollama, read at the moment of the call. `ollama_base_url()` — infra/tool_runtime.py:89
+- The size of the model's window: env OLLAMA_NUM_CTX, then the active profile, then `ollama_num_ctx()` — infra/tool_runtime.py:111
+- The model for an ordinary answer: the one asked for, then env OLLAMA_MODEL, then `resolve_chat_model(requested)` — infra/tool_runtime.py:132
+- `safe_join(root, rel_path)` — infra/tool_runtime.py:158
+- The name from OWN_NAMES a resolved path lies in, "" for a file of the person. `own_name(project, path)` — infra/tool_runtime.py:183
+- True for a resolved path nobody may read through Cepuk: what it keeps private, the memory, `kept_from_people(project, path)` — infra/tool_runtime.py:198
+- `tool_read_file(project, path, mount, max_bytes)` — infra/tool_runtime.py:212
+- Join all system messages into ONE leading system message (order kept). `merge_system_messages(messages)` — infra/tool_runtime.py:240
+- `ollama_chat(messages, model, num_predict, temperature)` — infra/tool_runtime.py:251
+
+## infra.tools (162 lines)
+The file tools: look, write, move, copy and delete inside the project's own folders.
+
+Used by: attachments_runtime, llm_runtime, routes.upload_routes, voice_identity_runtime, voice_retention_runtime, weather_runtime
+
+- `tool_list_dir(project, path, mount)` — infra/tools.py:24
+- What the nearest existing folder above a missing path holds, for a model that misspelt a `what_is_there(project, path, mount, limit)` — infra/tools.py:33
+- `tool_write_file(project, path, content, mount, max_chars)` — infra/tools.py:70
+- `tool_delete_file(project, path, mount)` — infra/tools.py:89
+- `tool_mkdir(project, path, mount)` — infra/tools.py:100
+- `tool_delete_dir(project, path, mount)` — infra/tools.py:109
+- `tool_move_file(project, src, dst, mount)` — infra/tools.py:122
+- `tool_copy_file(project, src, dst, src_mount, dst_mount)` — infra/tools.py:135
+
+## install_ledger_runtime (55 lines)
+The journal of what the installation changed on this computer, read later by the removal.
+
+Used by: install_script_runtime, uninstall_runtime
+
+- `ledger_path(root)` — install_ledger_runtime.py:25
+- Write down one change; ``ValueError`` for something the removal would not understand. `record(root, kind, where, target)` — install_ledger_runtime.py:29
+- The entries in the order they were written. A damaged line does not hide the others. `read_ledger(root)` — install_ledger_runtime.py:41
+
+## install_requirements_runtime (300 lines)
+What this computer is and whether it can carry Cepuk: the first step of every installation.
+
+Used by: install_script_runtime, mesh_chat_runtime, routes.chat_routes, this_computer_runtime
+
+- The answer to «how do I put Cepuk on another computer». `how_to_install(language)` — install_requirements_runtime.py:106
+- What the graphics card calls itself; "" when it cannot be asked. `card_name()` — install_requirements_runtime.py:167
+- The facts everything else is decided on. `detect_machine()` — install_requirements_runtime.py:209
+- What stands in the way, [] when nothing does. ``own_model`` is False when the settings `problems(machine, try_anyway, own_model)` — install_requirements_runtime.py:245
+- The one model profile that fits (``model_profile_runtime.PROFILES``). `choose_profile(machine)` — install_requirements_runtime.py:274
+- The stop in plain words, with the way around it where there is one. `message(found, language)` — install_requirements_runtime.py:289
+
+## install_script_runtime (762 lines)
+Installs Cepuk: the one installer for Linux, macOS and Windows.
+
+Used by: —
+
+- `log_file()` — install_script_runtime.py:415
+- `settings_file()` — install_script_runtime.py:419
+- The profile this folder already has, "" when there is none we know. The settings are read `chosen_profile()` — install_script_runtime.py:430
+- Where the model answers: another computer when the settings name one. `model_address()` — install_script_runtime.py:437
+- `is_remote(address)` — install_script_runtime.py:445
+- Add what is missing and leave everything the person has written as it is. `write_settings(profile, language)` — install_script_runtime.py:449
+- `machine_words(machine)` — install_script_runtime.py:465
+- The folder itself or the nearest one above it that is already there. `existing(folder)` — install_script_runtime.py:472
+- Where Ollama keeps its models: on Linux it runs as a user of its own. `models_folder()` — install_script_runtime.py:479
+- Talks to the engine directly: a proxy of the system does not know this address. `local_session()` — install_script_runtime.py:490
+- `engine_version(address)` — install_script_runtime.py:512
+- `has_model(address, model)` — install_script_runtime.py:516
+- A build that Ollama's own developers made calls itself 0.0.0 and counts as new. `new_enough(have, need)` — install_script_runtime.py:521
+- `wait_for_engine(address, seconds, need)` — install_script_runtime.py:529
+- The program itself; a fresh installation is not on the PATH of this window yet. `find_ollama()` — install_script_runtime.py:538
+- `start_ollama(program)` — install_script_runtime.py:547
+- The script of Ollama needs these; a fresh Linux often comes without them. `install_tools(names)` — install_script_runtime.py:562
+- Download the model through the engine; "" when it is here, else the reason. The engine `pull_model(address, model, log, size_gb)` — install_script_runtime.py:580
+- The desktop as the person sees it; Windows may keep it in OneDrive. `desktop_folder()` — install_script_runtime.py:630
+- `write_shortcut(url)` — install_script_runtime.py:648
+- List Cepuk among the installed apps of Windows, with its own way to remove it. `add_windows_app()` — install_script_runtime.py:667
+- Without a screen Python would open a text browser inside this very window. `can_show_browser()` — install_script_runtime.py:685
+- Take the name of the person out of a text that will be shown to strangers. `redact_personal(content)` — install_script_runtime.py:691
+- The file for the forum. Of the server's log it shows only the start that has just failed: `write_report(machine, problem, server_log_from)` — install_script_runtime.py:710
+- `main(argv)` — install_script_runtime.py:727
+
+## lab_question_runtime (273 lines)
+Lab question runtime — the question a lab mission asks its owner.
+
+Used by: cepuk_watch_runtime, mission_runtime, routes.basic_routes
+
+- `journal_path(project)` — lab_question_runtime.py:68
+- How the question becomes buttons: the model's words, honest free on any doubt. `question_options(project, question)` — lab_question_runtime.py:117
+- The question awaiting the owner now, or None: closed questions never resurface. `pending_question(project)` — lab_question_runtime.py:137
+- Close the card of one mission: its current question joins the answered journal. `mark_answered(project, mission_id, question)` — lab_question_runtime.py:163
+- The owner's answer leaves exactly once; only a delivered answer closes the card. `answer_from_chat(project, mission_id, text)` — lab_question_runtime.py:186
+- True from 23:00 to 06:59 in the owner's own timezone: no chat pings by night. `is_quiet_hours(now)` — lab_question_runtime.py:198
+- Tell the owner the question once: at night the line waits, the morning delivers it. `notify_owner(project, row, now)` — lab_question_runtime.py:217
+- The morning pass: every stored night question reaches the owner exactly once. `deliver_notifications(project, now, waiting)` — lab_question_runtime.py:241
+
+## lab_status_runtime (74 lines)
+What the connected lab is busy with, read from the status file it leaves in the project.
+
+Used by: context_runtime
+
+- Items of <project files>/lab_status.json when it is fresh (read-only). `read_current_work_items(project, now, max_age_days)` — lab_status_runtime.py:48
+
+## llm_runtime (381 lines)
+One turn with the language model: builds the prompt, asks, and reads the answer into a plan or a reply.
+
+Used by: chat_llm_runtime, chat_multi_request_runtime, planner_runtime
+
+- `own_skills` names what the program does itself: the model may then answer with mode `llm_auto(project, user_id, session_id, context_path, message, app_obj, ui_language, asked_to_act, own_skills, look)` — llm_runtime.py:179
+
+## main (4 lines)
+The entry point of the server: ``uvicorn main:app``.
+
+Used by: chat_jobs_runtime
+
+## main_impl (48 lines)
+The application itself: the FastAPI app, its routes and its background workers.
+
+Used by: main
+
+- A new home gets its memory before the first page asks for it, not with the first message. `prepare_home()` — main_impl.py:24
+
+## main_parsing_runtime (66 lines)
+Reads the JSON a model returned, also when it is slightly broken.
+
+Used by: cepuk_report_runtime, cepuk_watch_runtime, correction_lesson_runtime, lab_question_runtime, llm_runtime, memory_digest_runtime, memory_request_runtime, mesh_chat_runtime, mission_runtime, nightly_review_runtime, notes_runtime, owner_facts_update_runtime, planner_runtime, reflection_runtime, self_check_runtime, semantic_writeback_runtime, shopping_list_runtime, skills_registry_runtime, thinking_loop_runtime
+
+- The first JSON object in the answer, whatever the model wrote around it, or None. `parse_model_json(raw, whole)` — main_parsing_runtime.py:40
+- The entries of a list field. A model writes a single entry as a plain string now and then; `listed(value, by_comma)` — main_parsing_runtime.py:59
+
+## main_route_registration_runtime (59 lines)
+Connects every route module and the plugins to the application.
+
+Used by: main_impl
+
+- `register_main_routes(app)` — main_route_registration_runtime.py:11
+
+## main_time_runtime (318 lines)
+Answers the time, the date and the day of the week, and updates the summary of a talk later.
+
+Used by: chat_conversation_router_runtime, chat_deterministic_runtime, chat_llm_runtime, chat_multi_request_runtime, main_impl, plan_answer_runtime, routes.chat_routes, routes.upload_routes, weather_runtime
+
+- Remember the session-summary update to run after the reply, not inside it. `defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, context_path)` — main_time_runtime.py:31
+- `pending_session_summary_updates()` — main_time_runtime.py:42
+- Run the remembered updates. Called after a reply, outside the fast path. `flush_pending_session_summary_updates(exclude)` — main_time_runtime.py:57
+- Start the background worker that runs the remembered updates, once. `start_session_summary_worker()` — main_time_runtime.py:73
+- Stop the worker, wait for it, and empty the queue so nothing leaks into the next test. `stop_session_summary_worker()` — main_time_runtime.py:86
+- Handle natural language time question before normal user episode write. `handle_natural_time_question()` — main_time_runtime.py:273
+
+## memory.commands (101 lines)
+Write and delete the notes Cepuk keeps about a person (`semantic_notes`).
+
+Used by: memory_request_runtime, semantic_writeback_runtime
+
+- Several notes (title, content, tags) in one transaction: all of them or none. `add_semantic_notes(project, note_type, rows, user_id, context_path)` — memory/commands.py:48
+- `add_semantic_note(project, note_type, title, content, tags, user_id, context_path)` — memory/commands.py:65
+- `delete_semantic_notes_by_ids(project, user_id, context_path, ids)` — memory/commands.py:68
+- `clear_session_summary(project, session_id, user_id, context_path)` — memory/commands.py:90
+
+## memory_digest_runtime (202 lines)
+Turns older parts of the talks into short digests, so that they can still be recalled later.
+
+Used by: ops.memory_maintenance
+
+- Summarize text using LLM and return structured result with summary, topics and importance. `llm_summarize(text)` — memory_digest_runtime.py:15
+- Build digests from cool (older than min_age_seconds) episodes. `build_digests(project, user_id)` — memory_digest_runtime.py:58
+- The digests of one person, newest first. `list_digests(project, user_id)` — memory_digest_runtime.py:148
+- Demote importance of digests and topics that haven't been recalled recently. `demote_unused(project, user_id)` — memory_digest_runtime.py:164
+
+## memory_embed_runtime (257 lines)
+Search in the notes by meaning: vectors from a local embedding model, stored next to the notes.
+
+Used by: context_runtime, game_mode_runtime
+
+- Embed texts via Ollama /api/embed. Any error -> [] (never raise). `embed(texts)` — memory_embed_runtime.py:57
+- Embed semantic_notes of this user that have no vector yet (<= limit per call). `index_notes(project, user_id, limit)` — memory_embed_runtime.py:124
+- Notes of this user similar to query by meaning, best first. `semantic_search(project, user_id, query, k, min_score, timeout, skip_report)` — memory_embed_runtime.py:155
+- Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — memory_embed_runtime.py:236
+
+## memory_governance_runtime (153 lines)
+The rules of forgetting: what is erased, what is only set aside, and what may still be recalled.
+
+Used by: memory_retrieval_policy_runtime, memory_typed_runtime
+
+- `normalize_memory_kind(value)` — memory_governance_runtime.py:110
+- `normalize_forget_mode(value)` — memory_governance_runtime.py:121
+- `is_hard_delete_mode(mode)` — memory_governance_runtime.py:126
+- `forget_status_for_kind(kind, mode)` — memory_governance_runtime.py:130
+- `is_retrievable_status(status)` — memory_governance_runtime.py:148
+- `can_retrieve_row(row)` — memory_governance_runtime.py:152
+
+## memory_maintenance_trigger_runtime (730 lines)
+Cares for the memory while nobody talks to Cepuk: digests, topics, vectors and the thinking between talks.
+
+Used by: cepuk_mentor_runtime, main_impl, ops.memory_maintenance, reflection_runtime, self_check_runtime, update_runtime
+
+- Whether background maintenance runs for this project: `memory_maintenance.auto` in the `memory_auto_enabled(project)` — memory_maintenance_trigger_runtime.py:23
+- False while a chat answer is being formed (`speed_journal_runtime._ACTIVE`) or a model `model_is_free()` — memory_maintenance_trigger_runtime.py:33
+- How many digests one pass may create: small by day, bigger by night (catch-up). `pass_limits(now)` — memory_maintenance_trigger_runtime.py:50
+- Wall-clock budget of one pass, seconds: 180 s by day, 900 s by night. `pass_time_limit(now)` — memory_maintenance_trigger_runtime.py:57
+- Get maintenance policy for a project/user pair. `get_policy(project, user_id)` — memory_maintenance_trigger_runtime.py:64
+- Record the result of a maintenance run. `record_maintenance_result(project, user_id)` — memory_maintenance_trigger_runtime.py:101
+- The people whose episodes this project holds — one maintenance line per one of `maintenance_users(project)` — memory_maintenance_trigger_runtime.py:156
+- What the owner must see about this person's background memory: `maintenance_status(project, user_id)` — memory_maintenance_trigger_runtime.py:168
+- One honest line per person with episodes: when the memory was last processed, how `maintenance_lines(project)` — memory_maintenance_trigger_runtime.py:226
+- Adjust idle/messages thresholds from runs recorded AFTER the last policy change (see contract). `adapt_policy(project, user_id)` — memory_maintenance_trigger_runtime.py:254
+- Check if maintenance is due for a project/user pair. `maintenance_due(project, user_id)` — memory_maintenance_trigger_runtime.py:287
+- Run maintenance if it is due. `maybe_run_maintenance(project, user_id)` — memory_maintenance_trigger_runtime.py:418
+- Iterate through all projects and users with episodes,  `maintenance_tick()` — memory_maintenance_trigger_runtime.py:546
+- Start the background maintenance scheduler daemon thread. `start_maintenance_scheduler()` — memory_maintenance_trigger_runtime.py:650
+- Stop the scheduler thread and wait for it to finish. `stop_maintenance_scheduler()` — memory_maintenance_trigger_runtime.py:718
+
+## memory_recall_runtime (133 lines)
+Recalls old talks when the question is about the past: digests first, then the words themselves.
+
+Used by: chat_conversation_router_runtime, context_runtime, mesh_chat_runtime, reflection_runtime, thinking_loop_runtime
+
+- `needs_deep_recall(message)` — memory_recall_runtime.py:37
+- `parse_time_hint(query)` — memory_recall_runtime.py:61
+- `recall_deep(project, user_id, query)` — memory_recall_runtime.py:87
+
+## memory_request_runtime (392 lines)
+What a person asks Cepuk to do with its memory: keep something, forget something, forget everything.
+
+Used by: chat_deterministic_runtime, chat_phase_runtime, routes.chat_routes
+
+- Do or prepare one request. "forget" in the result names what a yes would delete: `handle_memory_request(action, text, message, project, user_id, cpath, language, earlier)` — memory_request_runtime.py:219
+- Wait for the yes to `reply`, which must already be stored as the last answer of this chat. `open_question(project, session_id, user_id, cpath, message, reply, forget)` — memory_request_runtime.py:290
+- The forget question this chat is waiting on; one that is no longer the last word is closed. `waiting_question(project, session_id, user_id, cpath)` — memory_request_runtime.py:302
+- Carry out a plain yes, take a plain no; anything else is not an answer to the question. `answer_waiting_question(project, session_id, user_id, cpath, message, language, cmd)` — memory_request_runtime.py:357
+- /remember, /forget, /forget_all, /forget_except: the same work, the action already named. `handle_command(cmd, payload, project, user_id, cpath, language)` — memory_request_runtime.py:389
+
+## memory_retrieval_policy_runtime (257 lines)
+Chooses which entries of the lasting memory reach the model, in which order and how many.
+
+Used by: context_runtime
+
+- `retrieval_limits(overrides)` — memory_retrieval_policy_runtime.py:29
+- `rank_typed_memory_rows(kind, rows)` — memory_retrieval_policy_runtime.py:60
+- `collect_typed_memory_packet(project)` — memory_retrieval_policy_runtime.py:93
+- `format_typed_memory_packet(packet)` — memory_retrieval_policy_runtime.py:192
+
+## memory_runtime (227 lines)
+Stores every turn of a talk and keeps the running summary of a long one.
+
+Used by: chat_deterministic_runtime, chat_exec_runtime, chat_llm_runtime, chat_multi_request_runtime, chat_plan_runtime, context_runtime, lab_question_runtime, memory_digest_runtime, memory_recall_runtime, mesh_chat_runtime, plan_answer_runtime, routes.basic_routes, routes.chat_routes, routes.upload_routes, update_runtime
+
+- True for a memory line that is service chatter, not a turn of the person. `is_service_episode(content)` — memory_runtime.py:48
+- Adds one episode and returns its id, so a caller can point a journal row at it. `add_episode(project, role, content, session_id, user_id, context_path, meta_text)` — memory_runtime.py:95
+- `get_session_turns(conn, session_id, user_id, context_path)` — memory_runtime.py:115
+- `save_session_summary(conn, sid, uid, cpath, turns, summary)` — memory_runtime.py:125
+- `build_summary_update_text(project, session_id, user_id, context_path, last_n)` — memory_runtime.py:138
+- True when the session summary of this conversation is due for an update. `summary_update_needed(project, session_id, user_id, context_path)` — memory_runtime.py:152
+- `update_session_summary_if_needed(project, session_id, user_id, context_path)` — memory_runtime.py:175
+
+## memory_schema_runtime (213 lines)
+The tables of the lasting memory: people, facts, preferences, goals, relationships and project states.
+
+Used by: correction_lesson_runtime, family_runtime, memory_request_runtime, memory_typed_runtime, nightly_review_runtime, owner_facts_update_runtime
+
+- `memory_schema_tables()` — memory_schema_runtime.py:25
+- `ensure_typed_memory_schema(project)` — memory_schema_runtime.py:185
+
+## memory_secrets_runtime (28 lines)
+Hides passwords, tokens and keys in a text before it is stored or shown.
+
+Used by: context_runtime, memory_digest_runtime, memory_recall_runtime, memory_request_runtime
+
+- Replace secrets in text with [СКРЫТО]. `redact_secrets(text)` — memory_secrets_runtime.py:6
+
+## memory_topics_runtime (202 lines)
+The catalogue of topics a person has talked about, built from the digests.
+
+Used by: context_runtime, memory_digest_runtime, memory_recall_runtime, ops.memory_maintenance
+
+- Topics of one digest row, whatever form the row carries. `parse_topics(value)` — memory_topics_runtime.py:11
+- Digest ids of one topic row, as stored: JSON array of ints, or plain '5' / '5,6'. `parse_topic_ids(value)` — memory_topics_runtime.py:35
+- Merge key only: lowercase, trim edges, multiple spaces -> one, 'ё' -> 'е'. `normalize_topic_name(name)` — memory_topics_runtime.py:53
+- normalized merge key -> the first spelling of that topic as it was written `first_seen_spellings(project, user_id)` — memory_topics_runtime.py:59
+- Rebuilds the whole topic catalog for one user: exactly one row per normalized topic. `rebuild_topics(project, user_id)` — memory_topics_runtime.py:85
+- Returns list of topics ordered by importance desc; ties: the topic whose newest `list_topics(project, user_id)` — memory_topics_runtime.py:173
+
+## memory_typed_runtime (588 lines)
+Stores, lists, changes and erases the entries of the lasting memory.
+
+Used by: cepuk_watch_runtime, correction_lesson_runtime, home_cards_runtime, memory_request_runtime, memory_retrieval_policy_runtime, owner_facts_update_runtime
+
+- `list_entities(project)` — memory_typed_runtime.py:59
+- `add_fact(project, subject, predicate, object, text)` — memory_typed_runtime.py:88
+- `list_facts(project)` — memory_typed_runtime.py:142
+- `add_preference(project, preference_key, preference_value)` — memory_typed_runtime.py:175
+- `list_preferences(project)` — memory_typed_runtime.py:227
+- `add_goal(project, title)` — memory_typed_runtime.py:256
+- `list_goals(project)` — memory_typed_runtime.py:309
+- `list_project_states(project)` — memory_typed_runtime.py:335
+- `update_entity_status(project, entity_id, status)` — memory_typed_runtime.py:449
+- `update_fact_status(project, fact_id, status)` — memory_typed_runtime.py:461
+- `update_preference_status(project, preference_id, status)` — memory_typed_runtime.py:473
+- `update_goal_status(project, goal_id, status)` — memory_typed_runtime.py:485
+- `update_project_state_status(project, state_id, status)` — memory_typed_runtime.py:498
+- `forget_typed_memory_by_id(project, kind, row_id)` — memory_typed_runtime.py:509
+
+## memory_types_runtime (171 lines)
+The vocabulary of the lasting memory: the kinds, statuses and sources an entry may have.
+
+Used by: memory_governance_runtime, memory_typed_runtime
+
+- `is_valid_memory_status(value)` — memory_types_runtime.py:152
+- `is_valid_source_kind(value)` — memory_types_runtime.py:156
+- `normalize_confidence(value)` — memory_types_runtime.py:160
+
+## mesh_card_runtime (673 lines)
+A card of experience: what a home gives to its friends of its own free will.
+
+Used by: mesh_chat_runtime, mesh_exchange_runtime, mesh_policy_runtime, mesh_proof_runtime, mesh_transport_runtime, mesh_utility_runtime, thinking_loop_runtime
+
+- The folder mesh of a home: keys, offered cards, the outbox, the journal. `mesh_dir(project)` — mesh_card_runtime.py:70
+- What is wrong with a card, each line with the name of the field; [] for a valid one. `validate_card(card)` — mesh_card_runtime.py:187
+- The canonical JSON of the content: without the signature and without card_id itself. `canonical_json(card)` — mesh_card_runtime.py:205
+- The address of a card (card_id): sha256 of its canonical content. `content_hash(card)` — mesh_card_runtime.py:211
+- The pair of ed25519 keys of a home: made once and used again. `load_or_create_keys(project)` — mesh_card_runtime.py:232
+- The name other homes see: ``mesh.house``, or one made from the key of this home. `house_name(project)` — mesh_card_runtime.py:266
+- A copy of the card with the signature of the home: card_id and signature{key_id, value}. `sign_card(card, keys)` — mesh_card_runtime.py:286
+- Is the signature of a card genuine, by our key with its key_id or by the given PEM? `verify_signature(card, public_key)` — mesh_card_runtime.py:314
+- `journal_path(project)` — mesh_card_runtime.py:352
+- The kinds of personal data found in any text of a card, source.ref and symptom_signature too. `card_findings(card, blocklist)` — mesh_card_runtime.py:388
+- Take a card from a friend: {"ok": bool, "error": str}. `receive_card(project, card, public_key)` — mesh_card_runtime.py:430
+- `verdicts_path(project)` — mesh_card_runtime.py:462
+- Our verdict about a card, SEPARATE from what the card says. `record_verdict(project, card_id, verdict, note)` — mesh_card_runtime.py:466
+- Cepuk OFFERS a card: signed, checked for privacy and put into proposed/. `propose_card(project, card)` — mesh_card_runtime.py:491
+- What waits for the owner's answer and has not left yet. `pending_proposals(project)` — mesh_card_runtime.py:520
+- The card offered last, which is the one the question is about. `latest_pending_card(project)` — mesh_card_runtime.py:525
+- The outbox: only a card with the owner's yes gets here. `ready_to_send(project)` — mesh_card_runtime.py:542
+- The owner's yes: the card moves to ready_to_send/. `approve_card(project, card_id)` — mesh_card_runtime.py:564
+- The owner's no: the card stays at home in rejected/, the reason goes into the journal. `reject_card(project, card_id, reason)` — mesh_card_runtime.py:569
+- The whole card and the question whether to send it, in the language of the talk. `format_proposal_for_owner(card, language)` — mesh_card_runtime.py:641
+
+## mesh_chat_runtime (802 lines)
+Cards of experience in the chat: the owner tells a case and answers the question about it.
+
+Used by: routes.chat_routes
+
+- The stems of the words in the examples of the skill mesh_card, the same the model reads. `card_prefixes()` — mesh_chat_runtime.py:163
+- Does the message carry a word of those examples: not the meaning, only which way to go. `mentions_card(text)` — mesh_chat_runtime.py:178
+- Does an offered card wait for an answer in this home. `waiting_for_answer(project)` — mesh_chat_runtime.py:186
+- The model chose the card and asked back, although exactly one card waits for an answer and its `hedge_is_resolved(skill, slots, text, project)` — mesh_chat_runtime.py:203
+- One call of the model: can the check be done as "say X and look for Y in the answer"? `probe_executability(probe_input, probe_expected)` — mesh_chat_runtime.py:297
+- The short way without the model: a card waits and the owner answered yes or no. `pending_card_answer(text, project, language)` — mesh_chat_runtime.py:455
+- One answer of the skill mesh_card: the whole card with its question, or what the yes or no did. `handle_mesh_card_decision(slots, text, project, user_id, session_id, cpath, language)` — mesh_chat_runtime.py:472
+- Did the owner repeat one of the two offered answers, in any of the languages. `answer_to_choice_question(text)` — mesh_chat_runtime.py:499
+- The answer to "how is Mesh doing?" in four to six whole sentences. `mesh_report_text(project, question, language)` — mesh_chat_runtime.py:763
+- The skill mesh_report: what came from other homes, what is in the quarantine, on and off. `handle_mesh_report(slots, text, project, user_id, session_id, cpath, language)` — mesh_chat_runtime.py:782
+
+## mesh_exchange_runtime (198 lines)
+The calm hourly exchange of cards with the homes of friends.
+
+Used by: memory_maintenance_trigger_runtime, mesh_policy_runtime
+
+- The owner chose anew, so the running hour no longer counts: drop the marks of all homes. `clear_step_marks(project)` — mesh_exchange_runtime.py:86
+- One calm step of the exchange for the home ``project``; git runs only when it is due. `run_mesh_exchange(project, now)` — mesh_exchange_runtime.py:165
+
+## mesh_policy_runtime (644 lines)
+The owner's choice about Mesh, the manifest of an official build and the passport of a home.
+
+Used by: cepuk_mentor_runtime, install_script_runtime, mesh_chat_runtime, mesh_exchange_runtime, mesh_proof_runtime, mesh_transport_runtime, plugin_runtime, routes.basic_routes, update_runtime
+
+- The owner's choice: ``yes``, ``no`` or ``unset``. There is no default. `mesh_choice(project)` — mesh_policy_runtime.py:83
+- Keep the owner's choice and write the event ``mesh_choice`` into the journal. `set_mesh_choice(project, choice)` — mesh_policy_runtime.py:89
+- The date of the last choice, YYYY-MM-DD, from the journal; empty while there is none. `choice_date(project)` — mesh_policy_runtime.py:103
+- A short explanation of Mesh and two equal answers, without a push in either direction. `choice_question(language)` — mesh_policy_runtime.py:176
+- The reminder that a choice is open: said once, and empty after the choice. `pending_reminder(project, language)` — mesh_policy_runtime.py:185
+- What Mesh is, and the question with its two answers for as long as nobody has chosen. `explain(project, language)` — mesh_policy_runtime.py:201
+- The relative paths of the core files. `core_files(root)` — mesh_policy_runtime.py:220
+- The relative paths, with «/», of the Python files of the plugins: for every folder with a `plugin_files(root)` — mesh_policy_runtime.py:251
+- Hex sha256 over the bytes of a PEM public key (the key's fingerprint). `release_key_fingerprint(public_pem)` — mesh_policy_runtime.py:309
+- True only when the key (bytes / PEM text / path) hashes to the anchored fingerprint. `release_key_anchored(public_pem)` — mesh_policy_runtime.py:327
+- Turn the explicit test-only mode on/off (honest tests with their own keys). `allow_test_release_key(enabled)` — mesh_policy_runtime.py:335
+- Whether the test-only release-key mode is currently on. `release_key_test_enabled()` — mesh_policy_runtime.py:341
+- Write ``release_manifest.json`` and its ed25519 signature ``release_manifest.sig``. `write_manifest(root, release_private_key)` — mesh_policy_runtime.py:372
+- `why(key, language)` — mesh_policy_runtime.py:441
+- Is the build intact: the manifest is whole, the signature genuine and no file changed. `verify_build(root, language)` — mesh_policy_runtime.py:445
+- The part ``plugins`` of a manifest whose signature was really confirmed. `signed_plugin_hashes(root)` — mesh_policy_runtime.py:500
+- The only gate of Mesh: the owner's yes AND an intact build AND a version that may take part. `mesh_gate(project, language)` — mesh_policy_runtime.py:545
+- The state of Mesh for the owner: ``on`` and the reason, which is empty only when it is on. `mesh_status(project, language)` — mesh_policy_runtime.py:569
+- The passport of a home: its key and the hash of the official build, signed with that key. `make_passport(project)` — mesh_policy_runtime.py:579
+- Is a passport honest: all fields, the key, the signature by the public key and our build. `verify_passport(passport, sender_public_pem, official_build_id)` — mesh_policy_runtime.py:616
+
+## mesh_proof_runtime (265 lines)
+A foreign card is tried at home before it is used, and the result is kept as a signed proof.
+
+Used by: mesh_chat_runtime, mesh_exchange_runtime, mesh_utility_runtime
+
+- Ask the model the question of a card and write the proof; without an answer there is no proof. `run_card_check(project, card)` — mesh_proof_runtime.py:80
+- Try every accepted card that has no proof yet; stop as soon as the model does not answer. `check_unproven_cards(project)` — mesh_proof_runtime.py:104
+- The proofs of the home: ``mesh/proofs.jsonl``, beside ``verdicts.jsonl``. `proofs_path(project)` — mesh_proof_runtime.py:123
+- The last proof for this hash of a card, or None. `latest_proof(project, card_hash)` — mesh_proof_runtime.py:182
+- Is the signature of a proof genuine; our PEM is found by its key_id. `verify_proof(row, public_key)` — mesh_proof_runtime.py:201
+- May the card be used: only with a VALID proof ``confirmed``. `card_usable(project, card)` — mesh_proof_runtime.py:233
+- The sorted card_id of the accepted cards with a valid proof. `usable_card_ids(project)` — mesh_proof_runtime.py:251
+
+## mesh_transport_runtime (625 lines)
+mesh-v0 step 2: card transport through a private git repo.
+
+Used by: mesh_chat_runtime, mesh_exchange_runtime
+
+- Whether the address of the shared repository is known; without it no card can travel. `configured()` — mesh_transport_runtime.py:51
+- The other homes this one already sees, without a single call of git. `known_houses(project)` — mesh_transport_runtime.py:56
+- Categories of hidden commands: delete / exfiltration / override_rules. `injection_findings(card)` — mesh_transport_runtime.py:198
+- Categories of executable content a Mesh card must never carry: ``code`` (source), `executable_findings(card)` — mesh_transport_runtime.py:244
+- All ready cards -> houses/<house>/ in the clone + git commit/push. `send_ready(project)` — mesh_transport_runtime.py:294
+- Fetch the repo, quarantine every foreign house card, mark (not execute). `fetch_incoming(project)` — mesh_transport_runtime.py:452
+- Marked cards: house, card_id, key_id, kind, flags, ts (latest per card). `quarantine_list(project)` — mesh_transport_runtime.py:550
+- Move one card from the quarantine to received/, through every gate and in this order. `accept_quarantined(project, house, card_id)` — mesh_transport_runtime.py:572
+
+## mesh_utility_runtime (209 lines)
+An accepted card of Mesh gives the model a short hint.
+
+Used by: chat_llm_runtime, context_runtime, mesh_chat_runtime
+
+- `pending_path(project)` — mesh_utility_runtime.py:37
+- `usage_path(project)` — mesh_utility_runtime.py:41
+- The cards that may be used: accepted and with a valid proof. `usable_cards(project)` — mesh_utility_runtime.py:70
+- The card the model finds similar, or None: nothing fits, the number is out of range or the `pick_card(project, message, ask)` — mesh_utility_runtime.py:100
+- One hint for the model: what worked in another home, and what the hint is not. `hint_text(card)` — mesh_utility_runtime.py:131
+- Write down that a card was used; returns the usage_id. `record_usage(project, card, message, session_id, answer_id)` — mesh_utility_runtime.py:144
+- The hint and its usage_id when a similar usable card was found, or None. `experience_hint(project, message, session_id, ask)` — mesh_utility_runtime.py:168
+- Put the answer_id into the waiting line and move it to usage.jsonl. `link_answer(project, usage_id, answer_id)` — mesh_utility_runtime.py:183
+- How many answers were given with the hint of a card from another home. `used_answers(project)` — mesh_utility_runtime.py:207
+
+## mission_runtime (539 lines)
+Mission runtime — chat missions through the external lab-mission command.
+
+Used by: cepuk_watch_runtime, chat_deterministic_runtime, home_cards_runtime, lab_question_runtime, research_fetch_runtime, routes.chat_routes, self_check_runtime, status_page_runtime, update_runtime, voice_retention_runtime
+
+- `mission_command_path()` — mission_runtime.py:34
+- `run_mission_command(args, stdin_text)` — mission_runtime.py:39
+- `mission_submit(text, user_id)` — mission_runtime.py:58
+- `mission_status()` — mission_runtime.py:65
+- `mission_answer(mission_id, text)` — mission_runtime.py:78
+- `format_status_reply(status_doc, lang)` — mission_runtime.py:87
+- A lab is the owner's own addition: a home without its command has none, and there the `lab_is_connected()` — mission_runtime.py:141
+- `format_confirm_reply(mission_id, lang)` — mission_runtime.py:147
+- The lab status in human counts and names: no ids, no machine words. `human_status_summary(status_doc, lang)` — mission_runtime.py:162
+- Two to four plain sentences about the lab for any person: no ids, no tables. `human_lab_answer(summary, lang)` — mission_runtime.py:232
+- What the lab asks the person, one line per waiting mission, under its human name. `waiting_questions(status_doc)` — mission_runtime.py:265
+- The reply to a question about what the lab is doing, for any person. `handle_lab_status_request(project, user_id, lang, full)` — mission_runtime.py:276
+- `plain_failure_reply(prefix, error, language)` — mission_runtime.py:296
+- True only when the message can be a mission for the lab. `mission_intent_gate(text)` — mission_runtime.py:359
+- `classify_mission_intent(text, pending, model)` — mission_runtime.py:419
+- `is_owner(project, user_id)` — mission_runtime.py:443
+- `known_pending()` — mission_runtime.py:456
+- Carry out what was decided about a message to the lab; None when it is ordinary chat. `execute_decision(decision, text, project, user_id)` — mission_runtime.py:518
+- The reply the chat shows to the owner: classify, then execute the right call. `handle_mission_message(raw_msg, project, user_id, session_id, cpath, pending)` — mission_runtime.py:532
+
+## model_profile_runtime (150 lines)
+Model profiles: which model Cepuk uses on this computer, through Ollama.
+
+Used by: cepuk_mentor_runtime, context_runtime, game_mode_runtime, infra.tool_runtime, install_script_runtime
+
+- env ``AGENT_CORE_MODEL_PROFILE`` > ``config/cepuk.yaml`` ``model_profile`` > ``own_server``. `active_profile_id()` — model_profile_runtime.py:97
+- The fields of the active profile and its id as ``model_profile_id``. `active_profile()` — model_profile_runtime.py:111
+- The line of the system prompt about the model that really answers and its window. `prompt_line(language)` — model_profile_runtime.py:139
+
+## mp3_audio_runtime (146 lines)
+The speech server answers each sentence group with its own MP3 file, each with its own Xing/Info header that declares only its own part.
+
+Used by: tts_runtime
+
+- `analyze(data)` — mp3_audio_runtime.py:76
+- `merge_parts(parts)` — mp3_audio_runtime.py:97
+- `merge(parts)` — mp3_audio_runtime.py:115
+
+## nightly_review_runtime (538 lines)
+The nightly review: Cepuk looks at its own mistakes of the day and learns from them.
+
+Used by: cepuk_mentor_runtime, memory_maintenance_trigger_runtime
+
+- How a line is known, in the words of the page; an entry of an older night stays as it is. `basis_label(basis, lang)` — nightly_review_runtime.py:58
+- The events of the day with their time HH:MM: corrections, refusals, answers slower than 30 s, `collect_day_events(project, day_start_ts, day_end_ts)` — nightly_review_runtime.py:125
+- Review a day of the project (`day`, today by default): honest lines, classes, lessons. `run_review(project)` — nightly_review_runtime.py:337
+- `latest_review(project)` — nightly_review_runtime.py:373
+- Tidy the lessons at night: merge doubles, archive old conclusions of its own. `tidy_lessons(project)` — nightly_review_runtime.py:407
+- The last `days` calendar days: corrections, refusals, slow answers, broken lessons. `day_series(project, days)` — nightly_review_runtime.py:451
+- The frequency of every CLASS of mistakes in the lessons of the last `weeks` weeks. `class_series(project, weeks)` — nightly_review_runtime.py:471
+- Once a night, when the model is free and nobody has spoken for a while. `maybe_run_review(project)` — nightly_review_runtime.py:515
+
+## notes_runtime (991 lines)
+The notes of the family: writing, finding, changing and deleting them in plain words.
+
+Used by: chat_conversation_router_runtime, chat_deterministic_runtime, chat_phase_runtime, context_runtime, home_cards_runtime, routes.chat_routes, routes.notes_routes
+
+- The words a title or a point may use: the words of the note itself, in their order. `note_words(text)` — notes_runtime.py:84
+- The data file of the project, never in git: <project>/files/notes.json. `notes_path(project)` — notes_runtime.py:115
+- Store one note and return it: the author is the person who wrote it. `add_note(project, user_id, title, text)` — notes_runtime.py:166
+- The stored notes, newest first, as the date they were written says. `list_notes(project)` — notes_runtime.py:182
+- The note whose words are nearest to `title`: an exact word first, then the same stem. `get_note(project, title)` — notes_runtime.py:188
+- Change the text of a note, and its title when one is given; return it as it now stands. `update_note(project, note_id, text, title)` — notes_runtime.py:234
+- Remove a note so that it is no longer in the list; the removed note is returned. `delete_note(project, note_id)` — notes_runtime.py:246
+- The language of a message: the language whose words the message really uses. `detect_language(message)` — notes_runtime.py:274
+- A title of at most MAX_TITLE_WORDS words, every word taken from the words of the note. `suggest_title(text, language)` — notes_runtime.py:316
+- An explicit request to make a note: the note word and the act of writing it down. `is_note_request(text, language)` — notes_runtime.py:376
+- True when the message belongs to the notes gate: a note asked for, or a question about `notes_gate_owns(text, language)` — notes_runtime.py:410
+- One entry per note the message asks for: {"title": ..., "text": ...}. `note_requests(text, language)` — notes_runtime.py:431
+- Points of the note: every word is a word of the note or a form of it. `bullet_points(text, language, llm_call)` — notes_runtime.py:496
+- The only form a note text is shown to a person: through the honesty guard of the chat. `human_text(text, language)` — notes_runtime.py:523
+- Ask once before removing several stored notes at the request of the owner. The notes stay `request_delete_confirmation(project, user_id, session_id, cpath, user_message, note_ids, language)` — notes_runtime.py:653
+- Ask before deleting: the one note the person named, or all of them when none was named. `request_delete(project, user_id, session_id, cpath, user_message, title, language)` — notes_runtime.py:674
+- Replace the text of the note the person named, or add to it, and answer. No such note, or `change_note(project, title, text, language, add)` — notes_runtime.py:812
+- `handle_notes_request(raw_msg, project, user_id, session_id, cpath, llm_call)` — notes_runtime.py:835
+- `apply_notes_answer(project, user_id, answer, session_id, language, llm_call)` — notes_runtime.py:911
+
+## owner_facts_update_runtime (97 lines)
+New owner statements supersede outdated profile facts.
+
+Used by: semantic_writeback_runtime
+
+- The model call, resolved at call time through the module that owns the transport, `ollama_chat(messages)` — owner_facts_update_runtime.py:20
+- `add_new=False`: the statement is already kept in the person's own words, only what it `update_owner_facts(project, user_id, user_msg)` — owner_facts_update_runtime.py:74
+
+## panel_runtime (773 lines)
+The wall panel: one calm page for the old kitchen tablet, and the small JSON it refreshes from.
+
+Used by: routes.panel_routes
+
+- The theme class of the page: the light palette for the Berlin daylight hours, else dark. `body_class(dt)` — panel_runtime.py:83
+- The cards the plugins bring to the wall, with the two paths their own endpoints answer at: `plugin_panel_cards()` — panel_runtime.py:185
+- The cards of the wall, in the order the person reads them: the core's own blocks first, `panel_keys()` — panel_runtime.py:205
+- The shopping block as the panel shows it, read now — the answer a finger gets back `shopping_block(project, language, now)` — panel_runtime.py:212
+- The blocks of the panel, each reduced to what a person reads from two metres, all read at `panel_blocks(project, language, now)` — panel_runtime.py:221
+- The whole panel: HTML, CSS and the ES5 script in one answer, with no link pointing `render_panel_page(language, now, project)` — panel_runtime.py:725
+
+## plan_answer_runtime (108 lines)
+What the person hears about a plan of actions, and whether it waits for a yes.
+
+Used by: chat_llm_runtime, chat_plan_runtime, routes.chat_routes
+
+- The calls of a plan that only looks, run on the spot; None when it has to wait for a yes. `look_at()` — plan_answer_runtime.py:26
+- The answer that puts what was found before the person, word for word. `answer_shown()` — plan_answer_runtime.py:44
+- The answer to a plan and the id of the episode it was written to. `answer_plan()` — plan_answer_runtime.py:68
+
+## planner_action_normalization_runtime (123 lines)
+Brings the actions a model wrote to the one shape the tools accept.
+
+Used by: planner_runtime
+
+## planner_runtime (53 lines)
+Turns the answer of the model into a plan of actions the core can run.
+
+Used by: chat_llm_runtime, chat_plan_runtime
+
+- `postprocess_llm_plan_result(reply, needs, actions, meta, user_message, mode)` — planner_runtime.py:31
+- Plan of one message as (reply, actions, meta); no actions means the model just answered. `plan_message(project, user_id, session_id, context_path, message)` — planner_runtime.py:45
+
+## plugin_runtime (465 lines)
+The plugin runtime: the core asks the plugins instead of importing one owner by name.
+
+Used by: cepuk_watch_runtime, chat_conversation_router_runtime, context_runtime, home_cards_runtime, home_page_runtime, main_route_registration_runtime, panel_runtime, routes.chat_routes, skills_registry_runtime, thinking_loop_runtime
+
+- The names of the plugin directories present: a directory counts when it carries `enabled_plugins(plugins_dir)` — plugin_runtime.py:129
+- name -> reason (in Russian) for the plugins the signed-manifest gate refused on the `refused_plugins()` — plugin_runtime.py:142
+- Attach the plugins found in the plugins directory: import each, keep the api its `load_plugins(app, plugins_dir)` — plugin_runtime.py:310
+- Return the core to the state without any plugin. With a plugins_dir that directory `reset(plugins_dir)` — plugin_runtime.py:358
+- The gates a plugin gave for this slot, in registration order: ``(name, gate)``. `chat_gates(slot)` — plugin_runtime.py:379
+- ``fn(text, project) -> str`` of every plugin, in registration order. `followups()` — plugin_runtime.py:385
+- Whether any plugin's command recognizer claims this message as its own command. `knows_message(text, language)` — plugin_runtime.py:391
+- The skill entries the plugins contributed, by skill name. `plugin_skills()` — plugin_runtime.py:400
+- The home cards the plugins contributed: key -> handler, link, labels, seconds, silent. `home_cards()` — plugin_runtime.py:406
+- Whether a card key answers at all: a core card always, a plugin card only while the `card_enabled(key)` — plugin_runtime.py:412
+- The background steps a plugin gave for the watch, in registration order: `watch_steps()` — plugin_runtime.py:422
+- What the plugins tell the model about their own state, in registration order: `context_blocks()` — plugin_runtime.py:429
+- The current text of every plugin's context block, by key; a block that fails to read `read_context_blocks(project)` — plugin_runtime.py:436
+- Let every attached plugin add its routes to this app. `register_routes(app)` — plugin_runtime.py:449
+- The tools the plugins gave the thinking loop: name -> spec, run, private. `loop_tools()` — plugin_runtime.py:462
+
+## progress_runtime (42 lines)
+Short "what I am doing" lines for the chat page.
+
+Used by: action_execution_runtime, chat_jobs_runtime, context_runtime, infra.tool_runtime
+
+- `bind(steps, language)` — progress_runtime.py:19
+- `unbind()` — progress_runtime.py:24
+- The language the lines of the running job are written in. `language()` — progress_runtime.py:28
+- `report(text)` — progress_runtime.py:33
+- A line for one of the steps every answer goes through, in the language of the talk. `report_step(step)` — progress_runtime.py:40
+
+## reflection_runtime (279 lines)
+Thinking between conversations: Cepuk reads a finished talk again and may bring back a better idea.
+
+Used by: context_runtime, memory_maintenance_trigger_runtime, routes.chat_routes, self_check_runtime
+
+- The thoughts this person has not closed, the newest first. `thoughts(project, user_id)` — reflection_runtime.py:88
+- What this person asked not to think about. `closed_topics(project, user_id)` — reflection_runtime.py:94
+- Think about the last talk of this person if it is time to; the thought, or None. `think_once(project, user_id)` — reflection_runtime.py:176
+- The step of the background scheduler: at most one talk of one person at a time. `think_between_talks(project)` — reflection_runtime.py:201
+- The newest thought for the prompt of this person's next messages, a few times only. `reflection_context_block(project, user_id)` — reflection_runtime.py:226
+- «дача» also means the thought about «дачный участок»: the endings do not count. `is_about(text, wanted)` — reflection_runtime.py:243
+- Close what the person does not want thought about; the topic that was closed. `stop_thinking_about(project, user_id, topic)` — reflection_runtime.py:250
+- What the person asked about the thinking: to stop it for a topic, or to tell of it. `handle_reflection_request(slots, decision_text, project, user_id, session_id, cpath, language)` — reflection_runtime.py:269
+
+## research_fetch_runtime (462 lines)
+Fetching sources without a model, and the throwaway sandbox it is done in.
+
+Used by: trust_policy_runtime
+
+- The built-in sources plus those of research/sources.json; a broken file leaves the built-in ones. `research_sources()` — research_fetch_runtime.py:73
+- Let through only http(s) to a host of the list, itself or a subdomain of it. `allowed_host(url, hosts)` — research_fetch_runtime.py:102
+- Our own topics: the state of the missions and the journal of the self-check. Never raises. `topics_from_project(project)` — research_fetch_runtime.py:141
+- Fetch the allowed sources; anything outside the list is refused without a connection. `fetch_all(sources, fetch, journal_path, allowed_hosts)` — research_fetch_runtime.py:184
+- A throwaway sandbox outside the project and its working folder: in the temporary folder of the `make_sandbox()` — research_fetch_runtime.py:240
+- Delete a sandbox; anything else is refused. `cleanup_sandbox(path)` — research_fetch_runtime.py:258
+- The folders that have to be readable for DNS to work inside the sandbox. `resolver_read_paths(resolv_conf)` — research_fetch_runtime.py:291
+- The version of Landlock in this kernel; 0 when there is none. `landlock_abi()` — research_fetch_runtime.py:328
+- Is there anything to confine the child process with: Landlock, or bwrap/unshare. `isolation_available()` — research_fetch_runtime.py:338
+- Run a command in the sandbox under Landlock with a minimal environment. `run_restricted(argv, sandbox, timeout, extra_env)` — research_fetch_runtime.py:386
+- The text without markup: script and style are dropped whole, then the tags and &nbsp;. `clean_text(markup)` — research_fetch_runtime.py:420
+- At most max_bytes of utf-8, cut at the end of a line, with the flag truncated. `limit_text(text, max_bytes)` — research_fetch_runtime.py:428
+- Note in research/state.json of the project that the round of this kind is done. `mark_research_run(kind, project, now)` — research_fetch_runtime.py:452
+
+## routes.basic_routes (343 lines)
+The chat page, the settings behind the gear, the health check and the version.
+
+Used by: main_route_registration_runtime
+
+- `healthz()` — routes/basic_routes.py:45
+- `version()` — routes/basic_routes.py:50
+- What the person is meant to catch up on when they open the window again. `chat_resume(project, user, after)` — routes/basic_routes.py:60
+- `home(request, project)` — routes/basic_routes.py:131
+- The chat page saves the owner's Mesh choice and trust mode here — its own page route. `home_mesh_choice(request, project)` — routes/basic_routes.py:257
+- What the settings show for removing Cepuk: the two ways and the command to start. `uninstall_info(lang)` — routes/basic_routes.py:305
+- `register_basic_routes(app_obj)` — routes/basic_routes.py:342
+
+## routes.brand_routes (153 lines)
+The brand files of Cepuk and the HTTP types they are served with.
+
+Used by: main_route_registration_runtime
+
+- Type of a brand file by its extension; None for any other extension. `brand_content_type(name)` — routes/brand_routes.py:71
+- The directory the brand files are served from. `brand_page_root()` — routes/brand_routes.py:76
+- The directory the interface sounds are served from. `brand_sounds_root()` — routes/brand_routes.py:81
+- Resolve a brand name inside `root`; anything outside it is not a brand file. `brand_file(root, name)` — routes/brand_routes.py:86
+- Bytes of a brand file with the type of its extension, header exactly the mapped type. `brand_response(root, name, request)` — routes/brand_routes.py:100
+- The intro page as it is served: local font only, no absolute address, a link home. `intro_html(text)` — routes/brand_routes.py:117
+- `register_brand_routes(app_obj)` — routes/brand_routes.py:127
+
+## routes.chat_jobs_routes (25 lines)
+Long answers as jobs: the page starts one and asks for its progress.
+
+Used by: main_route_registration_runtime
+
+- `create_chat_job(req)` — routes/chat_jobs_routes.py:12
+- `read_chat_job(job_id, after)` — routes/chat_jobs_routes.py:17
+- `register_chat_jobs_routes(app_obj)` — routes/chat_jobs_routes.py:24
+
+## routes.chat_messages_routes (32 lines)
+The messages the owner has to read, as the chat page reads them.
+
+Used by: main_route_registration_runtime
+
+- `incoming(request, project)` — routes/chat_messages_routes.py:24
+- `register_chat_messages_routes(app_obj)` — routes/chat_messages_routes.py:31
+
+## routes.chat_routes (1248 lines)
+The road of one chat message: what was meant, which part of Cepuk answers, and what the person gets back.
+
+Used by: main_route_registration_runtime
+
+- One model call that decides which skill answers a wording the rules cannot settle. `understanding_answer(decision_text, project, user_id, session_id, cpath, language, command_ctx, stored_msg, left_to_us)` — routes/chat_routes.py:661
+- The non-command path of the conversation router: a message that is not a `model_conversation(raw_msg, project, user_id, session_id, cpath, app_obj, semantic_writeback, req_debug, ui_language, asked_to_act)` — routes/chat_routes.py:872
+- A question about a file path is thought through, never run: name the file and the next step, `meta_answer(decision_text, project, user_id, session_id, cpath, language, stored_msg)` — routes/chat_routes.py:896
+- `register_chat_routes(app_obj, stats_for, semantic_writeback)` — routes/chat_routes.py:929
+
+## routes.home_routes (85 lines)
+The /home page, its per-card endpoint and its JSON API.
+
+Used by: main_route_registration_runtime
+
+- `register_home_routes(app_obj)` — routes/home_routes.py:34
+
+## routes.memory_routes (31 lines)
+Search in the notes over HTTP.
+
+Used by: main_route_registration_runtime
+
+- `memory_search(req)` — routes/memory_routes.py:13
+- `register_memory_routes(app_obj)` — routes/memory_routes.py:30
+
+## routes.mind_routes (80 lines)
+The /mind page and its JSON API: what Cepuk decided and what the mentor said.
+
+Used by: main_route_registration_runtime
+
+- `register_mind_routes(app_obj)` — routes/mind_routes.py:26
+
+## routes.notes_routes (153 lines)
+The notes page and the API behind it.
+
+Used by: main_route_registration_runtime
+
+- `register_notes_routes(app_obj)` — routes/notes_routes.py:110
+
+## routes.panel_routes (98 lines)
+The routes of the wall panel: GET /panel and GET /panel/api, and the shopping row.
+
+Used by: main_route_registration_runtime
+
+- `register_panel_routes(app_obj)` — routes/panel_routes.py:47
+
+## routes.speed_routes (46 lines)
+The page that shows how fast the answers are.
+
+Used by: main_route_registration_runtime
+
+- `register_speed_routes(app_obj)` — routes/speed_routes.py:25
+
+## routes.status_json_routes (64 lines)
+The plan that waits for an answer, in a form for programs.
+
+Used by: main_route_registration_runtime
+
+- Machine-readable status for UI. `status_json(project, user_id, session_id, context_path)` — routes/status_json_routes.py:16
+- `register_status_json_routes(app_obj)` — routes/status_json_routes.py:63
+
+## routes.status_page_routes (73 lines)
+The page that shows what a connected lab is doing.
+
+Used by: main_route_registration_runtime
+
+- `register_status_page_routes(app_obj)` — routes/status_page_routes.py:57
+
+## routes.tts_routes (36 lines)
+Turns a text into speech for the chat page.
+
+Used by: main_route_registration_runtime
+
+- `register_tts_routes(app_obj)` — routes/tts_routes.py:14
+
+## routes.update_routes (44 lines)
+The version and the updates in the settings behind the gear.
+
+Used by: main_route_registration_runtime
+
+- `register_update_routes(app)` — routes/update_routes.py:33
+
+## routes.upload_routes (186 lines)
+Receives files and voice messages from the chat page.
+
+Used by: main_route_registration_runtime
+
+- `upload_file(file, project, path, user_id, session_id, context_path, language, duration, background)` — routes/upload_routes.py:43
+- `upload_retry(project, path, user_id, session_id, context_path, background)` — routes/upload_routes.py:138
+- `register_upload_routes(app_obj)` — routes/upload_routes.py:185
+
+## routes.voice_filler_routes (34 lines)
+The short spoken phrases the page plays while an answer is being prepared.
+
+Used by: main_route_registration_runtime
+
+- `register_voice_filler_routes(app_obj)` — routes/voice_filler_routes.py:14
+
+## routes.working_routes (36 lines)
+Reads and writes the working notes of a project over HTTP.
+
+Used by: main_route_registration_runtime
+
+- `working_get(req)` — routes/working_routes.py:13
+- `working_set(req)` — routes/working_routes.py:19
+- `register_working_routes(app_obj)` — routes/working_routes.py:35
+
+## sandbox_policy_runtime (77 lines)
+Which steps of a plan wait for a yes, which never run, and which folders the chat may see.
+
+Used by: llm_runtime, plan_answer_runtime
+
+- The owner's points: the mission's desktop/documents plus any further point `owner_mount_names(project)` — sandbox_policy_runtime.py:46
+- One «да» per plan: it is needed when at least one step of the plan needs the `plan_needs_approval(actions, project)` — sandbox_policy_runtime.py:57
+- A step that must never run: any change of the owner's point, or copying out `action_denied(action, project)` — sandbox_policy_runtime.py:64
+
+## self_check_runtime (1057 lines)
+The nightly self-check: what Cepuk is meant to do, compared with what the data shows.
+
+Used by: cepuk_mentor_runtime, memory_maintenance_trigger_runtime, research_fetch_runtime, routes.mind_routes
+
+- The memory is looked after: the last pass is younger than 36 hours. Switched off is the `check_memory_maintenance(project, now)` — self_check_runtime.py:314
+- Every note can be found: by its words and by its meaning. The two gaps are counted apart; `check_note_index(project, now)` — self_check_runtime.py:334
+- The limits of the folder for voice messages: the section `self_check` of project.yaml, or `self_check_settings(project)` — self_check_runtime.py:355
+- The folder for voice messages stays under its limit and does not grow too fast, or the `check_voice_inbox(project, now)` — self_check_runtime.py:370
+- The memory exam runs every night and its score does not fall below that of the last night `check_night_exam(project, now)` — self_check_runtime.py:406
+- No question to a person and no plan hangs longer than the time to answer it: otherwise the `check_pending_questions(project, now)` — self_check_runtime.py:467
+- A question to the mentor and a disagreement do not wait longer than a day, or the channel `check_mentor_answers(project, now)` — self_check_runtime.py:502
+- The promises of an action in Cepuk's replies of the last 24 hours: `find_promises(project, now)` — self_check_runtime.py:593
+- Did the promise leave a trace in the data since after_ts: (yes or no, what is missing). `verify_promise(project, promise, after_ts)` — self_check_runtime.py:671
+- What Cepuk said it did, against the data. `check_promises(project, now, extract)` — self_check_runtime.py:741
+- Every check in turn, the promises first: {ts, date, ok, score, summary, lines, exam_score} `run_checks(project, now, extract)` — self_check_runtime.py:793
+- `result_path(project)` — self_check_runtime.py:840
+- `load_history(project)` — self_check_runtime.py:845
+- Add a run to the journal of the nights, which keeps the last 14. `save_result(project, result)` — self_check_runtime.py:856
+- Write a finding into self_check_findings.jsonl, one line for an unbroken series. `append_finding(project, check_id, ts, first_seen_ts, line)` — self_check_runtime.py:890
+- The findings, the latest first, at most `limit`. `load_findings(project, limit)` — self_check_runtime.py:911
+- Give the finding of the day that begins at its ts a verdict: '', 'real' or 'false_alarm'. `mark_finding(project, ts, verdict)` — self_check_runtime.py:918
+- The hours from the first sight of a finding to now. `finding_age_hours(finding, now)` — self_check_runtime.py:942
+- The state of the last night for the page of the mind: not_run (no run although its time `self_check_status(project, now)` — self_check_runtime.py:947
+- Write every failing check into the journal of findings, and a decision only for `record_discrepancies(project, result)` — self_check_runtime.py:981
+- Once a night, in the night hours of this home and only while the model is free: a `maybe_run_self_check(project, now)` — self_check_runtime.py:1026
+
+## semantic_writeback_runtime (369 lines)
+After an answer, picks out of the talk what is worth remembering and stores it, in the background.
+
+Used by: chat_llm_runtime, main_impl, owner_facts_update_runtime, routes.chat_routes
+
+- The model call, resolved at call time through the module that owns the transport. `ollama_chat(messages)` — semantic_writeback_runtime.py:20
+- `extract_semantic_notes(user_msg)` — semantic_writeback_runtime.py:71
+- One sentence that states something the user asserted, not a question about it. `is_assertion_part(part)` — semantic_writeback_runtime.py:117
+- True if at least one sentence of the user's message is an assertion, not a question. `has_assertion(text)` — semantic_writeback_runtime.py:131
+- 'Сейчас 07:20…' style notes: a clock time, or 'now/current time' together with a date. `is_time_snapshot(content)` — semantic_writeback_runtime.py:140
+- Turn one answered message into semantic notes and owner facts. `semantic_writeback(project, user_id, context_path, user_msg, assistant_msg)` — semantic_writeback_runtime.py:159
+- Remember the memory pass (semantic notes + owner facts) to run after the answer. `defer_semantic_writeback(project, user_id, context_path, user_msg, assistant_msg)` — semantic_writeback_runtime.py:214
+- Remember to compare one thing the person asked to keep with the facts known so far: `defer_owner_facts(project, user_id, context_path, text)` — semantic_writeback_runtime.py:226
+- Remember to read this message of the owner for a correction of the previous answer. `defer_correction_watch(project, user_id, session_id, message, previous_answer)` — semantic_writeback_runtime.py:235
+- `pending_correction_watches()` — semantic_writeback_runtime.py:244
+- `pending_semantic_writebacks()` — semantic_writeback_runtime.py:249
+- Drop the remembered passes not run yet (used by tests, so the queue of one `clear_pending_semantic_writebacks()` — semantic_writeback_runtime.py:254
+- Start the background worker that runs the remembered memory passes, once. `start_semantic_writeback_worker()` — semantic_writeback_runtime.py:265
+- Stop the worker (used by tests so it does not drain the queue behind other tests). `stop_semantic_writeback_worker()` — semantic_writeback_runtime.py:280
+
+## shopping_list_runtime (1298 lines)
+Shopping list runtime — household helper, no LLM, no tools, no confirmation except for clearing the whole list.
+
+Used by: action_status_runtime, chat_conversation_router_runtime, chat_multi_request_runtime, chat_phase_runtime, context_runtime, home_cards_runtime, memory_request_runtime, routes.chat_routes, routes.panel_routes, self_check_runtime
+
+- `list_path(project)` — shopping_list_runtime.py:44
+- `parse_shopping_intent(message, language, current_items)` — shopping_list_runtime.py:485
+- Can the rules answer this message by themselves, without asking the model? `rules_confident(message, language, current_items)` — shopping_list_runtime.py:547
+- Are the words of the model answer goods named in the message itself? `model_items_ok(items, message, language, current_items)` — shopping_list_runtime.py:607
+- The short question that stands in place of an action when nothing is known. `clarify_question(language, action, word)` — shopping_list_runtime.py:677
+- Decide what the message wants from the shopping list, and stay out of the rest. `resolve_shopping_intent(message, language, llm_call, current_items)` — shopping_list_runtime.py:740
+- `add_items(project, items, user_id)` — shopping_list_runtime.py:848
+- `list_items(project)` — shopping_list_runtime.py:868
+- `remove_items(project, items, user_id)` — shopping_list_runtime.py:872
+- `clear_list(project, user_id, confirmed)` — shopping_list_runtime.py:886
+- `format_reply(decision, project, user_id, language, show_list, message)` — shopping_list_runtime.py:975
+- Language of the message: which language's vocabulary it actually uses. `detect_language(message)` — shopping_list_runtime.py:1013
+- One-time cleanup: every open question of the list code older than the answer `close_stale_pending_questions(project)` — shopping_list_runtime.py:1064
+- Answer a chat message about the shopping list, or None if it is not about it. `handle_shopping_request(raw_msg, project, user_id, session_id, cpath, llm_call, show_list)` — shopping_list_runtime.py:1097
+- Apply the answer of a pending row of the list code. `apply_shopping_confirmation(project, user_id, answer, session_id, language, llm_call)` — shopping_list_runtime.py:1201
+
+## skills_registry_runtime (771 lines)
+The skills registry as data + one model-based understanding of a message.
+
+Used by: context_runtime, mesh_chat_runtime, plugin_runtime, routes.chat_routes
+
+- Put the skills the plugins contribute into the registry: the core entries are the `sync_plugin_skills(skills)` — skills_registry_runtime.py:447
+- The real callable behind a skill entry — registration proven by resolution. `skill_executor(name)` — skills_registry_runtime.py:464
+- The skills this home really has now. An entry may name in ``needs`` a check of what it `available_skills()` — skills_registry_runtime.py:493
+- True when the message names one of these skills by a WHOLE word of its name or `names_a_skill(text, names)` — skills_registry_runtime.py:554
+- The model maps a message onto registry skills and slots; it gets one re-ask. `understand(text, context, llm_call, budget_seconds, language)` — skills_registry_runtime.py:689
+- The skills of this home in human words, one after another; `names` limits which. `skill_labels(language, names)` — skills_registry_runtime.py:756
+- The «what can I do» line, built from the registry on every call — add an `skill_hint(language)` — skills_registry_runtime.py:763
+
+## skills_runtime (143 lines)
+Finds the skill folder that fits a message and gives its instructions to the model.
+
+Used by: context_runtime
+
+- `skills_dir()` — skills_runtime.py:35
+- `list_skills()` — skills_runtime.py:78
+- `select_skill(message)` — skills_runtime.py:116
+- `skill_context(skill)` — skills_runtime.py:136
+
+## speed_journal_runtime (474 lines)
+Remembers how long every answer took and what the time was spent on, never the words themselves.
+
+Used by: attachments_runtime, llm_runtime, main_impl, main_time_runtime, memory_maintenance_trigger_runtime, memory_request_runtime, memory_runtime, nightly_review_runtime, owner_facts_update_runtime, reflection_runtime, routes.chat_routes, semantic_writeback_runtime, skills_registry_runtime, speed_summary_runtime
+
+- The name of the gate that answered: the shopping list, the multi-request, otherwise the model. `path_for_source(source)` — speed_journal_runtime.py:82
+- `ensure_speed_journal_schema(project)` — speed_journal_runtime.py:87
+- Start measuring this answer on the current thread. Called at the top of chat_auto. `bind_speed_request(project, user_id)` — speed_journal_runtime.py:151
+- True when no human answer is being formed and no model call is in flight. `wait_for_human_quiet()` — speed_journal_runtime.py:184
+- Begin one model call for the answer being formed on this thread. `model_call_started()` — speed_journal_runtime.py:209
+- The model call for this answer ended after `seconds`; no-op for no bound answer. `model_call_done(seconds)` — speed_journal_runtime.py:255
+- One speech-recognition call for the answer being formed on this thread ended after `stt_call_done(seconds)` — speed_journal_runtime.py:269
+- Free the answer being formed on this thread from the model queue, on any outcome. `release_speed_request()` — speed_journal_runtime.py:303
+- Queue one answer. The reply path never touches the database here. `record_chat_answer(project, user_id, path, total_seconds, model_seconds, model_calls, model_queue_seconds, model_queue_waited, message_len, ts, stt_seconds, stt_calls)` — speed_journal_runtime.py:318
+- `pending_speed_journal_entries()` — speed_journal_runtime.py:351
+- Write the queued answers. Called off the reply path, by the worker. `flush_pending_speed_journal()` — speed_journal_runtime.py:377
+- The journal rows of the project inside the time window, oldest first. `speed_journal_rows(project, hours)` — speed_journal_runtime.py:416
+- Start the background worker that writes the journal, once. `start_speed_journal_worker()` — speed_journal_runtime.py:430
+- Stop the worker and empty the queue, so a stopped journal leaves nothing behind. `stop_speed_journal_worker()` — speed_journal_runtime.py:443
+
+## speed_summary_runtime (167 lines)
+Speed summary over the rows speed_journal_runtime wrote.
+
+Used by: routes.speed_routes
+
+- `median(values)` — speed_summary_runtime.py:50
+- Nearest rank: the value at position ceil(p / 100 * len(values)) in the sorted values. `percentile(values, p)` — speed_summary_runtime.py:60
+- `path_stats(values)` — speed_summary_runtime.py:69
+- `summary(project, hours)` — speed_summary_runtime.py:93
+- Today's median and today's slowest answer, in the time of the home, same definitions as summary. `speed_card(project, hours)` — speed_summary_runtime.py:115
+- `render_speed_page(project, hours, language)` — speed_summary_runtime.py:147
+
+## stats_runtime (33 lines)
+Counts what is stored for one conversation: turns, notes and plans.
+
+Used by: main_impl
+
+## status_page_runtime (249 lines)
+The data and the page of the lab status.
+
+Used by: home_cards_runtime, routes.status_page_routes
+
+- Forget the cached command answer; the next call reaches the command. `reset_status_cache()` — status_page_runtime.py:62
+- Group -> missions, in GROUP_ORDER; each group keeps the mission objects as they are. `status_groups(doc)` — status_page_runtime.py:68
+- mission_runtime.mission_status() served from cache for CACHE_TTL_SECONDS for all tabs. `cached_mission_status(now)` — status_page_runtime.py:81
+- One complete self-contained HTML page for the owner's tablet and phone. `render_status_page(payload, language)` — status_page_runtime.py:208
+
+## stt_runtime (408 lines)
+Speech-to-text for chat voice messages: agent-core only calls the host OpenAI-compatible transcription server over HTTP.
+
+Used by: attachments_runtime, routes.upload_routes
+
+- The transcript is only a stock phrase — nothing was said on the clip. `is_whole_stock_phrase(text)` — stt_runtime.py:63
+- The transcript is one or two filler words only ("ну", "ну-ну", "блин"): no phrase was said. `is_interjection(text)` — stt_runtime.py:68
+- A clip shorter than SHORT_CLIP_MAX_SECONDS in an unknown language is asked for in the language `language_for_clip(language, duration, fallback)` — stt_runtime.py:77
+- A stock phrase that is the whole transcript of a clip shorter than 2 s is a Whisper hallucination. `is_hallucination(text, duration)` — stt_runtime.py:104
+- Seconds of the clip read from the file itself; None when the container cannot be read. `audio_duration(path)` — stt_runtime.py:197
+- Recognize the clip; a language that scores low_confidence is asked for once WITHOUT language. `transcribe(path, language, duration, expecting_answer)` — stt_runtime.py:312
+- One machine-readable reason for a recognition failure; the page shows a human line per reason. `error_reason(error)` — stt_runtime.py:370
+- Rewrite the Cyrillic look-alikes of the owner's name as the indeclinable Latin "Cepuk". `normalize_name(text)` — stt_runtime.py:399
+
+## thinking_loop_runtime (526 lines)
+The thinking loop: a plan, a tool, a look at the result, a correction.
+
+Used by: routes.chat_routes
+
+- Read a file inside the allowed places, or refuse honestly. `read_file(path, allowed_roots)` — thinking_loop_runtime.py:73
+- The reading of a real run: the files of the person as the file tools read them, the `read_for_person(project, path)` — thinking_loop_runtime.py:91
+- Risky work runs in the sandbox ``run_risk_work``; only its text and ok come back. `run_sandbox(project, argv, timeout)` — thinking_loop_runtime.py:111
+- The state of this computer in numbers; the sandbox sees none of it. Only looking. `look_at_computer()` — thinking_loop_runtime.py:126
+- A change of a file of the person is only offered: nothing is written, the person is asked. `propose_change(project, path, content)` — thinking_loop_runtime.py:137
+- The offered changes as actions of a plan; of two offers for one file the last one counts. `proposed_changes(steps)` — thinking_loop_runtime.py:153
+- Search the memory for the loop: the found memories and lessons as text. `memory_search(query)` — thinking_loop_runtime.py:164
+- What the model may choose from: the loop's own tools and those of the plugins. `tool_specs()` — thinking_loop_runtime.py:176
+- The tools of a real run, with the project bound to the sandbox and to reading. `default_tools(project, user_id)` — thinking_loop_runtime.py:181
+- The real model of the loop: ``call_model(prompt, tools)`` for ``run_thinking_loop``. `make_ollama_call_model(project, user_id)` — thinking_loop_runtime.py:372
+- Memory, then as often as needed a tool, a look and a correction, then the result. `run_thinking_loop(task)` — thinking_loop_runtime.py:397
+
+## this_computer_runtime (54 lines)
+What Cepuk knows about the computer it lives on: system, memory, graphics card, free disk space.
+
+Used by: context_runtime, thinking_loop_runtime
+
+- The computer in a few lines, the free space as it is right now. `facts()` — this_computer_runtime.py:52
+
+## tool_dispatch_runtime (45 lines)
+Run one planned action: check it, call its tool once, write the fact to the journal.
+
+Used by: action_execution_runtime
+
+- The tool's answer as text. Any failure is journaled and raised to the caller. `execute_action(project, action)` — tool_dispatch_runtime.py:26
+
+## tool_registry_runtime (31 lines)
+The tools a planned action can use: public name -> the function that does the work.
+
+Used by: tool_dispatch_runtime
+
+- The function behind a tool name; ValueError for a name that is not a tool. `tool_function(name)` — tool_registry_runtime.py:26
+
+## tool_validation_runtime (92 lines)
+The shape every tool action must have before it may run.
+
+Used by: llm_runtime, tool_dispatch_runtime
+
+- One shape for the ways a model writes an action: `name` or `tool`, and arguments `normalize_action_schema(action)` — tool_validation_runtime.py:22
+- `validate_action(action)` — tool_validation_runtime.py:77
+
+## tool_validation_weather_runtime (98 lines)
+Checks the arguments of the weather tool before it runs.
+
+Used by: tool_validation_runtime, weather_runtime
+
+- `validate_weather_action(name, args)` — tool_validation_weather_runtime.py:28
+
+## trust_mode_runtime (210 lines)
+How much Cepuk does by itself is chosen by its owner.
+
+Used by: context_runtime, routes.basic_routes, trust_policy_runtime
+
+- The chosen mode: ``question``, ``hybrid`` or ``trust``; ``question`` by default. `trust_mode(project)` — trust_mode_runtime.py:158
+- Keep the choice; an unknown mode is a ``ValueError``. `set_trust_mode(project, mode)` — trust_mode_runtime.py:164
+- The short name of a mode. `mode_label(mode, language)` — trust_mode_runtime.py:178
+- What the mode does without asking and what it asks about. `mode_explanation(mode, language)` — trust_mode_runtime.py:183
+- The question of the card: three equal modes with their names and explanations. `question_text(language)` — trust_mode_runtime.py:196
+- One line for the system prompt: the mode and what Cepuk asks about in it. For the model to `prompt_line(project, language)` — trust_mode_runtime.py:205
+
+## trust_policy_runtime (349 lines)
+Whether to ask before an action is decided by the code, from the class of the action.
+
+Used by: action_format_runtime, sandbox_policy_runtime, thinking_loop_runtime
+
+- A dangerous class: a card in every mode. `is_dangerous(class_name)` — trust_policy_runtime.py:201
+- The class of an offered action; an unknown one gets the strictest. `action_class(action)` — trust_policy_runtime.py:206
+- Is a card needed? Never for reading, always for danger, by the mode for the rest. `needs_card(action, project)` — trust_policy_runtime.py:225
+- One question for a plan: a card is needed when any of its actions needs one. `plan_needs_card(actions, project)` — trust_policy_runtime.py:241
+- The three lines of a card: what will be done, why, and what is at stake. `card_lines(action, project, language)` — trust_policy_runtime.py:258
+- Risky work (foreign code, downloads, checks) in a throwaway isolated place; only text comes `run_risk_work(project, argv, timeout)` — trust_policy_runtime.py:278
+- The platform, whether anything can confine a process, and ONLY what was really found: `isolation_state()` — trust_policy_runtime.py:338
+
+## tts_runtime (246 lines)
+Text-to-speech for chat answers: agent-core only calls the host OpenAI-compatible speech server over HTTP.
+
+Used by: attachments_runtime, chat_honesty_runtime, context_runtime, llm_runtime, main_time_runtime, routes.tts_routes, voice_fillers_runtime, weather_runtime
+
+- The text of an answer with only words left: letters, digits, spaces and the punctuation of a `words_only(text)` — tts_runtime.py:34
+- Drop markdown code blocks and inline code, keep only the words of each block, collapse `clean_text(text)` — tts_runtime.py:46
+- The script that dominates the text decides the voice: more Cyrillic than Latin letters -> ru, `guess_language(text)` — tts_runtime.py:102
+- Text cut into sentences: sentence-ending punctuation, also when the next sentence starts right after it `split_sentences(text)` — tts_runtime.py:109
+- Every sentence is read aloud in its own request, so every group is one sentence and the speech `sentence_groups(text)` — tts_runtime.py:140
+- `synthesize_mixed(text)` — tts_runtime.py:168
+- `synthesize(text, language)` — tts_runtime.py:216
+
+## uninstall_runtime (427 lines)
+Removes Cepuk from this computer.
+
+Used by: routes.basic_routes
+
+- `text(key, language)` — uninstall_runtime.py:151
+- The two ways, in the order in which the window and the settings show them. `variant_labels(language)` — uninstall_runtime.py:156
+- What a person starts in order to remove the Cepuk of this folder. `uninstall_command()` — uninstall_runtime.py:161
+- One answer from the window; "" when nobody is there to give one. `ask(question)` — uninstall_runtime.py:170
+- `agrees(question)` — uninstall_runtime.py:179
+- `ask_variant(language)` — uninstall_runtime.py:183
+- Memory and settings in one archive beside the folder, readable only for its owner. `save_copy()` — uninstall_runtime.py:191
+- The icons the journal remembers; returns those that could not be removed. `remove_shortcuts()` — uninstall_runtime.py:212
+- Take this folder's Cepuk off the list of installed apps. `remove_windows_app()` — uninstall_runtime.py:222
+- The programs and models the journal calls ``added`` (by us) or ``used`` (here before). `installed(kind)` — uninstall_runtime.py:237
+- `remove_model(model)` — uninstall_runtime.py:243
+- Delete a file, a link or a whole folder; True when it is gone. One file in use does not `remove(path)` — uninstall_runtime.py:257
+- Delete the release and what was made beside it; returns what could not be deleted. `remove_program(files)` — uninstall_runtime.py:285
+- Windows never deletes a file in use, so whatever still runs from this folder is stopped. `stop_programs_of_folder()` — uninstall_runtime.py:301
+- Windows: delete what this very program holds open, its own Python, once it has ended. `finish_after_exit(paths)` — uninstall_runtime.py:314
+- Everything was asked before: from here on nothing is asked, only done and reported. `uninstall(variant, language, copy, model_too)` — uninstall_runtime.py:334
+- `main(argv)` — uninstall_runtime.py:400
+
+## update_install_runtime (339 lines)
+The second half of an update: a process of its own that swaps the files of Cepuk.
+
+Used by: cepuk_service_runtime, uninstall_runtime, update_runtime
+
+- `update_dir()` — update_install_runtime.py:48
+- Whether a release may write this path: inside the folder and nothing of the person's. `allowed(rel)` — update_install_runtime.py:52
+- The files a release consists of; [] for a build made before there was such a list. `read_list(folder)` — update_install_runtime.py:61
+- `read_json(path)` — update_install_runtime.py:70
+- `write_json(path, data)` — update_install_runtime.py:78
+- The kept copies that are whole, oldest first. `backups()` — update_install_runtime.py:101
+- `run_job()` — update_install_runtime.py:262
+- `helper_alive(pid)` — update_install_runtime.py:304
+- Whether an update is under way: its process lives or was asked to start just now. `job_running()` — update_install_runtime.py:308
+- Finish what a power cut interrupted. A folder left between two versions gets the kept files `recover()` — update_install_runtime.py:316
+
+## update_runtime (706 lines)
+How Cepuk learns about a new version of itself and gets it.
+
+Used by: main_impl, mesh_policy_runtime, routes.chat_routes, routes.update_routes
+
+- `text(key, language)` — update_runtime.py:214
+- ``{"ok": True, "index": …}`` only when ``sig_b64`` is the ed25519 signature of exactly `verify_release_list(raw, sig_b64, public_pem)` — update_runtime.py:225
+- May this version take part in Mesh? Not when it was recalled or is older than the list's `version_gate(version, index, language)` — update_runtime.py:266
+- The installed version; "" in a checkout of the source code. `core_version()` — update_runtime.py:281
+- The last list that passed the signature check; {} before the first one. `load_index()` — update_runtime.py:289
+- `auto_update_enabled()` — update_runtime.py:302
+- `set_auto_update(enabled)` — update_runtime.py:306
+- Fetch the list now. "" or the reason why this home still knows only the old one. `check()` — update_runtime.py:353
+- The newest release that is newer than this one and was not recalled. `offer()` — update_runtime.py:374
+- `recalled()` — update_runtime.py:384
+- `notes_of(version, language)` — update_runtime.py:390
+- Get the offered version and hand over to the installing process, which stops this server a `install(asked_by, auto)` — update_runtime.py:532
+- Go back to the version before the last update. `rollback(asked_by)` — update_runtime.py:539
+- `previous_version()` — update_runtime.py:544
+- `result_text(result, language)` — update_runtime.py:551
+- After the restart: say in the chat how the update went, once, and remember a version that `tell_result()` — update_runtime.py:560
+- One turn of the background look: the daily check and, if allowed, the installation. `look_once()` — update_runtime.py:595
+- `start_update_watch()` — update_runtime.py:627
+- `stop_update_watch()` — update_runtime.py:636
+- What there is to say about the version, from the list this home already has. `report(language)` — update_runtime.py:646
+- Do what was asked and say what comes of it. `act(action, asked_by, language)` — update_runtime.py:659
+- The skill ``core_update``: the model read what the person wants into the slot ``action``. `handle_core_update(slots, message, project, user_id, session_id, cpath, language)` — update_runtime.py:677
+- Everything the settings gear shows about the version. `page_state(language)` — update_runtime.py:691
+
+## voice_fillers_runtime (129 lines)
+Short natural phrases the agent says while it is working, per language, for the hands-free talk mode.
+
+Used by: routes.voice_filler_routes
+
+- The phrases of one group in one language. `phrase_pool(group, language)` — voice_fillers_runtime.py:68
+- A comma-separated list of recently said phrases. A phrase can itself contain commas, `parse_recent(raw, group, language)` — voice_fillers_runtime.py:73
+- One phrase of the group in the conversation language, never one of the last 3 recently said. `pick(group, language, recent)` — voice_fillers_runtime.py:91
+- `cache_dir(project)` — voice_fillers_runtime.py:101
+- `cache_path(phrase, language, project)` — voice_fillers_runtime.py:105
+- Audio of one filler phrase: synthesized once through tts_runtime and kept as a file; `audio_for(phrase, language, project)` — voice_fillers_runtime.py:110
+
+## voice_identity_runtime (110 lines)
+Identity card for every family voice clip: who brought it, when, how long, what was said.
+
+Used by: routes.upload_routes, voice_retention_runtime
+
+- Write the identity card next to the clip and return its path relative to the files mount. `write_card(project, rel_path, user_id, has_speech, text, duration, ts)` — voice_identity_runtime.py:42
+- The stored card for a signed clip, or None when there is no card or it cannot be read. `read_card(project, rel_path)` — voice_identity_runtime.py:53
+- Re-sign old clips that have no card from their upload episode. `recover_cards(project)` — voice_identity_runtime.py:69
+
+## voice_retention_runtime (309 lines)
+The sliding voice window and the cleanup of the family voice inbox.
+
+Used by: routes.chat_routes
+
+- Limits from the ``voice_retention`` section of project.yaml, same read pattern as `retention_settings(project)` — voice_retention_runtime.py:30
+- What the retention rules would delete and keep, without touching the disk. `plan_cleanup(project, now)` — voice_retention_runtime.py:95
+- The same plan as ``plan_cleanup``; with ``apply=True`` really deletes ``delete`` files `run_cleanup(project, apply, now)` — voice_retention_runtime.py:163
+- On a person's request: delete exactly THIS person's clips and cards, whatever their `delete_for_user(project, user_id)` — voice_retention_runtime.py:184
+- How much of each person's voice is stored and for how long, or — on the person's own `handle_voice_library_request(slots, text, project, user_id, session_id, cpath, language)` — voice_retention_runtime.py:270
+
+## weather_runtime (796 lines)
+The weather: the forecast from Open-Meteo, the place of the home, and advice on clothing.
+
+Used by: cepuk_mentor_runtime, cepuk_report_runtime, chat_conversation_router_runtime, chat_multi_request_runtime, clothing_runtime, context_runtime, home_cards_runtime, home_page_runtime, lab_question_runtime, routes.chat_routes, routes.home_routes, routes.status_page_routes, semantic_writeback_runtime, speed_summary_runtime, status_page_runtime
+
+- The timezone the forecast is spoken in: the owner's setting, else the system zone. `timezone()` — weather_runtime.py:155
+- The place the forecast is taken for: the town said in the chat, else the settings; `home_place(project)` — weather_runtime.py:176
+- `place_path(project)` — weather_runtime.py:188
+- The question for the town, in the language of the page or of the answer. `city_ask(language)` — weather_runtime.py:192
+- Whether this answer of Cepuk was the question for the town. `is_city_ask(text)` — weather_runtime.py:197
+- The town a person named: (place, error). A small model may hand the name over as it was `find_place(name, language)` — weather_runtime.py:202
+- The skill ``home_city``: remember the town of the home and answer with its weather. `handle_home_city(slots, project, language)` — weather_runtime.py:242
+- `cache_path(project)` — weather_runtime.py:261
+- `cache_key(lat, lon, hours)` — weather_runtime.py:265
+- `load_cache(project, key, now_ts)` — weather_runtime.py:269
+- `save_cache(project, key, data, now_ts)` — weather_runtime.py:291
+- Forecast for a place: parsed hourly/daily values, cached per key for 1800 s. `forecast(lat, lon, hours, project, window)` — weather_runtime.py:404
+- Chat tool: forecast of the asked window + deterministic clothing advice. `tool_weather_outfit(project, message, language, lat, lon, people, start, end, hours, mount, now, day)` — weather_runtime.py:499
+- A short plain question about the forecast or the clothes for it, clear without the model. `is_weather_question(msg)` — weather_runtime.py:581
+- True when the message is about what the agent itself said or sent, or about its own `is_answer_complaint(msg)` — weather_runtime.py:603
+- A message that asks for the forecast or for the clothing advice. `is_weather_request(msg)` — weather_runtime.py:636
+- `followup_records_path(project)` — weather_runtime.py:645
+- `load_followup_records(project)` — weather_runtime.py:653
+- Remember that this chat got a weather answer, so a bare follow-up can be gated. `note_weather_answer(project, session_id, user_id, cpath, ts)` — weather_runtime.py:664
+- A short message that names no weather, but names a day or a part of the day, and `is_weather_followup(msg, project, session_id, user_id, cpath, now_ts, max_age_seconds)` — weather_runtime.py:683
+- Answer a weather / what-to-wear question without the model. `handle_natural_weather_question()` — weather_runtime.py:706

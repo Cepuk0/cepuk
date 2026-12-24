@@ -1,0 +1,48 @@
+# All settings of Cepuk with their meaning. Your own live in config/cepuk.yaml: the installer
+# makes that file, the settings page and an update leave your lines alone. Write there only what
+# should differ. An environment variable, named in brackets, wins over the file.
+agent_name: Cepuk          # what the agent calls itself
+language: en               # ru, de or en
+timezone: ""               # for example Europe/Berlin; empty: the time zone of this computer
+
+model_profile: gpu8        # which model suits this computer (AGENT_CORE_MODEL_PROFILE):
+                           #   gpu8       graphics card with 8 GB      qwen3:8b
+                           #   gpu12      graphics card with 12 GB     qwen3:14b
+                           #   gpu16      graphics card from 16 GB     qwen3:30b-a3b-instruct-2507-q4_K_M
+                           #   cpu_dense  no graphics card, less RAM   qwen3.5:4b-q4_K_M
+                           #   cpu_moe    no graphics card, much RAM   qwen3:30b-a3b-instruct-2507-q4_K_M
+# model_think: true        # let the model think before it answers: slower, for a strong card
+
+home:                      # the place for the weather; you can simply tell Cepuk your town
+  city: ""                 # (AGENT_CORE_OWNER_PLACE)
+  lat:                     # for example 52.2297 (AGENT_CORE_HOME_LAT)
+  lon:                     # for example 21.0122 (AGENT_CORE_HOME_LON)
+
+http:
+  host: 127.0.0.1          # 0.0.0.0 lets phones and tablets of your home network in (HOST)
+  port: 8000               # (PORT)
+  names: []                # your own names for this Cepuk, for example [cepuk.example.org]
+
+models:                    # addresses of services; empty: the usual ones
+  llm: ""                  # Ollama, http://127.0.0.1:11434 when empty (OLLAMA_URL)
+  weather: ""              # weather forecast, Open-Meteo when empty (AGENT_CORE_WEATHER_URL)
+  tts: ""                  # speech output (AGENT_CORE_TTS_URL)
+  stt: ""                  # speech recognition (AGENT_CORE_STT_URL)
+  embed: ""                # embeddings for the memory search (AGENT_CORE_EMBED_URL)
+
+home_assistant:            # lets Cepuk read and switch the devices of your Home Assistant
+  url: ""                  # for example http://homeassistant.local:8123 (AGENT_CORE_HA_URL)
+  token: ""                # a long-lived access token from your profile there (AGENT_CORE_HA_TOKEN)
+
+update:
+  check: true              # ask cepuk.de once a day whether there is a new version
+
+think:
+  between_talks: true      # after a talk Cepuk may think about it once more and come back to it
+
+mesh:                      # sharing checked experience with friends; see "Sharing experience" in
+                           # docs/handbook/help.en.md. Nothing leaves before you turn Mesh on
+  remote: ""               # the private git repository you share, for example
+                           #   https://github.com/you/our-mesh.git
+  house: ""                # the name your friends see; empty: one made from the key of this home
+  repo: ""                 # folder for the local copy; empty: inside the folder projects

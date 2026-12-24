@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# What a running Cepuk writes
+*.log
+*.lock
+logs/execution_events/
+projects/*/files/
+projects/*/working.yaml
+projects/*/memory*.sqlite*
+
+# The settings of this home; only the example is part of the project
+config/cepuk.yaml
+/plugins/*/config.json
+/plugins/*/reference/
+
+# What a folder installed from a release archive has of its own
+/Cepuk/
+/.python/
+/VERSION
+/release_files.txt
+/release_manifest.json
+/release_manifest.sig
+
+# Work folders and copies
+/tmp/
+/archive/
+/backups/
+/diagnostics/
+/exports/
+/notes/
+/ops/*.txt
+*.bak*
+.DS_Store

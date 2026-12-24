@@ -1,0 +1,645 @@
+<title>Cepuk Drop</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- Brand page lives locally: no external font addresses, the stacks fall back to system fonts. -->
+<style>
+  /* Layout: one dark hall — the stage fills the width, the story of the name sits quietly underneath. Single dark theme by choice. */
+  :root {
+    --void: #04060b;
+    --neon: #4ff3ff;
+    --text: #d9e2ef;
+    --muted: #7b8698;
+    --line: #1a2232;
+    --display: "Unbounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    --body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    color-scheme: dark;
+  }
+  html, body { background: var(--void); color: var(--text); }
+  body { font-family: var(--body); font-size: 15px; line-height: 1.6; }
+  main {
+    max-width: 980px; margin: 0 auto;
+    padding-block: 24px 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid; gap: 28px;
+  }
+  .stage {
+    position: relative; width: 100%; max-width: 100%;
+    aspect-ratio: 16 / 10; border-radius: 6px; overflow: hidden;
+    background: var(--void); box-shadow: 0 0 0 1px var(--line) inset;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: -16px; }
+  .hint { font: 400 12px/1 var(--mono); letter-spacing: .06em; }
+  canvas { cursor: pointer; }
+  @media (max-width: 600px) { .stage { aspect-ratio: 4 / 5; } }
+  button {
+    font: 400 13px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase;
+    color: var(--neon); background: rgba(4, 6, 11, .6);
+    border: 1px solid rgba(79, 243, 255, .45); border-radius: 999px;
+    padding: 10px 16px; cursor: pointer; backdrop-filter: blur(4px);
+  }
+  button:hover { border-color: var(--neon); box-shadow: 0 0 18px rgba(79, 243, 255, .35); }
+  button:focus-visible { outline: 2px solid var(--neon); outline-offset: 3px; }
+  button.ghost { color: var(--muted); border-color: #2a3140; }
+  .story { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+  .story > div { min-width: 0; }
+  h1 { font: 300 clamp(26px, 5vw, 40px)/1.1 var(--display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+  h2 { font: 400 12px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--neon); margin: 0 0 8px; }
+  p { margin: 0; max-width: 62ch; }
+  .muted { color: var(--muted); }
+  .say { font-family: var(--mono); color: var(--neon); }
+  .timeline { font: 400 13px/1.7 var(--mono); color: var(--muted); }
+  .timeline b { color: var(--text); font-weight: 400; }
+  /* splash mode (?splash=1): only the stage, full screen — as in the approved sample */
+  html.splash main { max-width: none; padding: 0; display: block; }
+  html.splash main > :not(.stage) { display: none !important; }
+  html.splash .stage { position: fixed; inset: 0; aspect-ratio: auto !important; border-radius: 0; box-shadow: none; }
+  /* the film hands over to the interface: the sign and the living drop are real elements above the canvas */
+  .goo { position: absolute; width: 0; height: 0; overflow: hidden; }
+  #sign { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+  #film-lamp { position: absolute; left: 0; top: 0; width: 44px; height: 44px; opacity: 0; pointer-events: none; }
+  #film-lamp .lamp-wrap { display: block; }
+  html.splash, html.splash body { height: 100%; margin: 0; overflow: hidden; }
+  html.splash.open, html.splash.open body, html.splash.open .stage { background: transparent; }
+</style>
+<script>if (/[?&]splash=1/.test(location.search)) document.documentElement.classList.add("splash");</script>
+
+<svg class="goo" aria-hidden="true" focusable="false"><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="2.6" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/></filter></svg>
+<main>
+  <div class="stage">
+    <canvas id="c" aria-label="A drop falls on a dark mirror and splashes. The camera pulls back: the mirror is the top of a microchip. Light runs down its legs and along the tracks into a round channel, which fills and opens into the letter C. The drop strikes four times and leaves the letters e, p, u, k, then returns to the gap of the C. Tap to play with sound."></canvas>
+    <img id="sign" src="/brand/wordmark_clear.svg" alt="">
+    <div id="film-lamp" aria-hidden="true"></div>
+  </div>
+  <div class="controls">
+    <button id="play" type="button">▶ Play with sound</button>
+    <button id="silent" class="ghost" type="button">Replay silent</button>
+    <span class="muted hint">or tap the video</span>
+  </div>
+
+  <h1>Cepuk — the sound of one drop</h1>
+
+  <div class="story">
+    <div>
+      <h2>The idea</h2>
+      <p>One drop starts everything. It lands on a dark mirror, and the mirror turns out to be the top of a microchip. Its light runs down the legs and along the tracks, fills a round channel, and the channel opens into a sign. The same drop then writes the name in four short touches and comes home: <span class="say">«Cepuk»</span>.</p>
+    </div>
+    <div>
+      <h2>The name</h2>
+      <p>Pronounced <span class="say">tse-POOK</span> or <span class="say">che-POOK</span>: a sound, so it has no gender. To a Russian reader the same Latin letters read as the warm name «Серик».</p>
+    </div>
+  </div>
+  <p class="muted">Everything is drawn and played live in the browser: no video file, no sound file.</p>
+</main>
+<script src="/brand/drop.js"></script>
+<script id="scene" type="x-shader/x-fragment">
+#version 300 es
+precision highp float;
+precision highp int;
+out vec4 frag;
+uniform vec2 uRes; uniform float uM, uT;
+uniform vec3 uCam, uRt, uUp, uFw;
+uniform float uGlass, uDay, uFront, uPulse, uFill, uGap, uLogo, uChip;
+uniform vec4 uDrop, uMini, uAxis, uAxis2, uBound, uCrown;   // drops: centre + radius; axis: direction of the tail + its length
+uniform float uSquash, uFloor, uFilm, uFilmA;
+uniform vec4 uBit[10];
+uniform vec4 uLet;
+uniform sampler2D uTrack, uFar, uWord;
+const float C = .42, ZT = .17, PITCH = .052, RW = .1505, DEEP = .11;
+const vec3 NEON = vec3(.31, .95, 1.);
+float sat(float x) { return clamp(x, 0., 1.); }
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+
+// the hall: black air, one long cold strip light behind the scene and a faint one on the side
+vec3 env(vec3 d) {
+  vec3 c = vec3(.004, .007, .012) + vec3(.012, .022, .034) * pow(1. - abs(d.z), 4.);
+  float strip = smoothstep(.20, .30, d.z) * smoothstep(.56, .40, d.z) * smoothstep(.75, .15, abs(d.x + .15)) * step(0., d.y);
+  float side = smoothstep(.55, .95, dot(d, normalize(vec3(-.86, .1, .5))));
+  return c + vec3(.20, .34, .42) * strip + vec3(.05, .10, .14) * side;
+}
+
+// ---- liquid ----
+float cone(vec3 p, vec3 a, vec3 b, float r1, float r2) {     // round cone (after I. Quilez)
+  vec3 ba = b - a; float l2 = dot(ba, ba), rr = r1 - r2, a2 = l2 - rr * rr, il2 = 1. / l2;
+  vec3 pa = p - a; float y = dot(pa, ba), z = y - l2; vec3 q = pa * l2 - ba * y; float x2 = dot(q, q), y2 = y * y * l2, z2 = z * z * l2;
+  float k = sign(rr) * rr * rr * x2;
+  if (sign(z) * a2 * z2 > k) return sqrt(x2 + z2) * il2 - r2;
+  if (sign(y) * a2 * y2 < k) return sqrt(x2 + y2) * il2 - r1;
+  return (sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
+}
+float tear(vec3 p, vec4 d, vec4 ax) {
+  if (ax.w < d.w * .3) return length(p - d.xyz) - d.w;
+  float body = length(p - d.xyz) - d.w;
+  return smin(body, cone(p, d.xyz + ax.xyz * d.w * .25, d.xyz + ax.xyz * ax.w, d.w * .86, d.w * .05), d.w * .25);
+}
+float liquid(vec3 p) {
+  float d = 1e3;
+  if (uDrop.w > 0.) { vec3 q = p; q.z = uFloor + (p.z - uFloor) / uSquash; d = tear(q, uDrop, uAxis) * min(1., uSquash); }
+  if (uMini.w > 0.) d = min(d, tear(p, uMini, uAxis2));
+  if (uCrown.y > .002) {                                     // the thin wall of water that rises around the hit
+    vec2 q = p.xy; float r = length(q), a = atan(q.y, q.x);
+    float fing = .62 + .20 * pow(.5 + .5 * sin(a * 11. + 1.3 * sin(a * 2. + .6)), 2.5) * (1.4 + sin(a * 3. + 1.)) + .13 * sin(a * 2. + 2.2) + .07 * sin(a * 5.);
+    float h = uCrown.y * fing; vec2 s = vec2(r - uCrown.x, p.z - ZT), dir = normalize(vec2(.62 + .16 * sin(a * 4. + 1.), 1.));
+    float k = clamp(dot(s, dir), 0., h), wall = length(s - dir * k) - uCrown.z * mix(1.2, .5, k / max(h, .001)) - .0045 * smoothstep(.75, 1., k / max(h, .001));
+    d = min(d, wall * .6);
+  }
+  for (int i = 0; i < 10; i++) if (uBit[i].w > 0.) d = smin(d, length(p - uBit[i].xyz) - uBit[i].w, .02);
+  return d;
+}
+float marchLiquid(vec3 ro, vec3 rd, float far, int n) {
+  vec3 oc = ro - uBound.xyz; float b = dot(oc, rd), h = b * b - dot(oc, oc) + uBound.w * uBound.w;
+  if (h < 0.) return -1.;
+  h = sqrt(h); float t = max(0., -b - h), e = min(far, -b + h);
+  for (int i = 0; i < n; i++) { if (t > e) return -1.; float d = liquid(ro + rd * t); if (d < .0008 * (1. + t * .3)) return t; t += d * .92; }
+  return -1.;
+}
+vec3 liqN(vec3 p, float s) { vec2 e = vec2(s, -s);
+  return normalize(e.xyy * liquid(p + e.xyy) + e.yyx * liquid(p + e.yyx) + e.yxy * liquid(p + e.yxy) + e.xxx * liquid(p + e.xxx)); }
+vec3 dropRamp(float k) {                                      // the same four colours as the drop of the sign
+  vec3 c = mix(vec3(1.), vec3(.651, .961, 1.), smoothstep(0., .28, k));
+  c = mix(c, vec3(.184, .780, .902), smoothstep(.28, .7, k)); return mix(c, vec3(.043, .435, .561), smoothstep(.7, 1., k));
+}
+vec3 liqShade(vec3 p, vec3 rd, float mirror) {
+  vec3 n = liqN(p, .0025);
+  vec2 s = vec2(dot(n, uRt), dot(n, uUp)); float f = sat(-dot(n, rd));
+  vec3 c = dropRamp(sat(length(s - vec2(-.28, .40)) / 1.45));
+  float through = pow(sat(dot(s, normalize(vec2(.35, -1.)))), 2.) * .55;      // light gathered on the far side of the drop
+  c += vec3(.45, .85, .9) * through * (1. - f * .3);
+  c = mix(c * mix(.80, 1., f), c, uLogo);
+  // the falling drop is water with light in it: a dark clear body, a bright rim, the light gathered at the far side
+  float rim = pow(1. - f, 2.6), far = sat(dot(s, normalize(vec2(.38, -1.))));
+  vec3 g = vec3(.010, .085, .115) + NEON * (.52 * smoothstep(.25, .95, far) * (1. - rim) + .10 * f) + vec3(.55, .95, 1.) * rim * .95;
+  g += env(refract(rd, n, .75)) * 1.4 + vec3(.30, .10, .06) * smoothstep(.62, .9, far) * (1. - rim);
+  g += mirror * NEON * (.35 + .5 * smoothstep(.2, -.9, n.z));                  // and the mirror sees the lit underside
+  c = mix(c, g, uGlass);
+  c += env(reflect(rd, n)) * (.4 + 2.2 * pow(1. - f, 3.));
+  c += vec3(1.) * smoothstep(.17, .05, length(s - vec2(-.42, .5))) * .8 * (1. - uLogo);
+  return c;
+}
+
+// ---- the chip: a flat package with a row of thin legs on every side ----
+vec3 fold(vec3 p, out float side) {
+  if (abs(p.x) > abs(p.y)) { side = p.x > 0. ? 0. : 2.; return vec3(abs(p.x), p.y, p.z); }
+  side = p.y > 0. ? 1. : 3.; return vec3(abs(p.y), p.x, p.z);
+}
+float box(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.); }
+vec2 chip(vec3 p) {
+  float sd; vec3 b = vec3(p.xy, p.z - .11);
+  float body = box(b, vec3(C - .012, C - .012, .048)) - .012;
+  vec3 q = fold(p, sd); q.y -= PITCH * clamp(floor(q.y / PITCH + .5), -7., 7.); q.x -= C;
+  float leg = box(q - vec3(.020, 0, .11), vec3(.034, .0125, .0045));
+  leg = min(leg, box(q - vec3(.055, 0, .058), vec3(.0045, .0125, .056)));
+  leg = min(leg, box(q - vec3(.078, 0, .006), vec3(.027, .0125, .005))) - .002;
+  return body < leg ? vec2(body, 1.) : vec2(leg, 2.);
+}
+float marchChip(vec3 ro, vec3 rd, int n, out float id) {
+  id = 0.; vec3 lo = vec3(-.54, -.54, 0.), hi = vec3(.54, .54, .175), iv = 1. / rd;
+  vec3 a = (lo - ro) * iv, b = (hi - ro) * iv, mn = min(a, b), mx = max(a, b);
+  float t = max(max(mn.x, mn.y), max(mn.z, 0.)), e = min(mx.x, min(mx.y, mx.z));
+  if (t > e) return -1.;
+  for (int i = 0; i < n; i++) { vec2 d = chip(ro + rd * t); if (d.x < .0006) { id = d.y; return t; } t += d.x; if (t > e) return -1.; }
+  return -1.;
+}
+vec3 chipN(vec3 p) { vec2 e = vec2(.0012, -.0012);
+  return normalize(e.xyy * chip(p + e.xyy).x + e.yyx * chip(p + e.yyx).x + e.yxy * chip(p + e.yxy).x + e.xxx * chip(p + e.xxx).x); }
+
+// ---- the light that runs: s is the way travelled from the place of the hit ----
+float late(float i, float side) { return fract((i + 7.) * .618 + side * .37) * .16; }
+float runner(float s, float ph) {
+  float a = uFront - s; if (a < 0.) return 0.;
+  float head = exp(-a * 11.) * 1.5, pk = pow(.5 + .5 * cos(s * 16. - uT * 13. + ph * 40.), 10.);
+  return (head + .13 + pk * .75 * smoothstep(.05, .3, a)) * uPulse;
+}
+vec3 glowPoint(vec3 p, vec3 n) {                             // the drop is a lamp of its own for everything near it
+  vec3 c = vec3(0.);
+  if (uDrop.w > 0.) { vec3 l = uDrop.xyz - p; float d2 = dot(l, l); c += NEON * sat(dot(n, normalize(l)) * .7 + .3) * uDrop.w * uDrop.w * .55 / (d2 + uDrop.w * uDrop.w * 1.4); }
+  if (uMini.w > 0.) { vec3 l = uMini.xyz - p; c += NEON * uMini.w * uMini.w * .4 / (dot(l, l) + uMini.w * uMini.w * 2.); }
+  return c;
+}
+
+vec3 chipShade(vec3 p, vec3 rd, float id, out vec3 n) {
+  n = chipN(p); float side; vec3 q = fold(p, side); float i = clamp(floor(q.y / PITCH + .5), -7., 7.);
+  if (id > 1.5) {
+    float s = q.x + max(0., .11 - p.z), e = runner(s + late(i, side), late(i, side));
+    vec3 m = (vec3(.040, .050, .060) + env(reflect(rd, n)) * 1.6) * uDay + glowPoint(p, n) * .3;
+    return m + (NEON * 1.1 + vec3(.35, .3, .3) * e) * e;
+  }
+  float top = smoothstep(.7, .95, n.z); vec3 c = vec3(.0065, .0085, .0115);
+  c += .0022 * (hash(floor(p.xy * 900.)) - .5) * top;
+  // pin-one mark: a shallow round dimple in the corner
+  float dm = length(p.xy - vec2(-.335, .335)); c += vec3(.02, .028, .034) * (smoothstep(.026, .023, dm) - smoothstep(.021, .015, dm)) * top;
+  // under the surface: the lead frame, every leg has its own thin line
+  float x = q.x, u = q.y / mix(.36, 1., smoothstep(.10, .40, x)), li = clamp(floor(u / PITCH + .5), -7., 7.);
+  float ln = abs(u - li * PITCH) * mix(.36, 1., smoothstep(.10, .40, x)), w = .0035;
+  float e = runner(x + late(li, side) * smoothstep(.1, .42, x), late(li, side)) * smoothstep(.085, .15, x);
+  c += NEON * e * (smoothstep(w * 1.4, w * .4, ln) * .62 + exp(-ln * 90.) * .13) * top;
+  c += NEON * exp(-abs(uFront - x) * 24.) * .13 * uPulse * step(uFront, .8) * smoothstep(.03, .12, uFront) * top;        // the soft wave in front
+  // the edge catches the first pulse at the moment the camera opens it
+  float edge = smoothstep(.011, .003, C - x) * smoothstep(.148, .160, p.z), down = smoothstep(.06, .165, p.z) * (1. - top) * step(C - .02, x);
+  float now = exp(-pow((uFront - C) * 8., 2.)); c += (NEON + vec3(.4, .05, 0.) * now) * edge * (now * .95 + .05 * uDay) + NEON * down * now * .10;
+  c += glowPoint(p, n) * .16;
+  // the spilled drop: a thin glowing sheet with a thicker rim
+  if (uFilmA > 0. && top > 0.) {
+    float a = atan(p.y, p.x), R = uFilm * (1. + .05 * sin(a * 3. + .7) + .035 * sin(a * 7. + 2.) + .02 * sin(a * 13.)), r = length(p.xy);
+    float in_ = smoothstep(R, R - .006, r), rim = exp(-pow((r - R + .012) / .010, 2.));
+    n = normalize(n + vec3(p.xy / max(r, .001), 0.) * (rim * .8 * sign(r - R + .012) + .10 * sin(r * 130. - uT * 22.) * exp(-r * 9.)) * in_);
+    c = mix(c, NEON * (.10 + .17 * exp(-r * 7.)) + c, in_ * uFilmA) + vec3(.65, .97, 1.) * rim * .75 * uFilmA * in_;
+  }
+  return c;
+}
+
+// ---- the board: tracks, the round channel, the letters ----
+float arcSd(vec2 p) {                                         // the ring; uGap opens it on the right
+  float r = length(p); if (uGap < .001) return abs(r - 1.) - RW;
+  vec2 q = vec2(p.x, abs(p.y)); float a = atan(q.y, q.x);
+  return (a > uGap ? abs(r - 1.) : length(q - vec2(cos(uGap), sin(uGap)))) - RW;
+}
+vec3 ramp(float k) { return k < .45 ? mix(vec3(.925, .992, 1.), vec3(.525, .925, 1.), sat(k / .45)) : mix(vec3(.525, .925, 1.), vec3(.086, .612, .761), sat((k - .45) / .55)); }
+vec3 boardShade(vec3 p, vec3 rd, out float gloss) {
+  vec2 q = p.xy; float r = length(q), px = length(p - uCam) / (1.5 * uM); gloss = 1.;
+  vec3 c = vec3(.0035, .0060, .0090);
+  float quiet = 1. - .85 * uLogo, dark = exp(-max(0., r - .8) * .55) * quiet;
+  if (max(abs(q.x), abs(q.y)) < 1.29) {
+    vec2 uv = q / 2.6 + .5; vec4 tr = texture(uTrack, uv);
+    float e = tr.a > 0. ? runner(.63 + tr.g + tr.b * .16, tr.b * .16) : 0.;
+    vec3 soft = textureLod(uTrack, uv, 4.).rgb;
+    float es = runner(.63 + sat((max(abs(q.x), abs(q.y)) - .52) * 1.1) + .08, .1);
+    float inside = smoothstep(.90, .86, r);
+    c += vec3(.016, .030, .040) * tr.r * dark * uChip * uDay;
+    c += (NEON + vec3(.45, .1, .1) * e) * e * tr.r * inside * 1.15 + NEON * es * soft.r * .20 * inside;
+  }
+  float ft = texture(uFar, q / 10.4 + .5).r * smoothstep(1.17, 1.24, r); c += vec3(.015, .028, .038) * ft * dark * uDay;
+  c *= mix(exp(-max(0., r - 2.2) * .5), 1., uLogo);
+  c += glowPoint(p, vec3(0, 0, 1)) * mix(.20, .10, uLogo);
+  // the channel
+  float d = arcSd(q), ang = atan(q.y, q.x);
+  // it comes in where the tracks end, on the inner side, and spreads both ways until the four pools meet
+  float side = abs(mod(ang + .7854, 1.5708) - .7854), run = length(vec2(side * .95, sat((r - 1. + RW) / (2. * RW)) * .42 * (1. - uFill))) + RW * (1. - sqrt(max(0., 1. - pow(sat(abs(r - 1.) / RW), 2.)))) + .045 * sin(ang * 5. + 1.) + .012 * sin(ang * 17. + r * 9. + uT * 3.);
+  float lead = uFill * 2.1 - .12 - run, wet = smoothstep(0., .018, lead), mine = wet * (.22 + .78 * smoothstep(.0, 1.05, lead));
+  float full = smoothstep(.75, 1., uFill), seen = wet; mine = mix(mine, 1., full);
+  float sy = 242. - 93. * q.y; vec3 sign_ = ramp((sy - 130.) / 230.);
+  if (d < px) {
+    float lev = DEEP * (1. - mine), k = lev / max(.08, -rd.z); vec2 q2 = q + rd.xy * k; float d2 = arcSd(q2);
+    vec3 g;
+    if (d2 < 0.) {
+      vec2 w = vec2(sin(q2.x * 17. + sin(q2.y * 13. + uT * 4.) * 1.5 + uT * 3.), sin(q2.y * 19. + sin(q2.x * 11. - uT * 3.5) * 1.5 - uT * 2.6)) * .5;
+      vec3 n = normalize(vec3(w * .5 * (1. - full) + normalize(q2) * smoothstep(-.05, 0., d2) * .5 * sign(length(q2) - 1.) * (1. - uLogo), 1.));
+      vec3 lq = mix(NEON * (.40 + .13 * w.x * w.y) + vec3(.4, .9, 1.) * exp(-pow(lead / .045, 2.)) * .55, sign_, max(full * .75, uLogo)) + env(reflect(rd, n)) * 2.0 * (1. - uLogo) + vec3(.5) * smoothstep(-.035, 0., d2) * (1. - uLogo) * .6;
+      g = mix(vec3(.0015, .003, .005), lq, seen);
+    } else {                                                   // the wall of the channel, lit from below by the liquid
+      float up = sat(1. - (d2 + d) / 1.); g = vec3(.012, .02, .028) + NEON * .34 * seen * smoothstep(.14, 0., d2) * up;
+    }
+    c = mix(g, c, sat(d / px + .5)); gloss = sat(d / px + .5);
+  }
+  float lit = smoothstep(.05, .9, uFill);
+  c += vec3(.05, .085, .105) * exp(-pow(d / max(.007, px), 2.)) * (1. - uLogo) * (.45 + lit);     // the bevel
+  c += sign_ * step(0., d) * lit * (.36 * exp(-d * 17.) + .05 * exp(-d * 4.) * (1. - uLogo * .8));
+  // the letters: the outlines of the sign itself
+  if (uLet.x > 0.) {
+    vec2 sv = vec2(q.x * 93. + 155.01, sy), uv = (sv - vec2(20., 110.)) / vec2(930., 310.);
+    if (uv.x > .27 && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
+      float on = sv.x < 447. ? uLet.x : sv.x < 622. ? uLet.y : sv.x < 787. ? uLet.z : uLet.w;
+      if (on > 0.) {
+        vec2 dx = dFdx(uv), dy = dFdy(uv);
+        float m = texture(uWord, uv).r, h = textureLod(uWord, uv, 4.).r * .2, fl = on - 1.;
+        for (int i = 0; i < 12; i++) { float a = float(i) * 2.3999, s = .006 + .0014 * float(i); h += textureLod(uWord, uv + vec2(cos(a), sin(a) * 3.) * s, 4.).r * .055; }
+        vec3 col = ramp((sv.y - 142.3) / 214.4) + vec3(.35, .25, .2) * fl;
+        c += col * h * (.42 + .8 * fl) * (1. - m); c = mix(c, col, m); gloss *= 1. - m;
+      }
+    }
+  }
+  return c;
+}
+
+void main() {
+  vec2 uv = (gl_FragCoord.xy - .5 * uRes) / uM; vec3 ro = uCam, rd = normalize(uFw * 1.5 + uRt * uv.x + uUp * uv.y), c = vec3(0.);
+  float w = 1.; vec3 halo = vec3(0.); bool dry = false;
+  for (int b = 0; b < 3; b++) {
+    float tb = rd.z < -.001 ? -ro.z / rd.z : 1e3, id = 0., tc = uChip > 0. ? marchChip(ro, rd, b == 0 ? 70 : 36, id) : -1.;
+    float far = tc > 0. ? min(tc, tb) : tb, tl = dry ? -1. : marchLiquid(ro, rd, far, b == 0 ? 72 : 40);
+    dry = false;
+    if (tl > 0.) {
+      vec3 q = ro + rd * tl, nq = liqN(q, .0025); c += w * liqShade(q, rd, b > 0 ? 1. : 0.); if (uGlass < .05 || b > 0) break;
+      w *= .55 * uGlass * sat(-dot(nq, rd)); ro = q; rd = normalize(rd - nq * .18); dry = true; continue;
+    }
+    if (far > 900.) { c += w * env(rd) * .6; break; }
+    vec3 p = ro + rd * far, n = vec3(0, 0, 1), col; float gl = 1.;
+    if (tc > 0. && tc < tb) { col = chipShade(p, rd, id, n) * uChip; if (id > 1.5) gl = .5; }
+    else col = boardShade(p, rd, gl);
+
+    c += w * col; if (b > 0) break;
+    float fr = mix(.10, .85, pow(1. - sat(-dot(n, rd)), 3.5)) * gl; fr *= mix(1., .25, uLogo);
+    if (fr < .015) break;
+    w *= fr; ro = p + n * .003; rd = reflect(rd, n); if (rd.z < 0. && tc < 0.) break;
+  }
+  // air glow around the drops (they shine, but the body stays readable)
+  vec3 r0 = normalize(uFw * 1.5 + uRt * uv.x + uUp * uv.y);
+  if (uDrop.w > 0.) { vec3 l = uDrop.xyz - uCam; float k = dot(l, r0), d = max(0., length(l - r0 * k) - uDrop.w) / uDrop.w; halo += NEON * exp(-d * 2.6) * .20 * min(1., uSquash); }
+  if (uMini.w > 0.) { vec3 l = uMini.xyz - uCam; float k = dot(l, r0), d = max(0., length(l - r0 * k) - uMini.w) / uMini.w; halo += NEON * exp(-d * 2.2) * .22; }
+  c += halo * (1. - .55 * uLogo);
+  vec2 v = (gl_FragCoord.xy / uRes - .5); c *= 1. - dot(v, v) * .55 * (1. - uLogo);
+  c = c / (1. + max(0., max(c.r, max(c.g, c.b)) - 1.) * .6);
+  c = pow(max(c, 0.), vec3(.95)) + (hash(gl_FragCoord.xy + fract(uT) * 61.) - .5) / 200.;
+  frag = vec4(c, 1.);
+}
+</script>
+<script>
+(() => {
+  const stage = document.querySelector(".stage"), cv = document.getElementById("c"), sign = document.getElementById("sign"), lampBox = document.getElementById("film-lamp");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const splashMode = /[?&]splash=1/.test(location.search);
+  const gl = cv.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
+
+  // ---- the timeline, seconds. One drop starts everything; every next event is caused by the one before ----
+  const T = { hit: .95, edge: 2.0, board: 2.55, ring: 3.35, full: 4.35, open: 4.95, e: 5.42, p: 5.65, u: 5.88, k: 6.11, home: 6.66, lamp: 7.55, front: 7.4, rise: 7.95, end: 8.95 };
+  const HITS = [T.e, T.p, T.u, T.k];
+  // world unit = radius of the ring; the sign file is 93 px per unit, its ring centre lies at (155.01, 242)
+  const U = 93, wx = x => (x - 155.01) / U, wy = y => (242 - y) / U;
+  const GAP = [wx(241.49), wy(255)], R_DROP = 30 * .77 / U, TAIL = 57 * .77 / U, OPEN = 38 * Math.PI / 180, ZT = .17, C = .42, PITCH = .052;
+  const LETTERS = [[wx(358), wy(275)], [wx(534), wy(275)], [wx(702), wy(275)], [wx(868), wy(275)]];
+  const MID = [wx(485), wy(265)];                                  // the middle of the whole sign, 10 units wide
+
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, k) => a + (b - a) * k;
+  const seg = (t, a, b) => clamp((t - a) / (b - a)), soft = k => k * k * (3 - 2 * k), at = (t, a, b) => soft(seg(t, a, b));
+  // a smooth curve through [time, value] points, no overshoot
+  function curve(pts) {
+    const n = pts.length, d = [], m = [];
+    for (let i = 0; i < n - 1; i++) d.push((pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]));
+    for (let i = 0; i < n; i++) m.push(i === 0 || i === n - 1 ? 0 : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+    return t => {
+      if (t <= pts[0][0]) return pts[0][1]; if (t >= pts[n - 1][0]) return pts[n - 1][1];
+      let i = 0; while (t > pts[i + 1][0]) i++;
+      const h = pts[i + 1][0] - pts[i][0], k = (t - pts[i][0]) / h, k2 = k * k, k3 = k2 * k;
+      return (2 * k3 - 3 * k2 + 1) * pts[i][1] + (k3 - 2 * k2 + k) * h * m[i] + (3 * k2 - 2 * k3) * pts[i + 1][1] + (k3 - k2) * h * m[i + 1];
+    };
+  }
+
+  let W = 0, H = 0, M = 1, scale = 1.5, camera = null, signPx = 0;
+  const front = curve([[.98, .02], [1.35, .13], [T.edge, C], [T.board, .66], [T.ring, 1.42], [T.full, 1.75]]);
+  function layout() {
+    const r = stage.getBoundingClientRect(); W = r.width; H = r.height; M = Math.min(W, H * .95);
+    signPx = Math.min(W * .86, 640);
+    const d = Math.min(scale, window.devicePixelRatio || 1);
+    cv.width = Math.max(2, Math.round(W * d)); cv.height = Math.max(2, Math.round(H * d));
+    const v = 10 * M / signPx, logV = pts => { const f = curve(pts.map(([t, x]) => [t, Math.log(x)])); return t => Math.exp(f(t)); };
+    camera = {
+      view: logV([[0, .50], [T.hit + .1, .52], [1.3, .60], [1.65, .76], [2.15, 1.30], [2.7, 1.85], [3.5, 2.75], [T.full, 2.95], [T.open, 3.5], [T.e, 4.7], [T.p, 6.3], [T.u, 8.1], [T.k, v * .97], [T.front, v]]),
+      tilt: curve([[0, 13], [T.hit + .1, 17], [1.7, 24], [2.3, 31], [2.9, 43], [3.6, 62], [T.full, 76], [T.open, 62], [T.k, 60], [T.front, 90]]),
+      turn: curve([[0, -30], [1.6, -27], [2.6, -20], [T.full, 0]]),
+      x: curve([[T.full, 0], [T.open, .42], [T.e, .98], [T.p, 1.8], [T.u, 2.7], [T.k, MID[0]], [T.front, MID[0]]]),
+      y: curve([[1.2, 0], [T.full, 0], [T.k, -.1], [T.front, MID[1]]]),
+      z: curve([[0, ZT + .10], [T.hit, ZT + .055], [1.7, ZT - .01], [2.4, .05], [3.2, 0]]),
+    };
+  }
+
+  // ---- what moves: everything below is a pure function of time, so any moment can be shown on its own ----
+  let seedN = 7; const rnd = () => ((seedN = (seedN * 16807) % 2147483647) / 2147483647);
+  const spray = Array.from({ length: 10 }, (_, i) => { const a = (i + rnd() * .7) / 10 * 6.283, v = .20 + rnd() * .30; return { a, v, up: .42 + rnd() * .5, r: .008 + .011 * rnd() * rnd() + .003, t: .05 + rnd() * .12 }; });
+  const flecks = Array.from({ length: 10 }, (_, i) => { const a = (i + rnd() * .6) / 10 * 6.283; return { a, v: 1.6 + rnd() * 1.8, up: 2.2 + rnd() * 2.4, r: .035 + .035 * rnd() }; });
+  const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+  const hop = (a, b, k, h) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k) + 4 * h * k * (1 - k)];
+  const START = [GAP[0], GAP[1], .95];
+  function dropAt(t) {                                           // the main drop, from the channel to its place in the sign
+    const land = i => [...LETTERS[i], R_DROP * .9];
+    if (t < T.open) { const k = at(t, T.full - .02, T.open); return [mix(1, GAP[0], k), GAP[1], mix(-.22, START[2], k * k * (1.6 - .6 * k))]; }
+    if (t < T.e) return hop(START, land(0), seg(t, T.open, T.e), .32);
+    for (let i = 1; i < 4; i++) if (t < HITS[i]) return hop(land(i - 1), land(i), seg(t, HITS[i - 1], HITS[i]), .62);
+    if (t < T.home) return hop(land(3), [GAP[0], GAP[1], .12], seg(t, T.k, T.home), 1.9);
+    return [GAP[0], GAP[1], mix(.12, .02, at(t, T.home, T.home + .3))];
+  }
+  function lampPoint() {                                          // where the living drop of the interface sits, stage px
+    const r = targets().lamp; return r ? [r.left + r.width / 2, r.top + r.height / 2, r.width] : [38, 38, 44];
+  }
+  function look(t) {
+    const v = camera.view(t), e = camera.tilt(t) * Math.PI / 180, a = camera.turn(t) * Math.PI / 180, D = v * 1.5, tg = [camera.x(t), camera.y(t), camera.z(t)];
+    const dir = [Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e)], rt = [Math.cos(a), Math.sin(a), 0], fw = dir.map(x => -x);
+    const up = [rt[1] * fw[2] - rt[2] * fw[1], rt[2] * fw[0] - rt[0] * fw[2], rt[0] * fw[1] - rt[1] * fw[0]];
+    return { pos: tg.map((x, i) => x + dir[i] * D), rt, up, fw, D };
+  }
+  const throughPx = (c, x, y, depth) => c.pos.map((p, i) => p + (c.fw[i] * 1.5 + c.rt[i] * (x - W / 2) / M + c.up[i] * (H / 2 - y) / M) * depth / 1.5);
+
+  function state(t) {
+    const h = t - T.hit, s = { drop: [0, 0, 0, 0], axis: [0, 0, 1, 0], mini: [0, 0, 0, 0], axis2: [0, 0, 1, 0], squash: 1, floor: 0, crown: [0, 0, 0, 0], bits: new Float32Array(40), bound: [0, 0, -9, .01] };
+    const c = look(t);
+    if (t < T.hit + .16) {                                        // it falls, time stretches just above the mirror, it flattens
+      const r = .074, near = .15, z = t < .42 ? mix(1.15, near, 1 - (1 - t / .42) ** 1.6) : near * (1 - seg(t, .42, T.hit)), wob = .05 * Math.sin(t * 23);
+      const q = seg(h, 0, .15); s.floor = ZT; s.squash = h > 0 ? mix(1, .10, 1 - (1 - q) ** 2) : 1 + wob;
+      s.drop = [0, 0, ZT + r + Math.max(0, z) - (h > 0 ? 0 : 0), r * (1 + 1.0 * q - wob * .4)]; if (h > 0) s.drop[2] = ZT + s.drop[3] * .9;
+      s.axis = [0, 0, 1, r * mix(1.75, 1.35, seg(t, .3, T.hit)) * (1 - q)];
+      s.bound = [0, 0, h > 0 ? ZT + .1 : s.drop[2] + .03, h > 0 ? .62 : .24];
+    }
+    if (h > 0 && h < 1.05) {                                      // the crown and its short spray
+      s.crown = [.055 + .185 * (1 - Math.exp(-h / .24)), .125 * Math.sin(Math.PI * clamp(h / .62)) ** .8, .0030 * (1 - .4 * clamp(h / .6)), 0];
+      spray.forEach((p, i) => { const k = h - p.t; if (k < 0) return; const r0 = .055 + .185 * (1 - Math.exp(-p.t / .24)), z = ZT + .05 + p.up * k - 1.15 * k * k; if (z < ZT) return;
+        const d = r0 + p.v * k; s.bits.set([Math.cos(p.a) * d, Math.sin(p.a) * d, z, p.r * at(k, 0, .07) * (1 - .5 * seg(h, .5, 1.05))], i * 4); });
+      s.bound = [0, 0, ZT + .1, .72];
+    }
+    if (t > T.full - .02) {                                       // the same liquid rises out of the opening gap
+      const d = dropAt(t), b = dropAt(t - .012), vel = d.map((x, i) => x - b[i]), grow = at(t, T.full, T.full + .34), rest = at(t, T.home - .04, T.home + .34);
+      const dir = Math.hypot(...vel) > 1e-4 ? unit(vel.map(x => -x)) : [0, 0, 1];
+      const ax = unit([mix(dir[0], 0, rest), mix(dir[1], 1, rest), mix(dir[2], 0, rest) + 1e-3]);
+      s.drop = [...d, R_DROP * grow]; s.axis = [...ax, TAIL * grow * mix(.88, 1, rest)];
+      const near = Math.min(...[...HITS, T.home].map(x => Math.abs(t - x))); s.squash = 1 - .42 * Math.exp(-((near / .035) ** 2));
+      if (t > T.home) s.squash = 1 - .36 * Math.exp(-(t - T.home) * 9) * Math.cos((t - T.home) * 26);
+      s.bound = [...d, .85];
+      const i = HITS.findLastIndex(x => t >= x), last = i >= 0 ? t - HITS[i] : 9;
+      if (last < .3 && t < T.home) {
+        flecks.forEach((p, j) => { const z = .05 + p.up * last - 13 * last * last; if (z > 0 && j < 7) s.bits.set([LETTERS[i][0] + Math.cos(p.a) * (.3 + p.v * last), LETTERS[i][1] + Math.sin(p.a) * (.3 + p.v * last), z, p.r * at(last, .01, .06) * (1 - last / .3)], j * 4); });
+        s.bound = [(d[0] + LETTERS[i][0]) / 2, d[1], d[2] / 2, Math.hypot(d[0] - LETTERS[i][0], d[2]) / 2 + 1.1];
+      }
+    }
+    if (t > T.home && t < T.lamp + .25) {                         // one small splash leaves for the corner of the screen
+      const [lx, ly, lw] = lampPoint(), k = seg(t, T.home, T.lamp), e = 1 - (1 - k) ** 2.2, depth = c.D * .8;
+      const to = throughPx(c, lx, ly, depth), from = [GAP[0], GAP[1], .3], lift = 1.1 * Math.sin(Math.PI * Math.min(1, e)) * (1 - e * .4);
+      const p = [mix(from[0], to[0], e) + .35 * Math.sin(Math.PI * e), mix(from[1], to[1], e), mix(from[2], to[2], e) + lift];
+      const r = lw * .20 / M * depth / 1.5, k2 = Math.max(0, k - .02), e2 = 1 - (1 - k2) ** 2.2, out = 1 - at(t, T.lamp - .02, T.lamp + .22);
+      const pr = [mix(from[0], to[0], e2) + .35 * Math.sin(Math.PI * e2), mix(from[1], to[1], e2), mix(from[2], to[2], e2)], ax = unit([pr[0] - p[0], pr[1] - p[1] + 1e-4, 0]);
+      s.mini = [...p, r * mix(.55, 1, e) * out]; s.axis2 = [...ax, r * 1.9 * (1 - at(k, .55, 1))];
+      const mid = p.map((x, i) => (x + s.drop[i]) / 2), far = Math.hypot(...p.map((x, i) => x - s.drop[i])) / 2; s.bound = [...mid, far + .9];
+    }
+    if (t >= T.lamp + .25) s.bound = [...s.drop.slice(0, 3), .85];
+    s.cam = c; s.front = front(t); s.pulse = 1 - at(t, T.full - .25, T.open); s.fill = seg(t, T.ring - .42, T.full);
+    s.gap = OPEN * at(t, T.full, T.open - .08); s.logo = at(t, T.home, T.front); s.chip = 1 - at(t, T.full - .1, T.e);
+    s.film = .30 * (1 - Math.exp(-Math.max(0, h) / .30)); s.filmA = h > 0 ? at(h, 0, .08) * (1 - at(t, 1.75, 2.9)) : 0;
+    s.glass = 1 - .55 * at(t, 3, 4) - .45 * at(t, T.k, T.home); s.day = at(t, 1.30, 1.95);
+    s.let = HITS.map(x => t < x ? 0 : 1 + Math.exp(-(t - x) * 9));
+    return s;
+  }
+
+  // ---- WebGL ----
+  let prog = null, loc = {};
+  function texture(unitN, canvas, repeat) {
+    const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unitN); gl.bindTexture(gl.TEXTURE_2D, x);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  }
+  const canvasOf = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, w, h); return [c, g]; };
+  // the tracks between the legs and the channel: red = copper, green = way travelled, blue = the leg's own delay
+  function bakeTracks() {
+    const N = 2048, [data, g] = canvasOf(N, N), [mask, m] = canvasOf(N, N), px = v => (v / 2.6 + .5) * N;
+    const line = (c, pts, w) => { c.lineWidth = w / 2.6 * N; c.lineCap = c.lineJoin = "round"; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(px(x), px(y)) : c.moveTo(px(x), px(y))); c.stroke(); };
+    const turn = (s, x, y) => s === 0 ? [x, y] : s === 1 ? [y, x] : s === 2 ? [-x, y] : [y, -x];
+    m.strokeStyle = m.fillStyle = "#fff";
+    for (let s = 0; s < 4; s++) for (let i = -7; i <= 7; i++) {
+      const late = ((i + 7) * .618 + s * .37) % 1, y0 = i * PITCH, goal = Math.abs(y0) * (1 + .62 * Math.abs(i) / 7), sg = Math.sign(i), bend = .555 + .10 * (1 - Math.abs(i) / 7) + (s % 2) * .012;
+      const pts = [[.50, y0]]; let x = .50, y = y0, was = 0;
+      while (Math.hypot(x, y) < .90) { const diag = x > bend && Math.abs(y) < goal ? 1 : 0; if (diag !== was) { pts.push([x, y]); was = diag; } x += .003 * (diag ? .7071 : 1); if (diag) y += sg * .003 * .7071; }
+      pts.push([x, y]); let way = 0;
+      for (let j = 1; j < pts.length; j++) {
+        const a = turn(s, ...pts[j - 1]), b = turn(s, ...pts[j]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), gr = g.createLinearGradient(px(a[0]), px(a[1]), px(b[0]), px(b[1])), col = w => `rgb(0,${Math.round(clamp(w) * 255)},${Math.round(late * 255)})`;
+        gr.addColorStop(0, col(way)); gr.addColorStop(1, col(way + l)); g.strokeStyle = gr; line(g, [a, b], .036); way += l;
+      }
+      line(m, pts.map(p => turn(s, ...p)), .0085); line(m, [turn(s, .50, y0), turn(s, .535, y0)], .026);          // the track and the pad under the leg
+    }
+    // quiet neighbours: small vias and short tracks which belong to the board, not to the story
+    seedN = 11; m.strokeStyle = m.fillStyle = "#777";
+    for (let s = 0; s < 4; s++) for (let i = 0; i < 9; i++) { const a = s * Math.PI / 2 + Math.PI / 4 + (rnd() - .5) * .34, r = .66 + rnd() * .17, x = Math.cos(a) * r, y = Math.sin(a) * r; m.beginPath(); m.arc(px(x), px(y), .011 / 2.6 * N, 0, 7); m.lineWidth = .005 / 2.6 * N; m.stroke(); }
+    const d = g.getImageData(0, 0, N, N), k = m.getImageData(0, 0, N, N); for (let i = 0; i < d.data.length; i += 4) d.data[i] = k.data[i]; g.putImageData(d, 0, 0);
+    return data;
+  }
+  function bakeFar() {                                            // the rest of the board, lost in the dark
+    const N = 1024, [c, g] = canvasOf(N, N), px = v => (v / 10.4 + .5) * N; seedN = 5; g.strokeStyle = "#fff"; g.lineJoin = "round";
+    for (let b = 0; b < 34; b++) {
+      const a = b / 34 * 6.283 + rnd() * .1, sx = Math.sign(Math.cos(a)) || 1, sy = Math.sign(Math.sin(a)) || 1, flat = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)), n = 2 + Math.floor(rnd() * 4), l1 = .3 + rnd() * 1.1, l2 = .3 + rnd() * .9;
+      for (let i = 0; i < n; i++) {
+        const o = i * .07; let x = Math.cos(a) * 1.2, y = Math.sin(a) * 1.2; if (flat) y += o * sy; else x += o * sx;
+        g.lineWidth = .017 / 10.4 * N; g.beginPath(); g.moveTo(px(x), px(y));
+        if (flat) x += sx * (l1 - o * .4); else y += sy * (l1 - o * .4); g.lineTo(px(x), px(y)); x += sx * l2; y += sy * l2; g.lineTo(px(x), px(y)); if (flat) x += sx * 3; else y += sy * 3; g.lineTo(px(x), px(y)); g.stroke();
+      }
+    }
+    return c;
+  }
+  function bakeWord() {                                           // the letters are the outlines of the sign, never a font
+    const [c, g] = canvasOf(2048, 682), k = 2048 / 930; g.setTransform(k, 0, 0, 682 / 310, -20 * k, -110 * 682 / 310); g.translate(99.31, 346); g.scale(.268, .268); g.fillStyle = "#fff"; g.fill(new Path2D("M990.75 10.0Q908.25 10.0 847.0 -24.625Q785.75 -59.25 752.375 -119.625Q719 -180 719.0 -257.5Q719 -346 754.5 -408.375Q790.0 -470.75 847.125 -504.125Q904.25 -537.5 968.25 -537.5Q1017.0 -537.5 1061.125 -518.375Q1105.25 -499.25 1139.375 -464.75Q1173.5 -430.25 1193.75 -383.625Q1214 -337 1214.5 -281.75Q1213.75 -261.75 1198.75 -248.875Q1183.75 -236.0 1163.75 -236.0H775.25L751.25 -320.5H1127.25L1108.25 -303.25V-328.0Q1105.5 -363.0 1084.5 -389.25Q1063.5 -415.5 1032.875 -430.25Q1002.25 -445.0 968.25 -445.0Q938.25 -445.0 910.5 -435.625Q882.75 -426.25 861.5 -405.125Q840.25 -384.0 827.625 -349.5Q815 -315 815.0 -264.25Q815.0 -208.5 838.0 -167.625Q861.0 -126.75 899.75 -104.375Q938.5 -82.0 986.25 -82.0Q1022.5 -82.0 1046.5 -89.375Q1070.5 -96.75 1086.625 -107.875Q1102.75 -119.0 1114.75 -129.0Q1130.25 -138.0 1144.5 -138.0Q1162.75 -138.0 1174.875 -125.375Q1187.0 -112.75 1187 -96Q1187 -74 1165.0 -56.25Q1137.75 -29.75 1090.375 -9.875Q1043 10 990.75 10.0Z M1633.25 -535.0Q1702.5 -535.0 1757.125 -500.125Q1811.75 -465.25 1843.75 -404.375Q1875.75 -343.5 1875.75 -263.5Q1875.75 -183.75 1843.75 -122.375Q1811.75 -61.0 1757.75 -26.0Q1703.75 9.0 1636.25 9.0Q1598 9 1564.125 -3.125Q1530.25 -15.25 1503.875 -34.625Q1477.5 -54.0 1461.25 -75.875Q1445.0 -97.75 1441.0 -116.5L1467.5 -129.75V149.25Q1467.5 170.75 1453.375 185.375Q1439.25 200.0 1417.5 200.0Q1396 200 1381.75 185.75Q1367.5 171.5 1367.5 149.25V-476.75Q1367.5 -498.25 1381.625 -512.875Q1395.75 -527.5 1417.5 -527.5Q1439.25 -527.5 1453.375 -512.875Q1467.5 -498.25 1467.5 -476.75V-408.0L1451.5 -416.5Q1455.0 -435.5 1470.75 -456.125Q1486.5 -476.75 1511.25 -494.875Q1536 -513 1567.375 -524.0Q1598.75 -535.0 1633.25 -535.0ZM1621.5 -443.0Q1574.25 -443.0 1538.625 -419.5Q1503 -396 1482.875 -355.75Q1462.75 -315.5 1462.75 -263.5Q1462.75 -212.5 1482.875 -171.25Q1503 -130 1538.625 -106.5Q1574.25 -83.0 1621.5 -83.0Q1668.5 -83.0 1703.75 -106.5Q1739 -130 1759.25 -171.25Q1779.5 -212.5 1779.5 -263.5Q1779.5 -315.25 1759.25 -355.625Q1739 -396 1703.75 -419.5Q1668.5 -443.0 1621.5 -443.0Z M2420.5 -526.0Q2442.25 -526.0 2456.375 -511.375Q2470.5 -496.75 2470.5 -475.25V-212.0Q2470.5 -108.25 2412.625 -49.625Q2354.75 9.0 2249 9Q2143.5 9.0 2086.0 -49.625Q2028.5 -108.25 2028.5 -212.0V-475.25Q2028.5 -496.75 2042.75 -511.375Q2057 -526 2078.5 -526.0Q2100.25 -526.0 2114.375 -511.375Q2128.5 -496.75 2128.5 -475.25V-212.0Q2128.5 -147.25 2159.375 -115.125Q2190.25 -83.0 2249 -83Q2308.75 -83.0 2339.625 -115.125Q2370.5 -147.25 2370.5 -212.0V-475.25Q2370.5 -496.75 2384.625 -511.375Q2398.75 -526.0 2420.5 -526.0Z M2708.25 0.0Q2686.5 0.0 2672.375 -14.625Q2658.25 -29.25 2658.25 -50.75V-689.25Q2658.25 -710.75 2672.375 -725.375Q2686.5 -740.0 2708.25 -740.0Q2730 -740 2744.125 -725.375Q2758.25 -710.75 2758.25 -689.25V-50.75Q2758.25 -29.25 2744.125 -14.625Q2730 0 2708.25 0.0ZM3033.5 -527.5Q3052.75 -527.5 3067.0 -511.75Q3081.25 -496.0 3081.25 -480.25Q3081.25 -460.0 3061.5 -442.75L2749.0 -162.75L2744.75 -278.25L2997.25 -511.75Q3013.0 -527.5 3033.5 -527.5ZM3046.25 -0.75Q3024.75 -0.75 3009.5 -17.5L2810.25 -229.0L2886.0 -298.5L3081.25 -87.5Q3097 -71 3097 -50Q3097 -28 3079.625 -14.375Q3062.25 -0.75 3046.25 -0.75Z")); return c;
+  }
+  function setup() {
+    const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+    prog = gl.createProgram();
+    const f = sh(gl.FRAGMENT_SHADER, document.getElementById("scene").textContent.trim());
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, "#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}")); gl.attachShader(prog, f); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error(gl.getShaderInfoLog(f), gl.getProgramInfoLog(prog)); return false; }
+    gl.useProgram(prog); loc = new Proxy({}, { get: (o, n) => n in o ? o[n] : (o[n] = gl.getUniformLocation(prog, n)) });
+    [bakeTracks(), bakeFar(), bakeWord()].forEach((c, i) => texture(i, c)); ["uTrack", "uFar", "uWord"].forEach((n, i) => gl.uniform1i(loc[n], i));
+    return true;
+  }
+  function draw(t) {
+    if (prog) {
+      const s = state(t), c = s.cam, d = cv.width / W, f1 = (n, x) => gl.uniform1f(loc[n], x), f3 = (n, v) => gl.uniform3f(loc[n], ...v), f4 = (n, v) => gl.uniform4f(loc[n], ...v);
+      gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(loc.uRes, cv.width, cv.height); f1("uM", M * d); f1("uT", t);
+      f3("uCam", c.pos); f3("uRt", c.rt); f3("uUp", c.up); f3("uFw", c.fw);
+      f1("uGlass", s.glass); f1("uDay", s.day); f1("uFront", s.front); f1("uPulse", s.pulse); f1("uFill", s.fill); f1("uGap", s.gap); f1("uLogo", s.logo); f1("uChip", s.chip); f1("uSquash", s.squash); f1("uFloor", s.floor); f1("uFilm", s.film); f1("uFilmA", s.filmA);
+      f4("uDrop", s.drop); f4("uMini", s.mini); f4("uAxis", s.axis); f4("uAxis2", s.axis2); f4("uBound", s.bound); f4("uCrown", s.crown); f4("uLet", s.let); gl.uniform4fv(loc.uBit, s.bits);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    handover(t);
+  }
+
+  // ---- from the film into the interface: the sign is the real sign file, it only travels to its place ----
+  function targets() {
+    const read = (doc, dx, dy) => {
+      const get = q => { const n = doc.querySelector(q), r = n && n.getBoundingClientRect(); return r && r.width ? { left: r.left - dx, top: r.top - dy, width: r.width, height: r.height } : null; };
+      return { sign: get("img.brand-wordmark"), lamp: get(".header .brand-lamp, #headerText .brand-lamp, .lamp-wrap .brand-lamp") };
+    };
+    try { if (splashMode && parent !== window) return read(parent.document, 0, 0); } catch (e) { /* a foreign page: play the film alone */ }
+    const ui = document.getElementById("ui"); if (!ui) return { sign: null, lamp: null };
+    const o = stage.getBoundingClientRect(); return read(ui, o.left, o.top);
+  }
+  let opened = false;
+  function handover(t) {
+    const from = { left: (W - signPx) / 2, top: H / 2 - signPx / 6, width: signPx }, to = targets().sign, k = to ? at(t, T.rise, T.end - .1) : 0;
+    const w = Math.exp(mix(Math.log(from.width), Math.log(to ? to.width : from.width), k)), q = to ? (w - from.width) / ((to.width - from.width) || 1) : 0;
+    sign.style.width = from.width + "px"; sign.style.opacity = prog ? at(t, T.front - .02, T.front + .16) : at(t, 0, .4);
+    sign.style.transform = `translate(${mix(from.left, to ? to.left : 0, q)}px,${mix(from.top, to ? to.top : 0, Math.pow(k, .8))}px) scale(${w / from.width})`;
+    const [lx, ly, lw] = lampPoint(), b = at(t, T.lamp - .04, T.lamp + .3);
+    lampBox.style.opacity = b; lampBox.style.transform = `translate(${lx - 22}px,${ly - 22}px) scale(${lw / 44 * mix(.55, 1, b)})`;
+    cv.style.filter = to && t > T.lamp ? `brightness(${1 - at(t, T.lamp + .02, T.rise - .05)})` : "";     // one sign only: the drawn one is gone before the real one travels
+    cv.style.opacity = to ? 1 - at(t, T.rise + .35, T.end - .05) : 1;
+    if (to && t >= T.rise && !opened) { opened = true; document.documentElement.classList.add("open"); if (splashMode) parent.postMessage("cepuk-intro-open", "*"); }
+  }
+
+  const WEAK_MS = 60, LEAST = .7;                            // a frame at the least resolution may cost this much, not more
+  function canPlay() {                                       // a weak graphics card would freeze the page under the film
+    const w = 160, h = 100, px = new Uint8Array(4), probe = t => {
+      const full = [cv.width, cv.height, W]; cv.width = w; cv.height = h; W = w; const from = performance.now();
+      draw(t); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); [cv.width, cv.height, W] = full; return performance.now() - from;
+    };
+    probe(2); const ms = Math.min(probe(2), probe(4)) / (w * h) * W * H;   // the first one only wakes the card up
+    if (ms * LEAST * LEAST > WEAK_MS) return false;
+    if (ms * scale * scale > 40) { scale = LEAST; layout(); }
+    return true;
+  }
+  let running = false, t0 = 0, last = 0, slow = 0, seen = 0, raf = 0;
+  function finish() { running = false; if (splashMode) parent.postMessage("cepuk-intro-done", "*"); }
+  function frame(now) {
+    if (!running) return;
+    const gapMs = now - last; last = now; seen++;
+    if (seen > 4) { slow = slow * .88 + gapMs * .12; if (slow > 22 && scale > LEAST && seen > 14) { scale *= .8; seen = 6; slow = 16; layout(); } }   // fewer pixels, the same tempo
+    if (splashMode && !opened && seen > 20 && slow > 2 * WEAK_MS) { stopSound(); return finish(); }
+    const t = (now - t0) / 1000; draw(Math.min(t, T.end));
+    if (t < T.end) raf = requestAnimationFrame(frame); else finish();
+  }
+  function start(sound) {
+    cancelAnimationFrame(raf); stopSound(); opened = false; document.documentElement.classList.remove("open"); running = true; seen = 0; slow = 16; t0 = last = performance.now();
+    if (sound) { try { playSound(); } catch (e) { /* silent film */ } }
+    raf = requestAnimationFrame(frame);
+  }
+  window.cepukFilm = { start, seek(t) { running = false; cancelAnimationFrame(raf); draw(t); }, get length() { return T.end; }, scale(x) { scale = x; layout(); } };
+  // ---- the sound: the same dark hall and the same wet «цэ-пук», every touch heard at the moment it is seen ----
+  let ac = null, out = null;
+  function darkHall(a) {
+    const len = a.sampleRate * 3.2, b = a.createBuffer(2, len, a.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let lp = 0;
+      for (let i = 0; i < len; i++) { lp = lp * .86 + (Math.random() * 2 - 1) * .14; d[i] = lp * 3 * Math.pow(1 - i / len, 2.6); } }
+    const c = a.createConvolver(); c.buffer = b; return c;
+  }
+  function noiseBuf(a, sec) {
+    const b = a.createBuffer(1, a.sampleRate * sec, a.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b;
+  }
+  function stopSound() { if (out) { try { out.gain.setTargetAtTime(0, ac.currentTime, .03); } catch (e) { /* closed */ } out = null; } }
+  function playSound() {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); stopSound();
+    const t = ac.currentTime + .03, all = out = ac.createGain(), master = ac.createBiquadFilter(); all.connect(ac.destination);
+    master.type = "lowpass"; master.frequency.value = 1900; master.Q.value = .4;
+    const dry = ac.createGain(), wet = ac.createGain(), hall = darkHall(ac);
+    dry.gain.value = .95; wet.gain.value = .5;
+    master.connect(dry).connect(all); master.connect(hall); hall.connect(wet).connect(all);
+    const env = (g, when, peak, rel) => { g.gain.setValueAtTime(.0001, when); g.gain.exponentialRampToValueAtTime(peak, when + .004); g.gain.exponentialRampToValueAtTime(.0001, when + rel); };
+    const tone = (when, f0, f1, slide, peak, rel, to) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(f0, when); o.frequency.exponentialRampToValueAtTime(f1, when + slide); env(g, when, peak, rel); o.connect(g).connect(to || master); o.start(when); o.stop(when + rel + .05); };
+    const hiss = (when, freq, q, sec, peak, rel, to) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf(ac, sec); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q; env(g, when, peak, rel); s.connect(f).connect(g); (to || [master]).forEach(x => g.connect(x)); s.start(when); };
+    // a slow swell for what runs without a touch: the light on the tracks, the channel filling
+    const swell = (a, top, b, f0, f1, peak) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(f0, t + a); o.frequency.exponentialRampToValueAtTime(f1, t + b); g.gain.setValueAtTime(.0001, t + a); g.gain.exponentialRampToValueAtTime(peak, t + top); g.gain.exponentialRampToValueAtTime(.0001, t + b); o.connect(g).connect(master); o.start(t + a); o.stop(t + b + .05); };
+    // 1) the flight, cut by the slow-down above the mirror
+    const fl = ac.createBufferSource(), bp = ac.createBiquadFilter(), fg = ac.createGain();
+    fl.buffer = noiseBuf(ac, 1.2); bp.type = "bandpass"; bp.Q.value = 2.2;
+    bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(1500, t + .40); bp.frequency.exponentialRampToValueAtTime(160, t + T.hit);
+    fg.gain.setValueAtTime(.0001, t); fg.gain.exponentialRampToValueAtTime(.35, t + .40); fg.gain.exponentialRampToValueAtTime(.06, t + .62); fg.gain.exponentialRampToValueAtTime(.0001, t + T.hit);
+    fl.connect(bp).connect(fg).connect(master); fl.start(t); fl.stop(t + 1.1);
+    // 2) the hit, shaped like the word «цэ-пук»
+    const h = t + T.hit, p = h + .055;
+    hiss(h, 4200, 1.3, .07, .22, .055, [dry, hall]); tone(p, 760, 240, .07, .55, .16); tone(p, 120, 48, .25, .55, .45); hiss(p + .13, 2300, 2, .02, .16, .018);
+    // 3) the light leaves the chip and fills the channel
+    swell(T.edge - .55, T.board, T.ring + .3, 90, 210, .07); swell(T.ring - .4, T.full - .1, T.open + .1, 74, 148, .20);
+    // 4) four letters, four short touches, each a little higher
+    HITS.forEach((x, i) => { const w = t + x, f = [520, 585, 655, 780][i]; hiss(w, 3600, 1.4, .04, .10, .03, [dry, hall]); tone(w, f * 1.5, f * .62, .055, .42, .12); tone(w, 130, 62, .1, .25, .16); });
+    // 5) home, and the small splash that leaves for the corner
+    const g = t + T.home; tone(g, 760, 240, .07, .5, .18); tone(g, 120, 46, .28, .5, .5); hiss(g + .13, 2300, 2, .02, .12, .018);
+    tone(t + T.lamp, 420, 720, .09, .12, .14); tone(t + T.lamp + .11, 560, 900, .07, .07, .1);
+  }
+  document.getElementById("play").addEventListener("click", () => start(true));
+  document.getElementById("silent").addEventListener("click", () => start(false));
+  cv.addEventListener("click", () => start(true));
+  addEventListener("resize", () => { layout(); if (!running) draw(T.end); });
+  lampBox.innerHTML = window.cepukDrop ? window.cepukDrop.lampHTML() : "";
+  if (!gl || !setup()) T.end = .01;                          // the film cannot be drawn: the interface simply opens
+  layout();
+  if (/[?&]still=1/.test(location.search)) return;
+  if (reduce) { draw(T.end); if (splashMode) parent.postMessage("cepuk-intro-done", "*"); } else if (splashMode && prog && !canPlay()) finish(); else start(splashMode);
+})();
+</script>

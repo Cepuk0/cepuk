@@ -1,0 +1,41 @@
+{
+  "id": "/",
+  "name": "Cepuk",
+  "short_name": "Cepuk",
+  "start_url": "/",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/brand/icon_app_192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon_app.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon_app_192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/icon_app.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/icon_mono.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "monochrome"
+    }
+  ],
+  "background_color": "#04060b",
+  "theme_color": "#04060b"
+}
