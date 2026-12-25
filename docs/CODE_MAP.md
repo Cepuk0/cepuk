@@ -1,7 +1,7 @@
 # Code map of Cepuk
 
 Written by a program from the sources; do not edit it by hand.
-Fingerprint of the sources: 8af1d777a5f2
+Fingerprint of the sources: 816485cb20c9
 
 ## action_execution_runtime (98 lines)
 Runs a stored action set: checks that it may run, then does its actions one by one.
@@ -61,14 +61,15 @@ The shapes of the requests and answers of the chat, memory and notes API.
 
 Used by: chat_jobs_runtime, chat_response_runtime, plan_answer_runtime, routes.chat_jobs_routes, routes.chat_routes, routes.memory_routes, routes.notes_routes, routes.working_routes
 
-## attachments_runtime (258 lines)
+## attachments_runtime (326 lines)
 Read attachments the owner sends in chat (files mount: inbox/<date>/<name>): text, pdf, docx, xlsx, images via the vision model, audio via the STT server.
 
-Used by: chat_deterministic_runtime, context_runtime, infra.tool_runtime, routes.upload_routes
+Used by: chat_deterministic_runtime, context_runtime, infra.tool_runtime, routes.upload_routes, skills_registry_runtime
 
-- Real binary-ness from the bytes: a zero byte in the head is binary; text is not. `is_probably_binary(head)` — attachments_runtime.py:43
-- A known binary extension or a magic signature is binary even without zero `looks_binary(path, head)` — attachments_runtime.py:67
-- `read_attachment(project, path, max_chars, language, duration, expecting_answer)` — attachments_runtime.py:205
+- Real binary-ness from the bytes: a zero byte in the head is binary; text is not. `is_probably_binary(head)` — attachments_runtime.py:50
+- A known binary extension or a magic signature is binary even without zero `looks_binary(path, head)` — attachments_runtime.py:74
+- What was read from this picture since the program started, "" when it was not looked at. `picture_seen(project, path)` — attachments_runtime.py:262
+- `read_attachment(project, path, max_chars, language, duration, expecting_answer)` — attachments_runtime.py:270
 
 ## audio_normalize_runtime (103 lines)
 Quiet audio normalization: ffmpeg (loudnorm) when a ffmpeg binary is available, otherwise the original file.
@@ -393,23 +394,23 @@ Used by: chat_exec_runtime, chat_phase_runtime, command_runtime, memory_request_
 
 - 'yes' | 'no' | 'other' for a whole short reply. `classify_consent(text, language)` — consent_runtime.py:46
 
-## context_runtime (1010 lines)
+## context_runtime (1053 lines)
 Collects what the model gets to see for one message: who is talking, in which language, the talk so far, and what is remembered.
 
-Used by: chat_deterministic_runtime, chat_exec_runtime, chat_phase_runtime, chat_route_runtime, llm_runtime, plan_answer_runtime, reflection_runtime, routes.chat_routes, routes.upload_routes
+Used by: chat_deterministic_runtime, chat_exec_runtime, chat_phase_runtime, chat_route_runtime, llm_runtime, plan_answer_runtime, reflection_runtime, routes.chat_routes, routes.upload_routes, skills_registry_runtime
 
-- Return 'ru' if Cyrillic present, 'de' if German hints, else 'en'. `detect_lang_hint(text)` — context_runtime.py:63
-- True if the message is basically just a language preference request. `is_language_only(message)` — context_runtime.py:79
-- User turn for a voice message: the words the person spoke, as the user's own message. `voice_user_turn(user_message, attachments)` — context_runtime.py:110
-- The language of this conversation: the words the person wrote or spoke, else the language of the recent `conversation_language(project, user_message, user_id, session_id, cpath, recent_episodes, ui_language)` — context_runtime.py:133
-- The language of this turn: the STT language of a spoken message, else the language of `answer_language(user_message, attachments, ui_language)` — context_runtime.py:187
-- The language the user actually used: STT language for a voice message, else the language `answer_language_rule_line(user_message, attachments, ui_language)` — context_runtime.py:206
-- Transcript of a voice attachment, taken from the upload episode when the page already sent it. `voice_transcript_for_attachment(project, path, user_id)` — context_runtime.py:379
-- The words the chat must decide on for this message. `words_for_decisions(project, raw_msg, user_id, attachments)` — context_runtime.py:402
-- The user message as it must be stored: for a voice message it carries the words the person spoke. `stored_user_message(project, raw_msg, user_id)` — context_runtime.py:440
-- `format_messages_for_llm(ctx, user_message)` — context_runtime.py:542
-- `build_context(project, user_id, message, session_id, context_path, app_obj, ui_language)` — context_runtime.py:757
-- Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — context_runtime.py:986
+- Return 'ru' if Cyrillic present, 'de' if German hints, else 'en'. `detect_lang_hint(text)` — context_runtime.py:66
+- True if the message is basically just a language preference request. `is_language_only(message)` — context_runtime.py:82
+- User turn for a voice message: the words the person spoke, as the user's own message. `voice_user_turn(user_message, attachments)` — context_runtime.py:113
+- The language of this conversation: the words the person wrote or spoke, else the language of the recent `conversation_language(project, user_message, user_id, session_id, cpath, recent_episodes, ui_language)` — context_runtime.py:136
+- The language of this turn: the STT language of a spoken message, else the language of `answer_language(user_message, attachments, ui_language)` — context_runtime.py:190
+- The language the user actually used: STT language for a voice message, else the language `answer_language_rule_line(user_message, attachments, ui_language)` — context_runtime.py:209
+- Transcript of a voice attachment, taken from the upload episode when the page already sent it. `voice_transcript_for_attachment(project, path, user_id)` — context_runtime.py:414
+- The words the chat must decide on for this message. `words_for_decisions(project, raw_msg, user_id, attachments)` — context_runtime.py:437
+- The user message as it must be stored: for a voice message it carries the words the person spoke. `stored_user_message(project, raw_msg, user_id)` — context_runtime.py:475
+- `format_messages_for_llm(ctx, user_message)` — context_runtime.py:577
+- `build_context(project, user_id, message, session_id, context_path, app_obj, ui_language)` — context_runtime.py:798
+- Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — context_runtime.py:1029
 
 ## core_context (23 lines)
 Where the data of a project lives on this computer.
@@ -561,7 +562,7 @@ Used by: chat_route_runtime, context_runtime, main_impl
 ## infra.tool_runtime (280 lines)
 Where files live (the mounts and the paths allowed in them) and the call to the local model.
 
-Used by: cepuk_report_runtime, cepuk_watch_runtime, chat_conversation_router_runtime, correction_lesson_runtime, foundation_runtime, game_mode_runtime, infra.tools, lab_question_runtime, llm_runtime, memory_digest_runtime, memory_request_runtime, memory_runtime, mesh_chat_runtime, mesh_proof_runtime, mesh_utility_runtime, mission_runtime, model_profile_runtime, nightly_review_runtime, owner_facts_update_runtime, reflection_runtime, routes.brand_routes, sandbox_policy_runtime, self_check_runtime, semantic_writeback_runtime, shopping_list_runtime, skills_registry_runtime, thinking_loop_runtime
+Used by: attachments_runtime, cepuk_report_runtime, cepuk_watch_runtime, chat_conversation_router_runtime, correction_lesson_runtime, foundation_runtime, game_mode_runtime, infra.tools, lab_question_runtime, llm_runtime, memory_digest_runtime, memory_request_runtime, memory_runtime, mesh_chat_runtime, mesh_proof_runtime, mesh_utility_runtime, mission_runtime, model_profile_runtime, nightly_review_runtime, owner_facts_update_runtime, reflection_runtime, routes.brand_routes, sandbox_policy_runtime, self_check_runtime, semantic_writeback_runtime, shopping_list_runtime, skills_registry_runtime, thinking_loop_runtime
 
 - The address of Ollama, read at the moment of the call. `ollama_base_url()` — infra/tool_runtime.py:89
 - The size of the model's window: env OLLAMA_NUM_CTX, then the active profile, then `ollama_num_ctx()` — infra/tool_runtime.py:111
@@ -660,7 +661,7 @@ Used by: context_runtime
 
 - Items of <project files>/lab_status.json when it is fresh (read-only). `read_current_work_items(project, now, max_age_days)` — lab_status_runtime.py:48
 
-## llm_runtime (383 lines)
+## llm_runtime (389 lines)
 One turn with the language model: builds the prompt, asks, and reads the answer into a plan or a reply.
 
 Used by: chat_llm_runtime, chat_multi_request_runtime, planner_runtime
@@ -1402,7 +1403,7 @@ Used by: action_status_runtime, chat_conversation_router_runtime, chat_multi_req
 - Answer a chat message about the shopping list, or None if it is not about it. `handle_shopping_request(raw_msg, project, user_id, session_id, cpath, llm_call, show_list)` — shopping_list_runtime.py:1114
 - Apply the answer of a pending row of the list code. `apply_shopping_confirmation(project, user_id, answer, session_id, language, llm_call)` — shopping_list_runtime.py:1218
 
-## skills_registry_runtime (791 lines)
+## skills_registry_runtime (804 lines)
 The skills registry as data + one model-based understanding of a message.
 
 Used by: context_runtime, mesh_chat_runtime, plugin_runtime, routes.chat_routes
@@ -1411,9 +1412,9 @@ Used by: context_runtime, mesh_chat_runtime, plugin_runtime, routes.chat_routes
 - The real callable behind a skill entry — registration proven by resolution. `skill_executor(name)` — skills_registry_runtime.py:484
 - The skills this home really has now. An entry may name in ``needs`` a check of what it `available_skills()` — skills_registry_runtime.py:513
 - True when the message names one of these skills by a WHOLE word of its name or `names_a_skill(text, names)` — skills_registry_runtime.py:574
-- The model maps a message onto registry skills and slots; it gets one re-ask. `understand(text, context, llm_call, budget_seconds, language)` — skills_registry_runtime.py:709
-- The skills of this home in human words, one after another; `names` limits which. `skill_labels(language, names)` — skills_registry_runtime.py:776
-- The «what can I do» line, built from the registry on every call — add an `skill_hint(language)` — skills_registry_runtime.py:783
+- The model maps a message onto registry skills and slots; it gets one re-ask. `understand(text, context, llm_call, budget_seconds, language)` — skills_registry_runtime.py:722
+- The skills of this home in human words, one after another; `names` limits which. `skill_labels(language, names)` — skills_registry_runtime.py:789
+- The «what can I do» line, built from the registry on every call — add an `skill_hint(language)` — skills_registry_runtime.py:796
 
 ## skills_runtime (143 lines)
 Finds the skill folder that fits a message and gives its instructions to the model.

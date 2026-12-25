@@ -258,6 +258,9 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
         # then the model of the active profile, then DEFAULT_MODEL.
         raw = _asked_again(ollama_chat, msgs, ollama_chat(msgs) or "", asked_to_act, own_skills)
         done_looks, reminded = [], False
+        # Files that came with this message and stand whole in the prompt already.
+        given = {posixpath.normpath(str(a.get("path") or "")) for a in ctx.get("attachments") or []
+                 if a.get("ok") and not a.get("truncated")}
         while look is not None:
             actions = _only_looks(raw)
             if not actions:
@@ -265,7 +268,10 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
             if len(done_looks) == MAX_LOOKS or (actions in done_looks and reminded):
                 raw = json.dumps({"mode": "show"})
                 break
-            if actions in done_looks:
+            if given and all(a["name"] == "read_file" and posixpath.normpath(str(a["args"].get("path"))) in given
+                             for a in actions):
+                given, said = set(), _SEEN_ALREADY
+            elif actions in done_looks:
                 # The same look once more brings nothing new: the model is told so, once.
                 reminded, said = True, _SEEN_ALREADY
             else:
@@ -280,7 +286,7 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
                 said = _what_now(found)
             msgs = msgs + [{"role": "assistant", "content": raw}, {"role": "user", "content": said}]
             try:
-                raw = _asked_again(ollama_chat, msgs, ollama_chat(msgs) or "", looked=True)
+                raw = _asked_again(ollama_chat, msgs, ollama_chat(msgs) or "", looked=bool(looked))
             except Exception:  # noqa: BLE001  what was found is still an answer
                 raw = json.dumps({"mode": "show"})
     except Exception as e:

@@ -8,15 +8,22 @@ import requests
 
 import stt_runtime
 import tts_runtime
+from infra.tool_runtime import ollama_base_url, ollama_num_ctx, resolve_chat_model
 from infra.tools import _get_root, safe_join
 
 DEFAULT_VISION_URL = "http://127.0.0.1:8080"
 DEFAULT_VISION_MODEL = "qwen3.8-flash-next-iq2_xs"
+# Read by the model that answers, so it can tell the person in their own language.
+NO_PICTURE_READER = (
+    "the model on this computer reads only text and cannot see pictures; nothing is broken, "
+    "the person can type what the picture shows or send the text itself"
+)
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 AUDIO_MARKER = "[Голосовое сообщение, расшифровка]"
 VISION_PROMPT = (
     "Transcribe ALL visible text in the image exactly as it appears, keeping the original wording. "
-    "Then briefly describe what the picture shows, in the language of the text."
+    "Then briefly describe what the picture shows, in the language of the text: "
+    "only what can be seen, no guesses about meaning or origin."
 )
 _VISION_MIME = {
     "png": "image/png",
@@ -170,36 +177,94 @@ def _vision_mime(path: str) -> str:
     return _VISION_MIME.get(extension, f"image/{extension}")
 
 
+def _picture_reader() -> tuple:
+    """Who reads pictures in this home, as (address, model, whether it speaks the Ollama API).
+
+    The server the owner named comes first, then the model that also talks, when it can see,
+    then a Strata server on this computer that says it reads pictures. ("", "", False): nobody.
+    """
+    named = os.environ.get("AGENT_CORE_VISION_URL", "").strip().rstrip("/")
+    model = os.environ.get("AGENT_CORE_VISION_MODEL", DEFAULT_VISION_MODEL)
+    if named:
+        return named, model, False
+    url, talking = ollama_base_url().rstrip("/"), resolve_chat_model()
+    try:
+        shown = requests.post(f"{url}/api/show", json={"model": talking}, timeout=10).json()
+        if "vision" in (shown.get("capabilities") or []):
+            return url, talking, True
+    except Exception:  # noqa: BLE001  a server without this question: it does not see
+        pass
+    try:
+        health = requests.get(f"{DEFAULT_VISION_URL}/health", timeout=3).json()
+        if health.get("service") == "strata" and health.get("images"):
+            return DEFAULT_VISION_URL, model, False
+    except Exception:  # noqa: BLE001  nothing listens there
+        pass
+    return "", "", False
+
+
 def _read_image_with_vision(full: Path) -> tuple:
     """Ask the vision model about the picture. Returns (text, error), exactly one of them is empty."""
-    url = os.environ.get("AGENT_CORE_VISION_URL", DEFAULT_VISION_URL).rstrip("/")
-    model = os.environ.get("AGENT_CORE_VISION_MODEL", DEFAULT_VISION_MODEL)
-    data_url = f"data:{_vision_mime(str(full))};base64,{base64.b64encode(full.read_bytes()).decode('ascii')}"
-    payload = {
-        "model": model,
-        "messages": [{
-            "role": "user",
-            "content": [
-                {"type": "text", "text": VISION_PROMPT},
-                {"type": "image_url", "image_url": {"url": data_url}},
-            ],
-        }],
-        "max_tokens": 1500,
-    }
+    url, model, ollama = _picture_reader()
+    if not url:
+        return "", NO_PICTURE_READER
+    picture = base64.b64encode(full.read_bytes()).decode("ascii")
+    if ollama:
+        path = "/api/chat"
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": VISION_PROMPT, "images": [picture]}],
+            "stream": False,
+            "think": False,
+            "options": {"num_ctx": ollama_num_ctx(), "num_predict": 1500, "temperature": 0},
+        }
+    else:
+        path = "/v1/chat/completions"
+        payload = {
+            "model": model,
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": VISION_PROMPT},
+                    {"type": "image_url", "image_url": {"url": f"data:{_vision_mime(str(full))};base64,{picture}"}},
+                ],
+            }],
+            "max_tokens": 1500,
+            "temperature": 0,
+        }
     try:
         import game_mode_runtime
 
         game_mode_runtime.refuse_while_playing()
-        response = requests.post(f"{url}/v1/chat/completions", json=payload, timeout=120)
+        # a computer without a graphics card needs minutes for one picture
+        response = requests.post(f"{url}{path}", json=payload, timeout=600 if ollama else 120)
         response.raise_for_status()
         data = response.json()
     except Exception as e:  # noqa: BLE001  server down or bad answer: report, do not raise
         return "", f"vision model unavailable at {url}: {e}"
-    choices = data.get("choices") or []
+    choices = [data] if ollama else data.get("choices") or []
     content = (choices[0].get("message") or {}).get("content") if choices else None
     if not content:
         return "", f"vision model unavailable: empty answer from {url}"
     return content, ""
+
+
+# What pictures showed, so that the next question about one does not wait for the model again.
+_SEEN_PICTURES: dict = {}
+_SEEN_PICTURES_LIMIT = 32
+
+
+def _picture_key(full: Path) -> tuple:
+    stat = full.stat()
+    return str(full), stat.st_mtime_ns, stat.st_size
+
+
+def picture_seen(project: str, path: str) -> str:
+    """What was read from this picture since the program started, "" when it was not looked at."""
+    try:
+        return _SEEN_PICTURES.get(_picture_key(Path(safe_join(_get_root(project, "files"), path))), "")
+    except Exception:  # noqa: BLE001  the file is gone or lies outside the files folder
+        return ""
 
 
 def read_attachment(project: str, path: str, max_chars: int = 20000, language: str | None = None,
@@ -247,6 +312,9 @@ def read_attachment(project: str, path: str, max_chars: int = 20000, language: s
         if error:
             out["error"] = error
             return out
+        while len(_SEEN_PICTURES) >= _SEEN_PICTURES_LIMIT:
+            _SEEN_PICTURES.pop(next(iter(_SEEN_PICTURES)), None)
+        _SEEN_PICTURES[_picture_key(full)] = text
         out.update(ok=True, chars=len(text), text=text[:max_chars], truncated=len(text) > max_chars)
         return out
     try:

@@ -616,6 +616,13 @@ _TRANSLATED_HINT = ("Ты перевела слова человека на ру
                     " и на том языке, как в сообщении.")
 
 
+# A question about a photo the person sent was taken for a wish to see the screen of the TV box.
+_FILE_CAME_ALONG = (
+    "К сообщению приложен файл, в квадратных скобках его имя. Его уже прочитали, и отвечающая модель видит,"
+    " что в нём. «Эта картинка», «этот файл», «здесь» — это он, а не экран или файл где-то ещё: вопрос о нём"
+    " — conversation. Другое умение — только если просят что-то сделать.")
+
+
 def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
     """One prompt: the whole registry in human words + the rules + the context + the message.
 
@@ -654,6 +661,12 @@ def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
     if str(context or "").strip():
         lines.append("Сказано раньше (на это уже ответили, заново ничего не делай; нужно только, чтобы"
                      f" понять новое сообщение):\n{context}")
+        lines.append("")
+    import attachments_runtime
+    import context_runtime
+
+    if any(attachments_runtime._get_file_type(path) != "audio" for path in context_runtime._attachment_paths(text)):
+        lines.append(_FILE_CAME_ALONG)
         lines.append("")
     lines.append(f"Сообщение: {text}")
     return "\n".join(lines)
