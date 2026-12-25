@@ -457,6 +457,9 @@ def write_settings(profile: str, language: str) -> None:
         if not re.search(rf"(?m)^{key}:[ \t]*[^\s#]", content):
             content = re.sub(rf"(?m)^{key}:.*\n?", "", content)
             content = content.rstrip("\n") + f"\n{key}: {value}\n"
+    # Who opened Cepuk to the home network decides alone whether everybody there may use this.
+    if not re.search(r"(?m)^computer:", content) and "0.0.0.0" not in content:
+        content = content.rstrip("\n") + "\ncomputer:\n  control: true\n"
     if content != old:
         settings_file().parent.mkdir(parents=True, exist_ok=True)
         settings_file().write_text(content, encoding="utf-8")

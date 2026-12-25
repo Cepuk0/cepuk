@@ -288,6 +288,16 @@ def _decide_action(clauses: List[List[str]], v: Dict[str, set]) -> str:
     return "none"
 
 
+def _goes_on(lowered: List[str], v: Dict[str, set]) -> bool:
+    """Does this later clause carry the request on up to the name of the list?
+
+    «Setz Milch, Brot und Kaffee auf die Einkaufsliste» does, «Add milk, then show me the
+    list» asks for something else."""
+    other = v["show"] | v["question"] | v["clear"] | v["action"]
+    return (any(_match(low, v["context"] | v["names"], 5, v) for low in lowered)
+            and not any(_match(low, other, 5, v) for low in lowered))
+
+
 def _extract_items(clauses: List[List[str]], v: Dict[str, set], action: str,
                    current_items: Optional[Any] = None) -> List[str]:
     if action not in ("add", "remove"):
@@ -309,7 +319,7 @@ def _extract_items(clauses: List[List[str]], v: Dict[str, set], action: str,
 
     for clause in clauses:
         lower = [w.lower() for w in clause]
-        if any(_match(w, item_verbs - current, 5, v) for w in lower):
+        if any(_match(w, item_verbs - current, 5, v) for w in lower) or (trigger_seen and _goes_on(lower, v)):
             trigger_seen = True
             for word, low in zip(clause, lower):
                 if low in current:
@@ -548,14 +558,15 @@ def rules_confident(message: str, language: str = "ru",
                     current_items: Optional[Any] = None) -> bool:
     """Can the rules answer this message by themselves, without asking the model?
 
-    Only a clause that carries a request word matters here: a clause without one names
-    nothing and does not hinder confidence. Inside a request clause every word must be
-    explained (known to the code), and a word unknown to the code is allowed only as a
-    single good of the goods run that opens after the first request word — two goods
-    words need a separator between them, and a word with an internal hyphen is one word
-    only when every part of it is known. The ambiguous gate (a buy with no word about the
-    list) stays a part of confidence. A word that is an item of the current list names an
-    item on its own, whatever the code knows it as, so it does not need a separator.
+    A clause that carries a request word is read here, and so is a later one that names the
+    list. Another later clause is goods of one word or only words known to the code: anything
+    else may be said along the way, so the model reads it. Inside a request clause every word
+    must be explained (known to the code), and a word unknown to the code is allowed only as
+    a single good of the goods run that opens after the first request word — two goods words
+    need a separator between them, and a word with an internal hyphen is one word only when
+    every part of it is known. The ambiguous gate (a buy with no word about the list) stays
+    a part of confidence. A word that is an item of the current list names an item on its
+    own, whatever the code knows it as, so it does not need a separator.
     """
     v = _vocab(language)
     clauses = _clauses(message or "", v)
@@ -568,10 +579,16 @@ def rules_confident(message: str, language: str = "ru",
     for chunk in re.split(r"[,.!?;:\n]+", message or ""):
         tokens = [t for t in re.findall(r"\w+(?:[-']\w+)*", chunk) if t]
         lowered = [t.lower() for t in tokens]
-        if not any(_match(low, request, 5, v) or low in current for low in lowered):
+        goes_on = seen_request_clause and _goes_on(lowered, v)
+        if not goes_on and not any(_match(low, request, 5, v) or low in current for low in lowered):
+            if seen_request_clause:
+                goods = [low not in v["conjunctions"] and not _explained(low, v, known_core) for low in lowered]
+                known = any(not good and low not in v["conjunctions"] for good, low in zip(goods, lowered))
+                if any(goods) and (known or any(a and b for a, b in zip(goods, goods[1:]))):
+                    return False
             continue
         seen_request_clause = True
-        run_open = False
+        run_open = goes_on
         previous_is_good = False
         for word, low in zip(tokens, lowered):
             if low in current:

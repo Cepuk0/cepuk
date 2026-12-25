@@ -163,6 +163,7 @@ def home(request: Request = None, project: Optional[str] = None) -> HTMLResponse
         + _mesh_state_html(name, lang)
         + _trust_state_html(name, lang)
         + _lab_question_state_html(name, lang)
+        + _voice_state_html()
         + _game_state_html(),
     )
     return HTMLResponse(
@@ -251,6 +252,16 @@ def _lab_question_state_html(project: str, language: str = "ru") -> str:
             html_lib.escape(options, quote=True),
         )
     )
+
+
+def _voice_state_html() -> str:
+    """Whether the services for hearing and speaking are set up: without them the page shows no
+    voice buttons, because every press would end in an error."""
+    import os
+
+    ready = ["on" if os.environ.get(name, "").strip() else "off"
+             for name in ("AGENT_CORE_STT_URL", "AGENT_CORE_TTS_URL")]
+    return '<div id="voice-state" hidden data-hear="%s" data-speak="%s"></div>' % tuple(ready)
 
 
 @router.post("/")

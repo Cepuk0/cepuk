@@ -8,6 +8,7 @@ of the program (`app`) and the project folder (`project`) can be read, never wri
 
 from typing import Any, Dict, Tuple
 
+from computer_control_runtime import validate_computer_action
 from foundation_runtime import ALLOWED_TOOLS
 from home_assistant_runtime import validate_home_action
 from tool_validation_weather_runtime import validate_weather_action
@@ -86,6 +87,8 @@ def validate_action(action: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
         return name, _validate_file_action(name, args)
     if name in ("home_state", "home_action"):
         return name, validate_home_action(name, args)
+    if name in ("computer_state", "computer_action"):
+        return name, validate_computer_action(name, args)
     checked = validate_weather_action(name, args)
     if checked is not None:
         return checked

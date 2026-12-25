@@ -138,7 +138,9 @@ and shown on `/speed`.
 `plugin_runtime.py:Api` and may add skills, cards, pages, steps in the background, blocks for the prompt and tools
 for the thinking loop. One that fails is left out and the rest keeps working.
 [PLUGINS.md](PLUGINS.md) shows how to write one. Devices need none: `home_assistant_runtime.py:tool_home_action`
-switches what Home Assistant knows, after a question.
+switches what Home Assistant knows, after a question. The computer Cepuk runs on needs none either:
+`computer_control_runtime.py:validate_computer_action` lets only a fixed list of things through, never a command line,
+and `computer_system_runtime.py:power` and its neighbours know the commands of Windows, macOS and Linux.
 
 ## Mesh
 

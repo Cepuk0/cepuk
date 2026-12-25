@@ -26,13 +26,17 @@ http:
 models:                    # addresses of services; empty: the usual ones
   llm: ""                  # Ollama, http://127.0.0.1:11434 when empty (OLLAMA_URL)
   weather: ""              # weather forecast, Open-Meteo when empty (AGENT_CORE_WEATHER_URL)
-  tts: ""                  # speech output (AGENT_CORE_TTS_URL)
-  stt: ""                  # speech recognition (AGENT_CORE_STT_URL)
+  tts: ""                  # speech output, no speaking when empty (AGENT_CORE_TTS_URL)
+  stt: ""                  # speech recognition, no microphone when empty (AGENT_CORE_STT_URL)
   embed: ""                # embeddings for the memory search (AGENT_CORE_EMBED_URL)
 
 home_assistant:            # lets Cepuk read and switch the devices of your Home Assistant
   url: ""                  # for example http://homeassistant.local:8123 (AGENT_CORE_HA_URL)
   token: ""                # a long-lived access token from your profile there (AGENT_CORE_HA_TOKEN)
+
+computer:                  # the computer Cepuk runs on: open programs, sound, switch off at a time
+  control: false           # the installer writes true into your settings. Whoever may write to this
+                           # Cepuk can then ask for it, from the phones of your home network too
 
 update:
   check: true              # ask cepuk.de once a day whether there is a new version

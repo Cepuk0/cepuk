@@ -38,6 +38,7 @@ EXIT_REFUSED = 2
 
 # What the installer and the server make inside the folder, beside the files of the release.
 MADE_HERE = (".venv", ".python", "__pycache__")
+EVENTS = "logs/execution_events"  # what the running server notes about its own steps
 PERSONAL = ("projects", "config")
 SHORTCUTS = ("Cepuk.url", "Cepuk.webloc", "cepuk.desktop")
 OLLAMA_URL = "http://127.0.0.1:11434"
@@ -119,9 +120,11 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "de": "Windows-Einstellungen, „Apps“, Ollama.",
         "en": "Windows Settings, “Apps”, Ollama."},
     "how_mac": {
-        "ru": "перенесите Ollama из папки «Программы» в корзину.",
-        "de": "Ollama aus dem Ordner „Programme“ in den Papierkorb ziehen.",
-        "en": "move Ollama from the Applications folder to the Trash."},
+        "ru": "закройте Ollama (значок вверху экрана) и перенесите её из папки «Программы» в корзину.",
+        "de": "Ollama beenden (Symbol oben am Bildschirm), dann aus dem Ordner „Programme“ in den "
+              "Papierkorb ziehen.",
+        "en": "quit Ollama (icon at the top of the screen), then move it from the Applications folder "
+              "to the Trash."},
     "how_linux": {
         "ru": "https://docs.ollama.com/linux, раздел Uninstall.",
         "de": "https://docs.ollama.com/linux, Abschnitt „Uninstall“.",
@@ -295,7 +298,9 @@ def remove_program(files: List[str]) -> List[Path]:
     # goes on with it.
     journal = install_ledger_runtime.ledger_path(root)
     own = [path for path in service.run_dir().glob("*") if path != journal]
-    return stuck + [p for p in [root / name for name in MADE_HERE] + own if not remove(p)]
+    stuck += [p for p in [root / name for name in (*MADE_HERE, EVENTS)] + own if not remove(p)]
+    _remove_if_empty((root / EVENTS).parent)
+    return stuck
 
 
 def stop_programs_of_folder() -> None:

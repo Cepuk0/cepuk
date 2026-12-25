@@ -100,6 +100,11 @@ VOICE_EMPTY_REPLY = {
     "de": "Nicht verstanden, bitte wiederhole.",
     "en": "I did not catch that, please repeat.",
 }
+VOICE_UNAVAILABLE_REPLY = {
+    "ru": "Не могу прослушать запись: распознавание речи сейчас не работает. Напиши, пожалуйста, текстом.",
+    "de": "Ich kann die Aufnahme nicht anhören: Die Spracherkennung läuft gerade nicht. Schreib es mir bitte.",
+    "en": "I cannot listen to the recording: speech recognition is not running right now. Please type it.",
+}
 
 
 def voice_user_turn(user_message: str, attachments: Optional[List[Dict[str, Any]]] = None) -> str:
@@ -389,6 +394,8 @@ def voice_transcript_for_attachment(project: str, path: str, user_id: Optional[s
     read = attachments_runtime.read_attachment(project, path)
     if read.get("ok"):
         out.update(ok=True, transcript=read.get("transcript") or "", language=read.get("language"))
+    else:
+        out["error"] = read.get("error")
     return out
 
 

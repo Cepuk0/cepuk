@@ -17,7 +17,8 @@
 3. Browser geben einer Seite das Mikrofon nur auf dem Computer selbst (`http://localhost:8000`) oder
    über eine sichere Adresse mit `https://`. Am Handy ohne `https://` kann der Knopf nicht gehen.
 4. Die Spracherkennung ist ein eigener Dienst, den die Installation nicht mitbringt. Seine Adresse
-   gehört in `config/cepuk.yaml` unter `models: stt:`.
+   gehört in `config/cepuk.yaml` unter `models: stt:`, die der Sprachausgabe unter `tts:`. Ohne
+   Adresse zeigt die Seite keine Sprachknöpfe.
 
 ## Cepuk ist langsam
 
@@ -37,6 +38,31 @@ Sein Gedächtnis liegt im Ordner `projects`, in Dateien namens `memory.sqlite`. 
 Ordner nicht löscht, ist es da; ein Update rührt es nie an. Weiß Cepuk plötzlich gar nichts mehr,
 wurde er wahrscheinlich aus einem anderen Ordner gestartet. Für eine Kopie Cepuk beenden und den
 Ordner `projects` auf eine andere Festplatte kopieren.
+
+## Den Computer steuern
+
+Sagt Cepuk mit euren eigenen Worten, was ihr möchtet: „Schalte den Computer um 23 Uhr aus“, „starte in
+zehn Minuten neu“, „öffne Firefox“, „öffne meine Downloads“, „Lautstärke 30“, „Ton aus“, „sperre den
+Bildschirm“. Ein geplantes Ausschalten nehmt ihr mit „abbrechen“ zurück. Cepuk muss zur gewählten Zeit
+laufen; hat der Computer da geschlafen, passiert später nichts. Windows und macOS lassen den Computer
+an, wenn in einem Programm noch Ungespeichertes steht.
+
+- **Cepuk sagt, die Steuerung sei ausgeschaltet.** Schreibt das in `config/cepuk.yaml` und startet Cepuk
+  neu:
+
+  ```yaml
+  computer:
+    control: true
+  ```
+
+  Neue Installationen haben es schon. `control: false` schaltet es aus. Wer diesem Cepuk schreiben darf,
+  kann es benutzen, auch von anderen Geräten, falls ihr Cepuk für euer Heimnetz geöffnet habt.
+- **Der Mac fragt um Erlaubnis.** Vor dem ersten Ausschalten fragt macOS, ob Cepuk „System Events“
+  steuern darf: bitte zulassen. Später steht es in den Systemeinstellungen unter Datenschutz &
+  Sicherheit, Automation.
+- **„Das System erlaubt mir das nicht“ unter Linux.** Es ist noch jemand anderes angemeldet, oder der
+  Administrator hat es verboten.
+- **Es geht um einen Computer in einem anderen Zimmer.** Cepuk steuert nur den, auf dem er läuft.
 
 ## Erfahrungen mit Freunden teilen (Mesh)
 

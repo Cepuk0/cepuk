@@ -379,5 +379,7 @@ ALLOWED_TOOLS = {
     "copy_file",
     "home_state",
     "home_action",
+    "computer_state",
+    "computer_action",
     "weather_outfit",
 }

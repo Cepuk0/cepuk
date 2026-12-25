@@ -3,6 +3,8 @@
 """
 
 import chat_honesty_runtime as honesty
+import computer_control_runtime as _computer
+import computer_system_runtime as _system
 import home_assistant_runtime as _home
 import trust_policy_runtime as _trust
 
@@ -34,6 +36,8 @@ def _plain_word(action: dict, language: str) -> str:
         args = {}
     if name == "home_action":
         return _home.will_do(args, language)
+    if name == "computer_action":
+        return _computer.will_do(args, language)
     path = str(args.get("path") or args.get("dst") or args.get("src") or "").strip()
     path = path.split("/")[-1]
     content = str(args.get("content") or "").strip()
@@ -96,7 +100,8 @@ def format_human_reply(action_set_id, base, actions, context_path, language, rep
     # What cannot be taken back is named by the program itself, every single thing of it: the
     # model's words may leave one out, or name another lamp than the one in the plan.
     named = serious + [a for a in actions if a.get("name") == "home_action"]
-    unnamed = any(_call_parts({"action": a})[1] not in what for a in named)
+    unnamed = any(a.get("name") == "computer_action" for a in actions) or any(
+        _call_parts({"action": a})[1] not in what for a in named)
     if unnamed or not _is_plain(what, actions, lang):
         told = actions if serious else actions[:3]
         what = ", ".join(_plain_word(a, lang) for a in told) or words["other"]
@@ -123,6 +128,7 @@ _DONE_WORDS: dict = {
            "delete_dir": ("папка", "удалена"), "list_dir": ("папка", "показана"),
            "move_file": ("файл", "перемещён"), "copy_file": ("файл", "скопирован"),
            "home_state": ("устройство", ""), "home_action": ("устройство", "переключено"),
+           "computer_state": ("", ""), "computer_action": ("", ""),
            "other": ("действие", "выполнено")},
     "de": {"done": "Fertig", "error": "Fehlgeschlagen", "none": "Nichts ausgeführt",
            "write_file": ("Datei", "geschrieben"), "delete_file": ("Datei", "gelöscht"),
@@ -130,6 +136,7 @@ _DONE_WORDS: dict = {
            "delete_dir": ("Ordner", "gelöscht"), "list_dir": ("Ordner", "gezeigt"),
            "move_file": ("Datei", "verschoben"), "copy_file": ("Datei", "kopiert"),
            "home_state": ("Gerät", ""), "home_action": ("Gerät", "geschaltet"),
+           "computer_state": ("", ""), "computer_action": ("", ""),
            "other": ("Aktion", "ausgeführt")},
     "en": {"done": "Done", "error": "Failed", "none": "Nothing was done",
            "write_file": ("file", "written"), "delete_file": ("file", "deleted"),
@@ -137,6 +144,7 @@ _DONE_WORDS: dict = {
            "delete_dir": ("folder", "deleted"), "list_dir": ("folder", "listed"),
            "move_file": ("file", "moved"), "copy_file": ("file", "copied"),
            "home_state": ("device", ""), "home_action": ("device", "switched"),
+           "computer_state": ("", ""), "computer_action": ("", ""),
            "other": ("action", "done")},
 }
 
@@ -144,7 +152,13 @@ _DONE_WORDS: dict = {
 # What the file tools say when they refuse, in the words of the person. A sentence that is not
 # here goes to the honesty owner, which keeps human words and replaces the machine's.
 _REFUSALS: dict = {
-    "ru": {"ha_off": "Home Assistant не подключён: адрес и токен записываются в config/cepuk.yaml.",
+    "ru": {"pc_off": "Управление компьютером выключено: его включает строка computer: control: true в config/cepuk.yaml.",
+           "pc_late": "Назначенное время уже прошло.",
+           "pc_nobody": "За этим компьютером сейчас никто не вошёл в систему, открыть негде.",
+           "pc_forbidden": "Система не разрешает мне это сделать.",
+           "pc_silent": "Я не нашёл на этом компьютере звуковое устройство.",
+           "pc_not_done": "Компьютер этого не сделал.",
+           "ha_off": "Home Assistant не подключён: адрес и токен записываются в config/cepuk.yaml.",
            "ha_silent": "Home Assistant не отвечает.",
            "ha_token": "Home Assistant не принял токен.",
            "ha_no_device": "Такого устройства в Home Assistant нет.",
@@ -153,7 +167,13 @@ _REFUSALS: dict = {
            "no_file": "Такого файла нет.", "no_folder": "Такой папки нет.",
            "not_empty": "Папка не пустая.", "outside": "Это место вне моих папок, туда мне нельзя.",
            "kept": "Здесь лежат мои собственные записи, как файл я их не трогаю."},
-    "de": {"ha_off": "Home Assistant ist nicht verbunden: Adresse und Token stehen in config/cepuk.yaml.",
+    "de": {"pc_off": "Die Steuerung des Computers ist ausgeschaltet: computer: control: true in config/cepuk.yaml schaltet sie ein.",
+           "pc_late": "Die gewählte Zeit ist schon vorbei.",
+           "pc_nobody": "An diesem Computer ist gerade niemand angemeldet.",
+           "pc_forbidden": "Das System erlaubt mir das nicht.",
+           "pc_silent": "Ich finde an diesem Computer kein Tongerät.",
+           "pc_not_done": "Der Computer hat das nicht getan.",
+           "ha_off": "Home Assistant ist nicht verbunden: Adresse und Token stehen in config/cepuk.yaml.",
            "ha_silent": "Home Assistant antwortet nicht.",
            "ha_token": "Home Assistant hat das Token abgelehnt.",
            "ha_no_device": "Dieses Gerät gibt es in Home Assistant nicht.",
@@ -163,7 +183,13 @@ _REFUSALS: dict = {
            "not_empty": "Der Ordner ist nicht leer.",
            "outside": "Das liegt außerhalb meiner Ordner, dorthin darf ich nicht.",
            "kept": "Das sind meine eigenen Aufzeichnungen, als Datei fasse ich sie nicht an."},
-    "en": {"ha_off": "Home Assistant is not connected: its address and token belong in config/cepuk.yaml.",
+    "en": {"pc_off": "Controlling the computer is switched off: computer: control: true in config/cepuk.yaml switches it on.",
+           "pc_late": "The chosen time has already passed.",
+           "pc_nobody": "Nobody is logged in at this computer right now.",
+           "pc_forbidden": "The system does not allow me to do that.",
+           "pc_silent": "I find no sound device on this computer.",
+           "pc_not_done": "The computer did not do it.",
+           "ha_off": "Home Assistant is not connected: its address and token belong in config/cepuk.yaml.",
            "ha_silent": "Home Assistant does not answer.",
            "ha_token": "Home Assistant refused the token.",
            "ha_no_device": "There is no such device in Home Assistant.",
@@ -181,21 +207,26 @@ _REFUSAL_OF = {
     "Symlinks not allowed in sandbox paths": "outside", "Kept by the program": "kept",
     _home.NOT_CONNECTED: "ha_off", _home.NO_ANSWER: "ha_silent", _home.TOKEN_REFUSED: "ha_token",
     _home.NO_DEVICE: "ha_no_device", _home.NOT_REACHABLE: "ha_unreachable", _home.NOT_ALLOWED: "ha_not_allowed",
+    _computer.NOT_ALLOWED: "pc_off", _computer.TIME_PASSED: "pc_late", _system.NO_DESKTOP: "pc_nobody",
+    _system.NO_PERMISSION: "pc_forbidden", _system.NO_SOUND: "pc_silent", _system.NOT_DONE: "pc_not_done",
 }
 
 # What the person asked to see is shown whole up to these limits.
 _SHOWN_CHARS = 4000
 _SHOWN_NAMES = 60
 _SHOWN_WORDS: dict = {
-    "ru": {"home_state": "Вот что говорят устройства:", "empty_home_state": "Таких устройств нет.",
+    "ru": {"computer_state": "Вот что сейчас на компьютере:", "empty_computer_state": "Ничего не нашлось.",
+           "home_state": "Вот что говорят устройства:", "empty_home_state": "Таких устройств нет.",
            "list_dir": "В папке {path}:", "read_file": "В файле {path}:",
            "empty_list_dir": "Папка {path} пуста.", "empty_read_file": "Файл {path} пустой.",
            "home": "моих файлов", "more": "… и ещё {count}"},
-    "de": {"home_state": "Das sagen die Geräte:", "empty_home_state": "Solche Geräte gibt es nicht.",
+    "de": {"computer_state": "So steht es am Computer:", "empty_computer_state": "Nichts gefunden.",
+           "home_state": "Das sagen die Geräte:", "empty_home_state": "Solche Geräte gibt es nicht.",
            "list_dir": "Im Ordner {path}:", "read_file": "In der Datei {path}:",
            "empty_list_dir": "Der Ordner {path} ist leer.", "empty_read_file": "Die Datei {path} ist leer.",
            "home": "meiner Dateien", "more": "… und {count} weitere"},
-    "en": {"home_state": "This is what the devices say:", "empty_home_state": "There are no such devices.",
+    "en": {"computer_state": "This is how the computer stands:", "empty_computer_state": "Nothing found.",
+           "home_state": "This is what the devices say:", "empty_home_state": "There are no such devices.",
            "list_dir": "In the folder {path}:", "read_file": "In the file {path}:",
            "empty_list_dir": "The folder {path} is empty.", "empty_read_file": "The file {path} is empty.",
            "home": "of my files", "more": "… and {count} more"},
@@ -209,6 +240,8 @@ def _call_parts(call: dict) -> tuple:
     args = action.get("args") if isinstance(action.get("args"), dict) else action
     if name in ("home_state", "home_action"):
         return name, _home.device_name(args)
+    if name in ("computer_state", "computer_action"):
+        return name, str(args.get("program") or args.get("url") or "")
     path = str(args.get("path") or args.get("dst") or args.get("src") or "").strip().rstrip("/")
     return name, path.split("/")[-1]
 
@@ -236,7 +269,7 @@ def _shown(name: str, path: str, output: str, words: dict) -> str:
     text = output.strip()
     if not text:
         return words[f"empty_{name}"].format(path=path)
-    if name in ("list_dir", "home_state"):
+    if name in ("list_dir", "home_state", "computer_state"):
         names = text.splitlines()
         text = "\n".join(names[:_SHOWN_NAMES])
         if len(names) > _SHOWN_NAMES:
@@ -253,7 +286,7 @@ def format_shown_reply(tool_calls, language) -> str:
     parts = []
     for call in tool_calls or []:
         name, path = _call_parts(call)
-        if "error" in call or name not in ("list_dir", "read_file", "home_state"):
+        if "error" in call or name not in ("list_dir", "read_file", "home_state", "computer_state"):
             parts.append(format_human_exec_reply([call], lang))
         else:
             parts.append(_shown(name, path, str(call.get("output") or ""), words))
@@ -278,6 +311,9 @@ def format_human_exec_reply(tool_calls, language) -> str:
 
         if name == "home_action":
             done.append(_home.was_done(tc["action"].get("args") or {}, lang))
+            continue
+        if name == "computer_action":
+            done.append(_computer.was_done(tc["action"].get("args") or {}, lang))
             continue
         part = f"{noun} {path} {verb}" if path else f"{noun} {verb}"
         done.append(part)

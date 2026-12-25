@@ -27,19 +27,26 @@ _CANCEL_WORDS = {
 
 
 def _empty_voice_transcript_reply(raw_msg: str, project: str, user_id: str, session_id: str, cpath: str) -> Optional[str]:
-    """A voice message nothing was heard in: the short reply in the language of the conversation, no file talk."""
+    """A voice message nothing was heard in: the short reply in the language of the conversation, no file talk.
+
+    A recording the service could not listen to is not called unclear speech."""
     import attachments_runtime
     import context_runtime as _context_runtime
+    import stt_runtime
 
     audio = [p for p in _context_runtime._attachment_paths(raw_msg) if attachments_runtime._get_file_type(p) == "audio"]
     if not audio:
         return None
+    replies = _context_runtime.VOICE_EMPTY_REPLY
     for path in audio:
-        if _context_runtime.voice_transcript_for_attachment(project, path, user_id).get("transcript"):
+        heard = _context_runtime.voice_transcript_for_attachment(project, path, user_id)
+        if heard.get("transcript"):
             return None
+        if stt_runtime.error_reason(heard.get("error")) in ("unavailable", "timeout"):
+            replies = _context_runtime.VOICE_UNAVAILABLE_REPLY
 
     language = _context_runtime.conversation_language(project, raw_msg, user_id, session_id, cpath)
-    return _context_runtime.VOICE_EMPTY_REPLY.get(language) or _context_runtime.VOICE_EMPTY_REPLY["en"]
+    return replies.get(language) or replies["en"]
 
 
 def handle_deterministic_chat_command(

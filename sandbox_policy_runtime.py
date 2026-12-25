@@ -19,7 +19,7 @@ import trust_policy_runtime
 from infra.tool_runtime import _mounts
 
 # Steps that only look: they run the moment the plan is made.
-READ_ONLY_ACTIONS = frozenset({"list_dir", "read_file", "home_state"})
+READ_ONLY_ACTIONS = frozenset({"list_dir", "read_file", "home_state", "computer_state"})
 
 # Steps that change the file system; each of them needs the owner's «да».
 MUTATING_ACTIONS = frozenset({

@@ -660,7 +660,8 @@ def format_proposal_for_owner(card: Any, language: str = "ru") -> str:
         ref=source.get("ref", "?"), date=source.get("date", "?"))))
     env = part("env")
     if env:
-        lines.append(words["env"].format(**{field: env.get(field, "?") for field in (
+        known = {field: value for field, value in env.items() if value != "unknown"}
+        lines.append(words["env"].format(**{field: known.get(field, "?") for field in (
             "model", "quant", "ram_gb", "vram_gb", "cepuk")}))
     trust = part("trust_meta")
     if any(trust.get(count) for count in ("confirmed_by", "rejected_by")):

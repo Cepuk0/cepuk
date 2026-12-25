@@ -19,6 +19,8 @@ TOOLS: Dict[str, Tuple[str, str]] = {
     "copy_file": ("infra.tools", "tool_copy_file"),
     "home_state": ("home_assistant_runtime", "tool_home_state"),
     "home_action": ("home_assistant_runtime", "tool_home_action"),
+    "computer_state": ("computer_control_runtime", "tool_computer_state"),
+    "computer_action": ("computer_control_runtime", "tool_computer_action"),
     "weather_outfit": ("weather_runtime", "tool_weather_outfit"),
 }
 

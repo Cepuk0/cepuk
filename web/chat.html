@@ -553,6 +553,7 @@
             <option value="off" id="splash-opt-off"></option>
           </select>
         </label>
+        <div class="mesh-setting-row" id="voice-off-row" style="display:none"></div>
         <label class="talk-pause-setting" title="talk pause" data-setting="talk_pause_s">
           <span id="pause-setting-label"></span>
           <select id="talk-pause" data-setting="talk_pause_s" onchange="rememberTalkPause(this)">
@@ -767,6 +768,7 @@
         "splash_on_start": "только при запуске",
         "splash_off": "выкл",
         "auto_speak_setting": "Речь: озвучивать ответы",
+        "voice_off": "Голос пока не подключён",
         "reduce_motion": "Уменьшить движение",
         "mesh_yes": "Да",
         "mesh_no": "Нет",
@@ -856,6 +858,7 @@
         "splash_on_start": "nur beim Start",
         "splash_off": "aus",
         "auto_speak_setting": "Sprache: Antworten vorlesen",
+        "voice_off": "Sprachfunktion ist noch nicht eingerichtet",
         "reduce_motion": "Bewegung reduzieren",
         "mesh_yes": "Ja",
         "mesh_no": "Nein",
@@ -890,7 +893,7 @@
         "stt_failed": "Sprache konnte nicht erkannt werden",
         "stt_too_long": "Aufnahme zu lang, bitte in Teile aufteilen",
         "stt_timeout": "Der Server hat nicht rechtzeitig geantwortet",
-        "stt_unavailable": "Der Server ist nicht erreichbar",
+        "stt_unavailable": "Die Spracherkennung ist nicht erreichbar",
         "stt_bad_response": "Der Server gab eine unverständliche Antwort",
         "retry_send": "Senden wiederholen",
         "steps": {
@@ -949,6 +952,7 @@
         "splash_on_start": "only at launch",
         "splash_off": "off",
         "auto_speak_setting": "Speech: read answers aloud",
+        "voice_off": "Voice is not set up yet",
         "reduce_motion": "Reduce motion",
         "mesh_yes": "Yes",
         "mesh_no": "No",
@@ -983,7 +987,7 @@
         "stt_failed": "Speech could not be recognized",
         "stt_too_long": "Recording is too long, please split it into parts",
         "stt_timeout": "The server did not respond in time",
-        "stt_unavailable": "The server is unavailable",
+        "stt_unavailable": "Speech recognition is unavailable",
         "stt_bad_response": "The server returned an unclear answer",
         "retry_send": "Retry sending",
         "steps": {
@@ -1128,12 +1132,33 @@
       }
       const settingsButton = document.getElementById("settings-button");
       if (settingsButton) settingsButton.setAttribute("aria-label", currentTranslations.settings);
+      applyVoiceState();
       applyMeshState();
       loadUninstallInfo();
       applyTrustState();
       applyLabQuestionState();
       applyGameState();
       loadUpdateState();
+    }
+
+    // Which voice services are set up is written by the page route into #voice-state; what cannot
+    // work is not offered, and the gear says why.
+    function voiceReady(kind) {
+      const state = document.getElementById("voice-state");
+      return !state || state.dataset[kind] !== "off";
+    }
+
+    function applyVoiceState() {
+      const hear = voiceReady("hear"), speak = voiceReady("speak"), talk = hear && speak;
+      const show = (el, on) => { if (el) el.style.display = on ? "" : "none"; };
+      show(document.getElementById("mic-button"), hear);
+      show(document.getElementById("talk-mode"), talk);
+      show(document.querySelector(".talk-pause-setting"), talk);
+      show(document.querySelector(".talk-fillers-setting"), talk);
+      show(document.querySelector(".auto-speak-setting"), speak);
+      const row = document.getElementById("voice-off-row");
+      show(row, !talk);
+      if (row) row.textContent = T().voice_off;
     }
 
     // The Mesh row of the gear and the choice card of the chat: the state (the owner's choice and
@@ -1641,7 +1666,7 @@ function addMessageToChat(role, content, actions, durationSeconds, attachments, 
     messageDiv.appendChild(actionsListContainer);
   }
   
-  if (role === "agent") {
+  if (role === "agent" && voiceReady("speak")) {
     // Speaker button for every assistant answer
     const speakButton = document.createElement("button");
     speakButton.className = "tts-button";
@@ -3515,7 +3540,7 @@ document.getElementById("pause-setting-label").textContent = T().pause_setting;
 // filler phrases are off until the owner switches them on: an unchecked box is the honest default
 document.getElementById("talk-fillers").checked = localStorage.getItem("talk_fillers") === "1";
 document.getElementById("fillers-setting-label").textContent = T().fillers_setting;
-if (localStorage.getItem("talk_mode") === "1") startTalkMode();
+if (localStorage.getItem("talk_mode") === "1" && voiceReady("hear") && voiceReady("speak")) startTalkMode();
 
 // The splash setting shows the stored choice; without one the film plays once per tab
 document.getElementById("splash-mode").value = localStorage.getItem("splash_mode") || "always";

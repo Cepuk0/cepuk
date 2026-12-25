@@ -133,6 +133,26 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
         ],
         "executor": "chat_llm_runtime.handle_llm_chat_phase",
     },
+    "computer": {
+        "description": (
+            "Управлять самим компьютером, на котором работает Cepuk: выключить, перезагрузить или усыпить "
+            "его сейчас или к названному времени и отменить это, открыть программу, сайт или папку, "
+            "изменить громкость, заблокировать экран. Просьба выключить компьютер позже — это computer, "
+            "а не заметка. Не про другие устройства."
+        ),
+        "hint_label": "управление компьютером",
+        "hint_labels": {"de": "den Computer steuern", "en": "controlling the computer"},
+        "needs": "computer_control_runtime.allowed",
+        "slots": [],
+        "examples": [
+            "выключи компьютер в одиннадцать вечера",
+            "открой браузер",
+            "fahr den Rechner in einer Stunde herunter",
+            "mach die Musik am Computer leiser",
+            "restart the computer",
+        ],
+        "executor": "chat_llm_runtime.handle_llm_chat_phase",
+    },
     "memory": {
         "description": (
             "Память Cepuk о человеке: запомнить то, что человек прямо просит запомнить о себе, "

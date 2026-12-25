@@ -7,6 +7,7 @@ import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import chat_honesty_runtime as _honesty
+import computer_control_runtime
 import home_assistant_runtime
 import speed_journal_runtime
 from foundation_runtime import AUTO_PROTOCOL
@@ -135,7 +136,7 @@ def _found(project: str, calls: List[Dict[str, Any]], room: int) -> Tuple[str, s
     for call in calls:
         action = call.get("action") or {}
         args = action.get("args") or {}
-        path = str(args.get("path") or args.get("entity_id") or args.get("domain") or ".")
+        path = str(args.get("path") or args.get("entity_id") or args.get("domain") or args.get("about") or ".")
         text = str(call.get("output") or "")
         if "error" in call:
             text = f"(this did not work: {call['error']})"
@@ -233,6 +234,7 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
         {"role": "system", "content": "\n\n".join(
             part for part in (
                 force_line, AUTO_PROTOCOL, home_assistant_runtime.model_rule(),
+                computer_control_runtime.model_rule(),
                 _own_skills_rule(own_skills) if own_skills else "",
                 _honesty.model_rules(lang), system_turn.get("content", "")) if part)},
         user_turn,

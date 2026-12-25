@@ -11,7 +11,9 @@ The classes:
   * ``own_work``: moving and renaming within the own files of Cepuk;
   * ``deletion``;
   * ``system_change``: programs and settings of the system, foreign code included;
-  * ``outward``: the internet, sending, money.
+  * ``outward``: the internet, sending, money;
+  * ``device`` and ``strong_device``: things of the home, and the harmless part of the computer;
+  * ``power`` and ``website``: switching the computer off, and opening an address in its browser.
 ``question`` asks about everything, ``hybrid`` about everything but ``domestic``, ``trust`` about
 everything but ``domestic`` and ``own_work``. The classes in ``DANGEROUS_CLASSES`` ask ALWAYS, at
 full trust too: the check stands in ``needs_card`` itself, not only in the table.
@@ -34,8 +36,9 @@ from typing import Any, Dict, List
 
 import research_fetch_runtime as rf
 
-CLASSES: tuple = ("domestic", "own_work", "device", "deletion", "system_change", "outward", "strong_device")
-DANGEROUS_CLASSES: frozenset = frozenset({"deletion", "system_change", "outward", "strong_device"})
+CLASSES: tuple = ("domestic", "own_work", "device", "deletion", "system_change", "outward", "strong_device",
+                  "power", "website")
+DANGEROUS_CLASSES: frozenset = frozenset({"deletion", "system_change", "outward", "strong_device", "power", "website"})
 
 READ_CLASS = "read"
 UNKNOWN_CLASS = "system_change"  # an action nobody knows gets the strictest class
@@ -58,7 +61,7 @@ ACTION_CLASSES: Dict[str, str] = {
     "transfer_money": "outward",
 }
 
-READ_ACTIONS: frozenset = frozenset({"read_file", "list_dir", "home_state"})
+READ_ACTIONS: frozenset = frozenset({"read_file", "list_dir", "home_state", "computer_state"})
 
 # What each mode allows without a card; the dangerous classes are never among it.
 FREE_BY_MODE: Dict[str, tuple] = {
@@ -89,6 +92,8 @@ _RISK: Dict[str, Dict[str, str]] = {
     "ru": {
         "device": "в доме переключится настоящее устройство",
         "strong_device": "в доме переключится настоящее устройство",
+        "power": "открытые программы закроются, несохранённое может пропасть; до включения я не отвечаю",
+        "website": "сайт увидит, что к нему зашли с этого компьютера",
         "read": "только читаю — ничего не меняется",
         "domestic": "меняется только своя рабочая папка",
         "own_work": "меняется только своя рабочая папка, и сразу несколько файлов",
@@ -99,6 +104,8 @@ _RISK: Dict[str, Dict[str, str]] = {
     "de": {
         "device": "ein echtes Gerät im Haus wird geschaltet",
         "strong_device": "ein echtes Gerät im Haus wird geschaltet",
+        "power": "offene Programme werden geschlossen, Ungespeichertes kann verloren gehen; bis zum Einschalten antworte ich nicht",
+        "website": "die Website sieht, dass dieser Computer sie besucht",
         "read": "ich lese nur — nichts wird verändert",
         "domestic": "nur mein eigener Arbeitsordner ändert sich",
         "own_work": "nur mein eigener Arbeitsordner ändert sich, und mehrere Dateien zugleich",
@@ -109,6 +116,8 @@ _RISK: Dict[str, Dict[str, str]] = {
     "en": {
         "device": "a real device in the home is switched",
         "strong_device": "a real device in the home is switched",
+        "power": "open programs close and unsaved work may be lost; I do not answer until the computer is on again",
+        "website": "the website sees that this computer visits it",
         "read": "I only read — nothing changes",
         "domestic": "only my own working folder changes",
         "own_work": "only my own working folder changes, several files at once",
@@ -165,15 +174,18 @@ _WHAT_BY_CLASS: Dict[str, Dict[str, str]] = {
     "ru": {"device": "переключу устройство", "strong_device": "переключу устройство",
            "read": "только посмотрю", "domestic": "запишу в свою рабочую папку",
            "own_work": "сделаю пакетную работу в своей папке", "deletion": "удалю",
-           "system_change": "изменю что-то в системе", "outward": "отправлю данные наружу"},
+           "system_change": "изменю что-то в системе", "outward": "отправлю данные наружу",
+           "power": "выключу компьютер", "website": "открою в браузере"},
     "de": {"device": "ich schalte ein Gerät", "strong_device": "ich schalte ein Gerät",
            "read": "ich schaue nur nach", "domestic": "schreibe in meinen eigenen Ordner",
            "own_work": "Stapelarbeit in meinem eigenen Ordner", "deletion": "ich lösche etwas",
-           "system_change": "ich ändere etwas im System", "outward": "ich schicke Daten nach draußen"},
+           "system_change": "ich ändere etwas im System", "outward": "ich schicke Daten nach draußen",
+           "power": "ich schalte den Computer aus", "website": "ich öffne im Browser"},
     "en": {"device": "I switch a device", "strong_device": "I switch a device",
            "read": "I only look", "domestic": "write into my own folder",
            "own_work": "batch work inside my own folder", "deletion": "I delete something",
-           "system_change": "I change something in the system", "outward": "I send data outward"},
+           "system_change": "I change something in the system", "outward": "I send data outward",
+           "power": "I switch the computer off", "website": "I open in the browser"},
 }
 
 # The field of the action that names its object: a file, a program or an address.
@@ -219,6 +231,11 @@ def action_class(action: Any) -> str:
 
         domain = str(args.get("entity_id") or "").split(".")[0]
         return "device" if domain in home_assistant_runtime.HARMLESS_DOMAINS else "strong_device"
+    if name == "computer_action":
+        what = str(args.get("action") or "")
+        # Taking back a planned switch-off is free: the minutes until then are running.
+        return {"cancel": READ_CLASS, "open_website": "website", "shut_down": "power", "restart": "power",
+                "sleep": "power"}.get(what, "device")
     return ACTION_CLASSES.get(name, UNKNOWN_CLASS)
 
 

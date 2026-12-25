@@ -9,6 +9,7 @@ import foundation_runtime
 import memory_maintenance_trigger_runtime
 from browser_guard_runtime import BrowserGuard
 from cepuk_watch_runtime import start_lab_watch
+from computer_control_runtime import start_power_watch
 from infra.project_layout import ensure_project_layout
 from main_route_registration_runtime import register_main_routes
 from main_time_runtime import start_session_summary_worker
@@ -29,7 +30,7 @@ def prepare_home() -> None:
 app.add_event_handler("startup", prepare_home)
 for _start_worker in (start_session_summary_worker, start_speed_journal_worker,
                       start_semantic_writeback_worker, start_lab_watch,
-                      start_update_watch):
+                      start_update_watch, start_power_watch):
     app.add_event_handler("startup", _start_worker)
 
 chat_auto = register_main_routes(

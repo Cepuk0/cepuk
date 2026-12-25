@@ -18,7 +18,8 @@
 3. Browsers give a page the microphone only on the computer itself (`http://localhost:8000`) or over
    a secure `https://` address. On a phone without `https://` the button cannot work.
 4. Speech recognition is a service of its own that the installation does not bring along. Its address
-   belongs in `config/cepuk.yaml` under `models: stt:`.
+   belongs in `config/cepuk.yaml` under `models: stt:`, that of speech output under `tts:`. Without an
+   address the page does not show the voice buttons.
 
 ## Cepuk is slow
 
@@ -38,6 +39,28 @@ Its memory is in the folder `projects`, in files named `memory.sqlite`. As long 
 that folder, the memory is there; an update never touches it. If Cepuk suddenly knows nothing at all,
 it was probably started from another folder. To keep a copy, stop Cepuk and copy the folder
 `projects` to another disk.
+
+## Controlling the computer
+
+Tell Cepuk what you want in your own words: “switch the computer off at 23:00”, “restart in ten minutes”,
+“open Firefox”, “open my downloads”, “volume 30”, “mute”, “lock the screen”. A planned switch-off is
+taken back with “cancel”. Cepuk must be running at the chosen time; if the computer was asleep then,
+nothing happens later. Windows and macOS keep the computer on when a program still has unsaved work.
+
+- **Cepuk says that controlling the computer is switched off.** Write this into `config/cepuk.yaml` and restart Cepuk:
+
+  ```yaml
+  computer:
+    control: true
+  ```
+
+  New installations have it already. `control: false` turns it off. Whoever may write to this Cepuk can
+  use it, also from other devices if you opened Cepuk to your home network.
+- **The Mac asks for permission.** Before the first switch-off macOS asks whether Cepuk may control
+  “System Events”. Allow it. Later you find it in the system settings under Privacy & Security, Automation.
+- **“The system does not allow me to do that” on Linux.** Another person is still logged in, or the
+  administrator has forbidden it.
+- **You mean a computer in another room.** Cepuk controls only the one it runs on.
 
 ## Sharing experience with friends (Mesh)
 

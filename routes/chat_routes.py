@@ -44,8 +44,8 @@ router = APIRouter()
 # The skills this chunk hands to the model's understanding of the message. The other
 # skills keep their own deterministic gate here until their own chunk moves them.
 UNDERSTANDING_SKILLS = ("notes", "shopping", "lab_status", "mesh_card", "mesh_report", "install",
-                        "files", "memory", "voice_library", "core_update", "home_city", "weather", "clothing",
-                        "thinking_loop", "reflection")
+                        "files", "computer", "memory", "voice_library", "core_update", "home_city", "weather",
+                        "clothing", "thinking_loop", "reflection")
 UNDERSTAND_CONTEXT_TURNS = 6
 UNDERSTAND_CONTEXT_CHARS = 400
 # Only a model CRASH blacks understanding out, and only for a short pause: a model that is
@@ -58,8 +58,8 @@ _UNDERSTAND_UNTIL: list = [0.0]
 # Said by the understanding step when the message is the model's to carry out with its file
 # tools: no word gate below may read it any more.
 FOR_THE_MODEL = "for the model"
-# The same, for a request to do something with files: words alone are not an answer to it.
-FILES_FOR_THE_MODEL = "files, for the model"
+# The same, for a request to do something with files or the computer: words alone are not an answer to it.
+WORK_FOR_THE_MODEL = "work, for the model"
 
 # The registry words of the skills that are understood by the model and of the skills the plugins
 # gave, as short prefixes. A message that names none of them (a joke request, «почини файл», a
@@ -83,11 +83,11 @@ def _understanding_skills() -> tuple:
 
 
 def _own_skills() -> str:
-    """What the model may leave to the program with mode "skill", in words. Files are its own work
-    and thinking is a part of any talk, so neither is named here."""
+    """What the model may leave to the program with mode "skill", in words. Files and the computer
+    are its own work and thinking is a part of any talk, so none of them is named here."""
     import skills_registry_runtime
 
-    names = set(_understanding_skills()) - {"files", "thinking_loop", "reflection", "install"}
+    names = set(_understanding_skills()) - {"files", "computer", "thinking_loop", "reflection", "install"}
     return skills_registry_runtime.skill_labels("en", names)
 
 
@@ -240,7 +240,6 @@ def _rules_own_the_message(text, language, project, user_id, session_id, cpath, 
     except Exception:
         return True
     try:
-        import mission_runtime
         import weather_runtime
 
         # Notes are no longer decided by the gate before understanding: the gate knows the
@@ -450,8 +449,6 @@ def _understood_shopping(slots, decision_text, project, user_id, session_id, cpa
 
 
 def _understood_lab_status(slots, project, user_id, language) -> str:
-    import mission_runtime
-
     return str(mission_runtime.handle_lab_status_request(
         project, user_id, lang=language, full=bool(slots.get("full_list"))) or "")
 
@@ -665,7 +662,7 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
     `left_to_us`: the answering model has read the message and left it to the program, so the
     rules, which had let it pass, are not asked again.
 
-    Returns FOR_THE_MODEL or FILES_FOR_THE_MODEL when the model itself must answer, and None to
+    Returns FOR_THE_MODEL or WORK_FOR_THE_MODEL when the model itself must answer, and None to
     leave the message to the old path: an unavailable model, a message
     the deterministic layer settles, a decision naming a skill this chunk has not moved
     (the multi-request path answers those part by part), or no skill at all.
@@ -705,8 +702,8 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
         return None
     if others:
         return None
-    if any(str(d.get("skill")) == "files" for d in mine):
-        return FILES_FOR_THE_MODEL
+    if any(str(d.get("skill")) in ("files", "computer") for d in mine):
+        return WORK_FOR_THE_MODEL
     # The model read a task it cannot answer with a ready reflex and routed it to the
     # thinking loop: the loop does it with tools and answers here, source thinking_loop.
     if any(str(d.get("skill")) == "thinking_loop" for d in mine):
@@ -857,8 +854,6 @@ def _learning_from_corrections(message, project, user_id, session_id):
 
     Once the answer is there, the owner's message is left to the background pass, which reads
     it for a correction: the person never waits for that."""
-    import mission_runtime
-
     try:
         before = _answer_before(project, session_id) if mission_runtime.is_owner(project, user_id) else ""
     except Exception:  # noqa: BLE001  learning is never a reason to lose the answer
@@ -1044,11 +1039,11 @@ def register_chat_routes(app_obj, stats_for, semantic_writeback):
                 decision_text, project, user_id, session_id, cpath, _spoken,
                 parse_chat_command_context(decision_text, _command_runtime),
                 ctx["stored_msg"])
-            if _understood in (FOR_THE_MODEL, FILES_FOR_THE_MODEL):
+            if _understood in (FOR_THE_MODEL, WORK_FOR_THE_MODEL):
                 return record_and_answer("conversation", model_conversation(
                     decision_text, project, user_id, session_id, cpath,
                     app_obj, semantic_writeback, bool(req.debug), ctx.get("ui_language"),
-                    asked_to_act=_understood == FILES_FOR_THE_MODEL))
+                    asked_to_act=_understood == WORK_FOR_THE_MODEL))
             if _understood is not None:
                 return record_and_answer("understanding", _understood)
 
@@ -1170,8 +1165,8 @@ def register_chat_routes(app_obj, stats_for, semantic_writeback):
                     context_runtime.conversation_language(
                         project, decision_text, user_id, session_id, cpath, ui_language=ctx.get("ui_language")),
                     None, None, left_to_us=True)
-                if done in (FOR_THE_MODEL, FILES_FOR_THE_MODEL):
-                    return None, done == FILES_FOR_THE_MODEL
+                if done in (FOR_THE_MODEL, WORK_FOR_THE_MODEL):
+                    return None, done == WORK_FOR_THE_MODEL
                 return done, False
 
             learning = (contextlib.nullcontext() if cmd else

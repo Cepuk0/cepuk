@@ -36,10 +36,30 @@ say() {
   esac
 }
 
+# A terminal stays in its folder when that folder is thrown away, and a new one is not noticed.
+case "$PWD/" in
+  */.Trash/* | */Trash/files/*)
+    say "This window is still in the old Cepuk folder, which is in the trash. Type  bash  and a space, drag install.sh from the new folder into this window and press Enter." \
+        "Dieses Fenster steht noch im alten Cepuk-Ordner, und der liegt im Papierkorb. Tippe  bash  und ein Leerzeichen, zieh install.sh aus dem neuen Ordner in dieses Fenster und drücke Enter." \
+        "Это окно всё ещё в старой папке Cepuk, а она в корзине. Напечатайте  bash  и пробел, перетащите в это окно install.sh из новой папки и нажмите Enter." >&2
+    exit 1 ;;
+esac
+
 cleanup() {
   if [[ -n "$WORK" ]]; then rm -rf "$WORK"; fi
 }
 trap cleanup EXIT
+
+# On a Mac an open Finder window or Spotlight can add a file to a folder that is just being deleted,
+# and rm stops with "Directory not empty". Another try takes that file along.
+remove() { # PATH...
+  local try
+  for try in 1 2 3 4 5; do
+    if rm -rf "$@" 2>/dev/null; then return 0; fi
+    sleep 1
+  done
+  rm -rf "$@" || true
+}
 
 download() { # URL FILE
   if command -v curl >/dev/null 2>&1; then
@@ -111,15 +131,15 @@ if ! { works "$VENV_PYTHON" && has_pip "$VENV_PYTHON"; }; then
   say "Preparing Python for Cepuk, inside this folder…" \
       "Python für Cepuk wird vorbereitet, in diesem Ordner…" \
       "Готовлю Python для Cepuk, внутри этой папки…"
-  rm -rf .venv
+  remove .venv
   MADE_VENV="yes"
   if [[ -n "${CEPUK_PYTHON:-}" ]]; then
     make_venv_with "$CEPUK_PYTHON" || true
   else
-    make_venv_with_uv || { rm -rf .venv; make_venv_with python3; } || true
+    make_venv_with_uv || { remove .venv; make_venv_with python3; } || true
   fi
   if ! { works "$VENV_PYTHON" && has_pip "$VENV_PYTHON"; }; then
-    rm -rf .venv .python
+    remove .venv .python
     say "Python could not be prepared. Is the computer online? Then please start the installation again." \
         "Python konnte nicht vorbereitet werden. Ist der Computer online? Dann bitte die Installation noch einmal starten." \
         "Не получилось подготовить Python. Компьютер в сети? Тогда запустите установку ещё раз." >&2
@@ -132,5 +152,5 @@ fi
 code=0
 "$VENV_PYTHON" install_script_runtime.py "$@" || code=$?
 # 3: this computer is not suitable. Then nothing of the attempt stays behind.
-if [[ "$code" == 3 && -n "$MADE_VENV" ]]; then rm -rf .venv .python __pycache__; fi
+if [[ "$code" == 3 && -n "$MADE_VENV" ]]; then remove .venv .python __pycache__; fi
 exit "$code"

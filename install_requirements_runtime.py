@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import platform
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -55,12 +56,13 @@ _TEXTS: Dict[str, Dict[str, str]] = {
         "en": "There is an NVIDIA graphics card, but its driver does not answer. Please install "
               "the NVIDIA driver, restart the computer and run the installation again."},
     "intel_mac": {
-        "ru": "На Mac с процессором Intel модель работает без видеокарты, очень медленно. "
+        "ru": "На Mac с процессором Intel модель работает без видеокарты: на один ответ уходит "
+              "несколько минут. "
               "Рассчитано на Mac с процессором Apple (M1 и новее).",
-        "de": "Auf einem Mac mit Intel-Prozessor läuft das Modell ohne Grafikkarte und sehr "
-              "langsam. Gedacht ist Cepuk für Macs mit Apple-Prozessor (M1 und neuer).",
-        "en": "On a Mac with an Intel processor the model runs without the graphics card, very "
-              "slowly. Cepuk is made for Macs with an Apple processor (M1 and newer)."},
+        "de": "Auf einem Mac mit Intel-Prozessor läuft das Modell ohne Grafikkarte: eine Antwort "
+              "dauert mehrere Minuten. Gedacht ist Cepuk für Macs mit Apple-Prozessor (M1 und neuer).",
+        "en": "On a Mac with an Intel processor the model runs without the graphics card: one answer "
+              "takes several minutes. Cepuk is made for Macs with an Apple processor (M1 and newer)."},
     "ram": {
         "ru": "Нужно от {need} ГБ оперативной памяти, найдено: {have} ГБ.",
         "de": "Nötig sind mindestens {need} GB Arbeitsspeicher, gefunden: {have} GB.",
@@ -295,6 +297,9 @@ def message(found: List[Dict[str, Any]], language: str) -> str:
     lines += ["- " + say(p["key"], need=f"{p['need']:g}" if p["need"] else "", have=p["have"])
               for p in found]
     if not any(p["hard"] for p in found):
-        command = ("windows\\Cepuk-Setup.cmd" if os.name == "nt" else "bash install.sh")
+        # The whole path: the window may stand in another folder.
+        here = Path(__file__).resolve().parent
+        command = (f'"{here / "windows" / "Cepuk-Setup.cmd"}"' if os.name == "nt"
+                   else "bash " + shlex.quote(str(here / "install.sh")))
         lines += ["", say("anyway", command=command + " --try-anyway")]
     return "\n".join(lines)
