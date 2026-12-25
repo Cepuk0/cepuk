@@ -1,0 +1,40 @@
+name: Something does not work · Etwas klappt nicht · Что-то не работает
+description: English, Deutsch или русский — write in the language you like.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please leave out names, addresses, passwords and anything else private: everyone can read this.
+        A weakness in security goes to “Security → Report a vulnerability”, not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do or say, and what happened? · Was ist passiert? · Что случилось?
+      placeholder: "I wrote “…” and Cepuk answered “…”. I expected …"
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows 11, Windows 10, Linux, Mac]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Cepuk · Version · Версия
+      description: It stands in the file VERSION in the Cepuk folder.
+      placeholder: "1.1.2"
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Graphics card and memory · Grafikkarte und RAM · Видеокарта и память
+      placeholder: "RTX 3060 12 GB, 32 GB RAM"
+  - type: textarea
+    id: log
+    attributes:
+      label: Message of the installer or a picture · Meldung oder Bild · Сообщение или снимок
