@@ -26,6 +26,7 @@ from main_time_runtime import (
     defer_session_summary_update,
     handle_natural_time_question,
 )
+import computer_control_runtime
 import context_runtime
 import memory_request_runtime
 import mission_runtime
@@ -702,8 +703,11 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
         return None
     if others:
         return None
-    if any(str(d.get("skill")) in ("files", "computer") for d in mine):
+    named = {str(d.get("skill")) for d in mine}
+    if "files" in named or ("computer" in named and computer_control_runtime.allowed()):
         return WORK_FOR_THE_MODEL
+    if "computer" in named:
+        return FOR_THE_MODEL  # switched off: the model says so, there is nothing it could do
     # The model read a task it cannot answer with a ready reflex and routed it to the
     # thinking loop: the loop does it with tools and answers here, source thinking_loop.
     if any(str(d.get("skill")) == "thinking_loop" for d in mine):

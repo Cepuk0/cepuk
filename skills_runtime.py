@@ -104,13 +104,14 @@ def _score_skill(frontmatter: Dict[str, Any], keywords_text: str, words: List[st
             continue
         stem = _stem(word)
         if any(
-            _shared_prefix_len(stem, t) >= max(3, min(len(t), 4))
+            _shared_prefix_len(stem, t) >= max(3, min(len(t), 5))
             for t in triggers if t not in STOPWORDS
         ):
             score += 2
         elif len(stem) >= 4 and stem[:4] in prefixes:
             score += 1
-    return score
+    # One chance word in common with a whole book («Platz» and «Plateau») is no request for it.
+    return 0 if triggers and score < 2 else score
 
 
 def select_skill(message: str) -> Optional[Dict[str, Any]]:

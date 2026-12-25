@@ -48,6 +48,8 @@ FOLLOWUP_FILE = "followup_answers.json"
 FOLLOWUP_MAX_CHARS = 80
 FOLLOWUP_MAX_AGE_SECONDS = 300
 REQUEST_TIMEOUT = 15
+BUSY_STATUSES = (502, 503, 504)  # the weather service is overloaded for a moment
+BUSY_PAUSES = (0.7, 1.5)  # seconds before each new try
 MAX_HOURS = 48
 
 HOURLY_FIELDS = (
@@ -304,6 +306,11 @@ def _short(text: Any) -> str:
 def _get(url: str, params: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     try:
         response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
+        for pause in BUSY_PAUSES:
+            if response.status_code not in BUSY_STATUSES:
+                break
+            time.sleep(pause)
+            response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
     except Exception as exc:
         return None, f"weather server unavailable: {exc}"
     if response.status_code != 200:

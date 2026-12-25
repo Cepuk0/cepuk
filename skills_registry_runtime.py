@@ -59,7 +59,7 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
             "Вести заметки, когда человек об этом просит (просто рассказ или вопрос — не заметка)."
             " Слот action выбери ОДНИМ словом по смыслу просьбы (ставь его сам,"
             " даже если человек выразился иначе): «записать» — если просят записать/сохранить"
-            " (пиши «записать», даже если в сообщении «запиши» или «напиши»);"
+            " то, что человек сам продиктовал (пиши «записать», даже если в сообщении «запиши»);"
             " «напомнить» — если человек ждёт, что ты сам дашь знать в какое-то время или день:"
             " напомнить, разбудить, предупредить (items — о чём и когда);"
             " «показать» — показать/список/прочитать; «найти» — найти; «изменить» — изменить/"
@@ -70,6 +70,7 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
             " (при «удалить» items пустые, в title — какую именно заметку, а если просят удалить все —"
             " title пустой). title и items — только из слов человека."
             " Просьба о файле с именем или о папке — это files, а не заметка."
+            " Просьба придумать и написать текст за человека — это conversation, а не заметка."
         ),
         "hint_label": "заметки",
         "hint_labels": {"de": "Notizen", "en": "notes"},
@@ -138,11 +139,12 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
             "Управлять самим компьютером, на котором работает Cepuk: выключить, перезагрузить или усыпить "
             "его сейчас или к названному времени и отменить это, открыть программу, сайт или папку, "
             "изменить громкость, заблокировать экран. Просьба выключить компьютер позже — это computer, "
-            "а не заметка. Не про другие устройства."
+            "а не заметка. Не про другие устройства. Вопрос, что это за компьютер и сколько в нём "
+            "свободного места или памяти, — это thinking_loop."
         ),
         "hint_label": "управление компьютером",
         "hint_labels": {"de": "den Computer steuern", "en": "controlling the computer"},
-        "needs": "computer_control_runtime.allowed",
+        "offered_when": "computer_control_runtime.allowed",
         "slots": [],
         "examples": [
             "выключи компьютер в одиннадцать вечера",
@@ -328,14 +330,19 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
         "description": (
             "Обычный разговор: поздороваться, поболтать, ответить на вопрос по-человечески, "
             "когда это не команда и не вопрос про конкретное умение. Сюда же — когда человек "
-            "просто рассказывает новость или советуется и ничего не велит сделать."
+            "просто рассказывает новость или советуется и ничего не велит сделать. И сюда же — "
+            "работа со словами прямо в ответе: придумать и написать за человека текст (стих, письмо, "
+            "тост), перевести, объяснить, а потом переделать только что написанное, как он просит."
         ),
         "hint_label": "обычный разговор",
         "hint_labels": {"de": "ein ganz normales Gespräch", "en": "ordinary conversation"},
-        "slots": ["text"],
+        "slots": [],
         "examples": [
             "привет, как дела?",
             "расскажи, чем занят?",
+            "напиши тост на юбилей",
+            "schreib mir einen Brief an den Vermieter",
+            "make it shorter",
         ],
         "executor": "chat_llm_runtime.handle_llm_chat_phase",
     },
@@ -422,6 +429,7 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
         "examples": [
             "разберись и посчитай в песочнице 17 плюс 45",
             "разберись с этим долгим делом",
+            "wie viel Platz ist noch auf der Festplatte?",
             "разберись: есть ли в мастерской файл readme и что в нём",
             "добавь в мастерскую файл note.txt",
             "создай в мастерской файл с заметкой",
@@ -510,16 +518,21 @@ def _resolve(dotted: str) -> Optional[Callable[..., Any]]:
     return None
 
 
+def _holds(path: Optional[str]) -> bool:
+    """What the check an entry names says now; an entry without one has nothing against it."""
+    check = _resolve(str(path)) if path else None
+    return not path or bool(check is not None and check())
+
+
 def available_skills() -> Dict[str, Dict[str, Any]]:
     """The skills this home really has now. An entry may name in ``needs`` a check of what it
     stands on (the lab stands on its command): while the check says no, the skill is neither
-    offered to the person nor to the model."""
-    have: Dict[str, Dict[str, Any]] = {}
-    for name, rec in SKILLS.items():
-        check = _resolve(str(rec["needs"])) if rec.get("needs") else None
-        if not rec.get("needs") or (check is not None and check()):
-            have[name] = rec
-    return have
+    offered to the person nor to the model.
+
+    ``offered_when`` is milder: the person is not told about the skill, but the model still
+    recognises a request for it, or «open the browser» in a home without computer control would
+    be taken for something else instead of being answered honestly."""
+    return {name: rec for name, rec in SKILLS.items() if _holds(rec.get("needs"))}
 
 
 def _default_llm_call() -> Callable[..., str]:
@@ -623,11 +636,8 @@ _FILE_CAME_ALONG = (
     " — conversation. Другое умение — только если просят что-то сделать.")
 
 
-def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
-    """One prompt: the whole registry in human words + the rules + the context + the message.
-
-    What never changes comes first: the model server then reuses the part it has read, and
-    the message itself stands last, where a small model still keeps it in mind."""
+def understanding_rules() -> str:
+    """What every such prompt begins with, whatever the message: the registry in human words."""
     lines = [
         "Хозяин пишет агенту сообщение. Выбери по реестру одно умение или несколько"
         " (если в сообщении несколько просьб) и заполни слоты словами хозяина.",
@@ -635,9 +645,10 @@ def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
         "Реестр умений:",
     ]
     for name, rec in available_skills().items():
+        needed = ", ".join(rec.get("slots") or [])
         lines.append(
             f"- {name}: {rec.get('description') or name}"
-            f" Нужные данные: {', '.join(rec.get('slots') or [])}."
+            f" Нужные данные: {needed or 'нет, slots пустой'}."
             f" Примеры фраз хозяина: {' | '.join(rec.get('examples') or [])}."
         )
     lines.append("")
@@ -645,6 +656,15 @@ def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
     lines.append("")
     lines.append(NO_EXAMPLE_COPY_RULE)
     lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
+    """One prompt: the whole registry in human words + the rules + the context + the message.
+
+    What never changes comes first: the model server then reuses the part it has read, and
+    the message itself stands last, where a small model still keeps it in mind."""
+    lines = []
     lines.append(
         'Ответь СТРОГО одним JSON без пояснений: {"decisions":[{"skill":"<имя из реестра>",'
         '"slots":{...},"confidence":<0..1>,"need_clarify":<true|false>,'
@@ -669,7 +689,7 @@ def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
         lines.append(_FILE_CAME_ALONG)
         lines.append("")
     lines.append(f"Сообщение: {text}")
-    return "\n".join(lines)
+    return understanding_rules() + "\n".join(lines)
 
 
 def _normalize_decision(entry: Any, language: str = "ru") -> Optional[Dict[str, Any]]:
@@ -796,7 +816,8 @@ def skill_labels(language: str = "ru", names=None) -> str:
 def skill_hint(language: str = "ru") -> str:
     """The «what can I do» line, built from the registry on every call — add an
     entry and the agent says it; remove it and the claim disappears with it."""
-    return _HINT_INTRO.get(language, _HINT_INTRO["en"]) + skill_labels(language) + "."
+    offered = [name for name, rec in available_skills().items() if _holds(rec.get("offered_when"))]
+    return _HINT_INTRO.get(language, _HINT_INTRO["en"]) + skill_labels(language, offered) + "."
 
 
 # The plugins add their own skills here; importing the runtime attaches the project's

@@ -1,0 +1,145 @@
+[
+ {
+  "version": "1.1.3",
+  "date": "25.12.2026",
+  "ru": [
+   "Cepuk отвечает быстрее на компьютерах без видеокарты: пока вы читаете ответ, он уже готовится к следующему вопросу.",
+   "Попросите написать поздравление или письмо, и Cepuk напишет его, а не сохранит вашу просьбу как заметку. Потом можно сказать «короче» или «смешнее».",
+   "«Что нового» в настройках рассказывает о каждой версии простыми словами и на вашем языке."
+  ],
+  "de": [
+   "Cepuk antwortet schneller auf Computern ohne Grafikkarte: Während du die Antwort liest, bereitet er sich schon auf die nächste Frage vor.",
+   "Bitte um einen Glückwunsch oder einen Brief, und Cepuk schreibt ihn, statt deine Bitte als Notiz zu speichern. Danach kannst du „kürzer“ oder „lustiger“ sagen.",
+   "„Was gibt es Neues“ in den Einstellungen erzählt zu jeder Version in einfachen Worten und in deiner Sprache, was neu ist."
+  ],
+  "en": [
+   "Cepuk answers faster on computers without a graphics card: while you read an answer, it already gets ready for your next question.",
+   "Ask for a greeting or a letter and Cepuk writes it instead of saving your request as a note. Then you can say “shorter” or “funnier”.",
+   "“What's new” in the settings tells you about every version in plain words and in your language."
+  ]
+ },
+ {
+  "version": "1.1.2",
+  "date": "25.12.2026",
+  "ru": [
+   "Пришлите в чат фото или снимок экрана: Cepuk прочитает текст, скажет, что на картинке, и ответит на вопросы о ней. Всё остаётся на вашем компьютере.",
+   "Если модель на вашем компьютере не умеет видеть картинки, Cepuk скажет об этом прямо."
+  ],
+  "de": [
+   "Schick ein Foto oder einen Screenshot in den Chat: Cepuk liest den Text, sagt, was auf dem Bild ist, und beantwortet Fragen dazu. Alles bleibt auf deinem Computer.",
+   "Kann das Modell auf deinem Computer keine Bilder sehen, sagt Cepuk das offen."
+  ],
+  "en": [
+   "Send a photo or a screenshot to the chat: Cepuk reads the text, says what the picture shows and answers questions about it. Everything stays on your computer.",
+   "If the model on your computer cannot see pictures, Cepuk says so plainly."
+  ]
+ },
+ {
+  "version": "1.1.1",
+  "date": "25.12.2026",
+  "ru": [
+   "Просите придумать имя, шутку или стих — Cepuk просто отвечает, без оговорок и пояснений о том, что здесь факт, а что догадка."
+  ],
+  "de": [
+   "Bittest du um einen Namen, einen Witz oder ein Gedicht, antwortet Cepuk einfach, ohne Vorbehalte und Erklärungen, was Fakt und was Vermutung ist."
+  ],
+  "en": [
+   "Ask for a name, a joke or a poem and Cepuk simply answers, without caveats about what is fact and what is a guess."
+  ]
+ },
+ {
+  "version": "1.1.0",
+  "date": "25.12.2026",
+  "ru": [
+   "Cepuk управляет компьютером, на котором он живёт: «выключи компьютер в 23:00», «открой Firefox», «громкость 30», «заблокируй экран». Можно говорить своими словами. Перед выключением он переспросит, а запланированное отменяется словом «отмена».",
+   "Если вы обновляетесь, это нужно один раз разрешить: в файле config/cepuk.yaml добавьте строку «computer:», а под ней с двумя пробелами в начале «control: true», и перезапустите Cepuk. При новой установке всё уже включено.",
+   "Список покупок: если назвать несколько товаров одной фразой, в список попадают все."
+  ],
+  "de": [
+   "Cepuk steuert den Computer, auf dem er lebt: „Schalte den Computer um 23 Uhr aus“, „öffne Firefox“, „Lautstärke 30“, „sperr den Bildschirm“. Sag es mit deinen eigenen Worten. Vor dem Ausschalten fragt er nach, und Geplantes nimmst du mit „abbrechen“ zurück.",
+   "Wenn du aktualisierst, erlaube es einmal: Trage in config/cepuk.yaml die Zeile „computer:“ ein, darunter mit zwei Leerzeichen davor „control: true“, und starte Cepuk neu. Bei einer neuen Installation ist es schon eingeschaltet.",
+   "Einkaufsliste: Nennst du mehrere Dinge in einem Satz, landen jetzt alle auf der Liste."
+  ],
+  "en": [
+   "Cepuk controls the computer it lives on: “switch the computer off at 23:00”, “open Firefox”, “volume 30”, “lock the screen”. Say it in your own words. It asks before switching off, and “cancel” takes a planned switch-off back.",
+   "If you are updating, allow it once: add the line “computer:” to config/cepuk.yaml, below it “control: true” with two spaces in front, and restart Cepuk. A new installation has it switched on already.",
+   "Shopping list: name several goods in one sentence and all of them land on the list."
+  ]
+ },
+ {
+  "version": "1.0.3",
+  "date": "25.12.2026",
+  "ru": [
+   "Голосовые кнопки видны только тогда, когда голос действительно подключён. Раньше они были всегда и без этого не работали.",
+   "Если запись не удалось прослушать, Cepuk говорит об этом прямо, а не «не расслышал»."
+  ],
+  "de": [
+   "Die Sprachknöpfe erscheinen nur, wenn die Sprachfunktion wirklich eingerichtet ist. Vorher waren sie immer da und gingen ohne sie nicht.",
+   "Lässt sich eine Aufnahme nicht anhören, sagt Cepuk das offen statt „nicht verstanden“."
+  ],
+  "en": [
+   "The voice buttons appear only when voice is really set up. Before, they were always there and did not work without it.",
+   "When a recording cannot be listened to, Cepuk says so instead of “I did not catch that”."
+  ]
+ },
+ {
+  "version": "1.0.2",
+  "date": "25.12.2026",
+  "ru": [
+   "Удаление и установка понятнее объясняют, что делать, если Cepuk ещё не установлен или папка уже в корзине.",
+   "Установка работает и на Mac с процессором Intel (очень медленно, только для пробы)."
+  ],
+  "de": [
+   "Entfernen und Installieren erklären klarer, was zu tun ist, wenn Cepuk noch nicht installiert ist oder der Ordner im Papierkorb liegt.",
+   "Die Installation läuft auch auf Macs mit Intel-Prozessor (sehr langsam, nur zum Ausprobieren)."
+  ],
+  "en": [
+   "Removing and installing explain more clearly what to do when Cepuk is not installed yet or the folder is in the trash.",
+   "The installation also works on Macs with an Intel processor (very slow, only for a try)."
+  ]
+ },
+ {
+  "version": "1.0.1",
+  "date": "25.12.2026",
+  "ru": [
+   "Установка работает и на Mac с процессором Intel (очень медленно, только для пробы).",
+   "Если компьютер не подошёл, папка убирается без ошибок."
+  ],
+  "de": [
+   "Die Installation läuft auch auf Macs mit Intel-Prozessor (sehr langsam, nur zum Ausprobieren).",
+   "Passt der Computer nicht, wird der Ordner ohne Fehlermeldungen aufgeräumt."
+  ],
+  "en": [
+   "The installation also works on Macs with an Intel processor (very slow, only for a try).",
+   "When a computer is not suitable, the folder is cleaned up without errors."
+  ]
+ },
+ {
+  "version": "1.0.0",
+  "date": "24.12.2026",
+  "ru": [
+   "Первая открытая версия: Windows, Linux и Mac.",
+   "Cepuk отвечает по памяти, а если вы его поправили — запоминает правильное.",
+   "Cepuk знает компьютер, на котором живёт: видеокарта, память, свободное место.",
+   "Обновления приходят прямо в Cepuk и ставятся одной кнопкой; если новая версия не запустилась, он сам возвращается к прежней.",
+   "Новая заставка и тёмная тема, настройки за шестерёнкой.",
+   "Mesh (по желанию): проверенный опыт между домами, без личных данных."
+  ],
+  "de": [
+   "Die erste offene Version: Windows, Linux und Mac.",
+   "Cepuk antwortet aus dem Gedächtnis, und wenn du ihn korrigierst, merkt er sich das Richtige.",
+   "Cepuk kennt den Computer, auf dem er lebt: Grafikkarte, Arbeitsspeicher, freien Platz.",
+   "Updates kommen direkt in Cepuk und werden mit einem Klick installiert; startet die neue Version nicht, kehrt er selbst zur vorigen zurück.",
+   "Neues Intro und dunkles Design, Einstellungen hinter dem Zahnrad.",
+   "Mesh (auf Wunsch): geprüfte Erfahrung zwischen Haushalten, ohne persönliche Daten."
+  ],
+  "en": [
+   "The first open version: Windows, Linux and Mac.",
+   "Cepuk answers from its memory, and when you correct it, it keeps the right version.",
+   "Cepuk knows the computer it lives on: graphics card, memory, free space.",
+   "Updates arrive inside Cepuk and install with one click; if a new version does not start, it returns to the previous one by itself.",
+   "New intro and dark look, settings behind the gear.",
+   "Mesh (if you want it): checked experience between homes, without personal data."
+  ]
+ }
+]

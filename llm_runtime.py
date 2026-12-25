@@ -203,6 +203,7 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
     # must live inside that same turn, not beside it.
     system_turn = msgs[0] if msgs and msgs[0].get("role") == "system" else {"role": "system", "content": ""}
     user_turn = msgs[-1] if len(msgs) > 1 else {"role": "user", "content": message}
+    talk_so_far = msgs[1:-1]
 
     # LANGUAGE_FORCE_SYSTEM_LINE (deterministic; no tools)
     lang = detect_lang_hint(message)
@@ -235,8 +236,10 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
             part for part in (
                 force_line, AUTO_PROTOCOL, home_assistant_runtime.model_rule(),
                 computer_control_runtime.model_rule(),
-                _own_skills_rule(own_skills) if own_skills else "",
-                _honesty.model_rules(lang), system_turn.get("content", "")) if part)},
+                _honesty.model_rules(_answer_lang), system_turn.get("content", ""),
+                # Not in every turn, so it stands last: what is above stays the same and is not read again.
+                _own_skills_rule(own_skills) if own_skills else "") if part)},
+        *talk_so_far,
         user_turn,
     ]
     # The exact text the model receives (first system turn + the turn): the provenance

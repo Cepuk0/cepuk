@@ -98,8 +98,9 @@ def allowed() -> bool:
 def model_rule() -> str:
     """What the model is told about these tools."""
     if not allowed():
-        return ("You cannot control the computer you run on: that is switched off. If the person asks for it, say that "
-                "the lines computer: control: true in config/cepuk.yaml and a restart of Cepuk switch it on.")
+        return ("You cannot do anything on the computer you run on, such as opening a program or switching it off: this "
+                "is not allowed in the settings. If the person asks for it, say plainly that you cannot, and that whoever "
+                "set Cepuk up can allow it: computer: control: true in config/cepuk.yaml, then restart Cepuk.")
     return (
         "You can control the computer you run on when the person asks for it. Two more allowed tools: "
         "computer_state(about) only looks: the volume and a planned switch-off, or with about \"programs\" the "

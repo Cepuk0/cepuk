@@ -379,7 +379,10 @@ _DEED_DONE = re.compile(
     r"|\b(?:добавлен|записан|внесен|внесён|удал[её]н|убран|вычеркнут|сохран[её]н)[аоы]?\b"
     r"|\b(?:hinzugefügt|eingetragen|notiert|aufgeschrieben|gelöscht|gestrichen|entfernt|gespeichert)\b"
     r"|(?<!you )(?<!you have )(?<!you've )\b(?:added|removed|deleted|saved|crossed off|written down|noted)\b", re.I)
-_NOT_DONE = re.compile(r"\b(?:не|ничего|nicht|nichts|kein\w*|not|nothing|никогда|never|can't|cannot)\b|n't\b|\?\s*$", re.I)
+_NOT_DONE = re.compile(
+    r"\b(?:не|ничего|nicht|nichts|kein\w*|not|nothing|никогда|never|can't|cannot)\b|n't\b|\?\s*$"
+    # «Ich kann Notizen führen und sagen, wie viele Aufnahmen gespeichert sind» tells of no deed.
+    r"|\b(?:могу|умею|kann|can)\b", re.I)
 
 
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")

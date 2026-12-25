@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Where files live (the mounts and the paths allowed in them) and the call to the local model."""
+import contextlib
 import json
 import os
 import pathlib
@@ -273,8 +274,11 @@ def ollama_chat(messages: List[Dict[str, str]], model: Optional[str] = None, num
         payload["think"] = False
     if family != "own_server":
         payload["keep_alive"] = "30m"
-    r = requests.post(f"{ollama_base_url()}/api/chat", json=payload,
-                      timeout=600 if family == "cpu" else 180)
+    timeout = 600 if family == "cpu" else 180
+    url = ollama_base_url()
+    import prompt_start_runtime
+    with prompt_start_runtime.around(url, payload) if family == "cpu" else contextlib.nullcontext():
+        r = requests.post(f"{url}/api/chat", json=payload, timeout=timeout)
     r.raise_for_status()
     data = r.json()
     return data["message"]["content"]
