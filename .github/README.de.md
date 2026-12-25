@@ -5,7 +5,7 @@
 **Eine KI für zu Hause: Sie läuft auf deinem eigenen Computer, versteht dich durch ihr Sprachmodell,
 merkt sich, was dir wichtig ist — und sagt es, wenn sie etwas nicht versteht.**
 
-[**Herunterladen**](../../../releases/latest) ·
+[**Herunterladen**](https://github.com/Cepuk0/cepuk-agent/releases/latest) ·
 [Installation Schritt für Schritt](../docs/handbook/install.de.md) ·
 [Film ansehen](https://cepuk.de/media/demo_de.mp4) ·
 [Forum](https://forum.cepuk.de)
@@ -32,6 +32,7 @@ einfacher. Das Tempo hängt von deiner Grafikkarte ab.</sub>
 | --- | --- |
 | **Merken** | Dinge über dich und dein Zuhause, deine Korrekturen, ganze Gespräche. Frag, was er weiß, oder sag ihm, dass er es vergessen soll. |
 | **Dateien** | In einen Ordner schauen, aus einem Dokument antworten (Text, PDF, Word, Excel), schreiben, übersetzen, aufräumen. |
+| **Bilder** | Schick ein Foto oder einen Screenshot: Er liest den Text und sagt, was zu sehen ist, wenn das Modell auf deinem Computer sehen kann. |
 | **Dein Computer** | „Mach den Computer um 23 Uhr aus“, „Öffne Firefox“, „Mach leiser“. Vor dem Ausschalten fragt er nach. |
 | **Alltag** | Notizen, Einkaufsliste, Wetter mit einem Tipp, was man anzieht. |
 | **Home Assistant** | Liest, was deine Geräte melden, schaltet Licht, Rollläden und Heizung nach deinem Ja. Schlösser und Alarmanlagen bleiben bei dir. |
@@ -47,7 +48,7 @@ einfacher. Das Tempo hängt von deiner Grafikkarte ab.</sub>
 | Linux | Grafikkarte mit mindestens 6 GB Speicher, 16 GB RAM |
 | Mac mit Apple-Prozessor, macOS 14 oder neuer | 16 GB Speicher empfohlen, 8 GB gehen |
 
-1. Lade `Cepuk-….zip` aus der [neuesten Version](../../../releases/latest) und entpacke es dorthin, wo
+1. Lade `Cepuk-….zip` aus der [neuesten Version](https://github.com/Cepuk0/cepuk-agent/releases/latest) und entpacke es dorthin, wo
    Cepuk bleiben darf.
 2. **Windows:** Öffne den Ordner `windows` und starte `Cepuk-Setup.cmd` mit einem Doppelklick.
    **Linux und Mac:** Starte im Ordner `bash install.sh`.
@@ -58,7 +59,7 @@ und lädt das eine Modell, das zu deinem Computer passt (3 bis 19 GB). Spätere 
 einem Klick; jede ist signiert, und startet die neue nicht, kehrt Cepuk zur alten zurück.
 
 Etwas klappt nicht? [Hilfe](../docs/handbook/help.de.md), das [Forum](https://forum.cepuk.de)
-oder eine [Meldung hier](../../../issues/new/choose).
+oder eine [Meldung hier](https://github.com/Cepuk0/cepuk-agent/issues/new/choose).
 
 ## Was ins Internet geht
 

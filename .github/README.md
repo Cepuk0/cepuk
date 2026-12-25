@@ -5,7 +5,7 @@
 **A home AI that lives on your own computer, understands you through its language model, remembers
 what matters to you — and says so when its understanding ends.**
 
-[**Download**](../../../releases/latest) ·
+[**Download**](https://github.com/Cepuk0/cepuk-agent/releases/latest) ·
 [Install step by step](../docs/handbook/install.en.md) ·
 [Watch the film](https://cepuk.de/media/demo_en.mp4) ·
 [Forum](https://forum.cepuk.de)
@@ -32,6 +32,7 @@ graphics card.</sub>
 | --- | --- |
 | **Remember** | Facts about you and your home, your corrections, whole conversations. Ask what it knows, or tell it to forget. |
 | **Files** | Look into a folder, answer from a document (text, PDF, Word, Excel), write, translate, tidy up. |
+| **Pictures** | Send a photo or a screenshot: it reads the text and says what the picture shows, if the model on your computer can see. |
 | **Your computer** | “Switch the computer off at 23:00”, “open Firefox”, “quieter”. It asks before it switches anything off. |
 | **Every day** | Notes, shopping list, weather with a hint what to wear. |
 | **Home Assistant** | Reads what your devices say, switches lights, blinds and heating after your yes. Locks and alarms stay with you. |
@@ -47,7 +48,7 @@ graphics card.</sub>
 | Linux | graphics card with 6 GB of memory or more, 16 GB RAM |
 | Mac with an Apple processor, macOS 14 or newer | 16 GB of memory recommended, 8 GB works |
 
-1. Download `Cepuk-….zip` from the [newest release](../../../releases/latest) and unpack it to where
+1. Download `Cepuk-….zip` from the [newest release](https://github.com/Cepuk0/cepuk-agent/releases/latest) and unpack it to where
    Cepuk may stay.
 2. **Windows:** open the folder `windows` and double-click `Cepuk-Setup.cmd`.
    **Linux and Mac:** run `bash install.sh` in the folder.
@@ -58,7 +59,7 @@ downloads the one model that suits your computer (3 to 19 GB). Later versions co
 each is signed, and Cepuk returns to the old one if the new one does not start.
 
 Something does not work? [Help](../docs/handbook/help.en.md), the [forum](https://forum.cepuk.de)
-or an [issue](../../../issues/new/choose).
+or an [issue](https://github.com/Cepuk0/cepuk-agent/issues/new/choose).
 
 ## What goes over the internet
 
