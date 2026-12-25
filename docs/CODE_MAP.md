@@ -1,7 +1,7 @@
 # Code map of Cepuk
 
 Written by a program from the sources; do not edit it by hand.
-Fingerprint of the sources: 72b475a3c682
+Fingerprint of the sources: 8af1d777a5f2
 
 ## action_execution_runtime (98 lines)
 Runs a stored action set: checks that it may run, then does its actions one by one.
@@ -255,25 +255,25 @@ Used by: chat_phase_runtime
 
 - Return ChatAutoResponse when /exec was handled, else None. `handle_chat_exec_command()` — chat_exec_runtime.py:36
 
-## chat_honesty_runtime (431 lines)
+## chat_honesty_runtime (435 lines)
 Keeps answers honest: Cepuk claims nothing it has not done and shows no internals.
 
 Used by: action_format_runtime, cepuk_mentor_runtime, cepuk_report_runtime, chat_jobs_runtime, chat_llm_runtime, chat_multi_request_runtime, clothing_runtime, home_cards_runtime, home_page_runtime, llm_runtime, mesh_chat_runtime, mission_runtime, notes_runtime, panel_runtime, plan_answer_runtime, reflection_runtime, routes.notes_routes, speed_summary_runtime
 
-- The language of the message (or of the reply), as the chat path decides it. `language_of(text)` — chat_honesty_runtime.py:157
-- The language the templates answer in; an unknown language falls back to English. `template_language(language)` — chat_honesty_runtime.py:163
-- True when the text is the machine's own words: error message, class or library name, `is_service_text(text)` — chat_honesty_runtime.py:169
-- What failed, as the plain sentence names it: weather, shopping, time, or general. `source_of(text, language)` — chat_honesty_runtime.py:178
-- One short sentence in that language: what failed now + what the person can do. `public_failure_phrase(language, source)` — chat_honesty_runtime.py:187
-- The same reply without the machine's words: the human part stays, the service part is `strip_service_text(text, language)` — chat_honesty_runtime.py:194
-- The model's reply with only the machine's leaked fragments cut out: a traceback, a `strip_model_text(text, language)` — chat_honesty_runtime.py:268
-- Internal names present in a text: slash commands and tool names. `service_command_names(text)` — chat_honesty_runtime.py:286
-- The same sentence without internal names: plain human words, in the language of the message. `strip_service_command_names(text, language)` — chat_honesty_runtime.py:312
-- The rules that must be inside the first system turn, in the language of the message. `model_rules(language)` — chat_honesty_runtime.py:330
-- True when an answer of the model tells of a change in the lists or notes as done. `claims_a_kept_change(text)` — chat_honesty_runtime.py:388
-- The answer without the sentences that tell of a change nobody made, and the truth instead. `without_claimed_change(text, language)` — chat_honesty_runtime.py:393
-- True when the words promise that the system is running the plan now — `claims_execution_done(text)` — chat_honesty_runtime.py:409
-- Make a reply about a not-yet-approved plan honest. `sanitize_unexecuted_claim(text, language)` — chat_honesty_runtime.py:418
+- The language of the message (or of the reply), as the chat path decides it. `language_of(text)` — chat_honesty_runtime.py:161
+- The language the templates answer in; an unknown language falls back to English. `template_language(language)` — chat_honesty_runtime.py:167
+- True when the text is the machine's own words: error message, class or library name, `is_service_text(text)` — chat_honesty_runtime.py:173
+- What failed, as the plain sentence names it: weather, shopping, time, or general. `source_of(text, language)` — chat_honesty_runtime.py:182
+- One short sentence in that language: what failed now + what the person can do. `public_failure_phrase(language, source)` — chat_honesty_runtime.py:191
+- The same reply without the machine's words: the human part stays, the service part is `strip_service_text(text, language)` — chat_honesty_runtime.py:198
+- The model's reply with only the machine's leaked fragments cut out: a traceback, a `strip_model_text(text, language)` — chat_honesty_runtime.py:272
+- Internal names present in a text: slash commands and tool names. `service_command_names(text)` — chat_honesty_runtime.py:290
+- The same sentence without internal names: plain human words, in the language of the message. `strip_service_command_names(text, language)` — chat_honesty_runtime.py:316
+- The rules that must be inside the first system turn, in the language of the message. `model_rules(language)` — chat_honesty_runtime.py:334
+- True when an answer of the model tells of a change in the lists or notes as done. `claims_a_kept_change(text)` — chat_honesty_runtime.py:392
+- The answer without the sentences that tell of a change nobody made, and the truth instead. `without_claimed_change(text, language)` — chat_honesty_runtime.py:397
+- True when the words promise that the system is running the plan now — `claims_execution_done(text)` — chat_honesty_runtime.py:413
+- Make a reply about a not-yet-approved plan honest. `sanitize_unexecuted_claim(text, language)` — chat_honesty_runtime.py:422
 
 ## chat_jobs_runtime (97 lines)
 Background chat jobs: POST starts one, the page polls it for steps and the reply.

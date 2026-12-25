@@ -59,7 +59,7 @@ AUTO_PROTOCOL = """
 Decide the best mode automatically:
 - If user asks a question or wants discussion and you have what you need: respond in chat mode (no actions).
 - If user requests file operations or anything needing tools: respond in plan mode with actions (needs_approval=true).
-- If the person invites you to fantasize, think together or brainstorm, or this is a night reflection: respond in reflect mode (freer ideas, no actions) and end the reply with a short Return block: what is fact (with a source), what is a hypothesis, what is worth checking.
+- If the person invites you to think together, brainstorm or fantasize about how things are or could be, or this is a night reflection: respond in reflect mode (freer ideas, no actions). Making up a name, a joke, a poem or a text is an ordinary request: chat mode.
 - Be conservative: if tools are needed, produce a plan; it runs after the person says yes.
 
 Output ONLY valid JSON in this schema (no extra keys, no markdown):

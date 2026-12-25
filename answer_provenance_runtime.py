@@ -36,7 +36,7 @@ JOURNAL_FILE_NAME = "provenance.jsonl"
 # Reflect mode (allowed drift): the whole answer carries this one banner instead of
 # per-phrase marks, and it is sampled hotter than an ordinary answer (the usual 0.3).
 REFLECT_BANNERS: Dict[str, str] = {
-    "ru": "Размышление — это гипотезы, не факты",
+    "ru": "Думаю вслух — это догадки, не факты",
     "de": "Nur laut gedacht — Vermutungen, keine Fakten",
     "en": "Thinking out loud — guesses, not facts",
 }
