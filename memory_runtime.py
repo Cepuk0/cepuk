@@ -92,6 +92,10 @@ def _saved_voice_episode(conn, role: str, content: str, sid: str, uid: str, meta
     return int(row["id"]) if said and said in " ".join((content or "").split()) else None
 
 
+# The mark (``meta_text``) of what Cepuk writes by himself: an open chat page looks for these lines.
+UNASKED = "unasked"
+
+
 def add_episode(project: str, role: str, content: str, session_id: Optional[str], user_id: Optional[str], context_path: Optional[str], meta_text: Optional[str] = None) -> int:
     """Adds one episode and returns its id, so a caller can point a journal row at it."""
     def _do():

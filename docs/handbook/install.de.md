@@ -114,6 +114,7 @@ Zuhause: Gebt diese Datei nicht weiter.
 Alles, was Cepuk sich merkt, bleibt auf diesem Computer: im Ordner `projects`, in Dateien namens
 `memory.sqlite`. Das Internet wird nur dort benutzt, wo es nötig ist: zum Laden, für die
 Wettervorhersage und einmal am Tag für die Frage, ob es eine neue Version gibt (`update: check: false` in `config/cepuk.yaml` schaltet das ab).
+Ist eine neue Version da, schreibt Cepuk es einmal in den Chat; antworte „Ja“, und er aktualisiert sich.
 
 ## Starten, beenden, entfernen
 

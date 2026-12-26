@@ -3779,13 +3779,39 @@ new MutationObserver((records) => {
       container.appendChild(div);
     });
     writePointer(current(), newest);
+    shown = Math.max(shown, newest);
   }
+  // What Cepuk writes by himself while the page is open: looked for every minute and on coming
+  // back to the page, but never between a question and its answer.
+  var shown = 0;
+  var opened = false;
+  function lookForUnasked() {
+    if (!opened || document.hidden || Object.keys(pendingJobs).length) return;
+    var user = current();
+    fetch("/chat/unasked?user=" + encodeURIComponent(user) + "&after=" + shown, { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : { messages: [] }; })
+      .then(function (data) {
+        var fresh = ((data && data.messages) || []).filter(function (m) { return m.id > shown; });
+        if (!fresh.length || user !== current() || Object.keys(pendingJobs).length) return;
+        var box = document.getElementById("chatContainer");
+        var atEnd = box && box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+        render(fresh);
+        if (atEnd) box.scrollTop = box.scrollHeight;
+      })
+      .catch(function () {});
+  }
+  document.addEventListener("visibilitychange", lookForUnasked);
+  setInterval(lookForUnasked, 60000);
   function load() {
     var user = current();
     var qs = "user=" + encodeURIComponent(user) + "&after=" + encodeURIComponent(readPointer(user));
     fetch("/chat/resume?" + qs, { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : { messages: [] }; })
-      .then(function (data) { render((data && data.messages) || []); })
+      .then(function (data) {
+        shown = readPointer(user);
+        render((data && data.messages) || []);
+        opened = true;
+      })
       .catch(function () {});
   }
   if (document.readyState === "loading") {

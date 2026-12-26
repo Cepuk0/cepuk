@@ -249,6 +249,7 @@ class Installer:
         self.check_disk(address, model, remote)
 
         self.changing = True
+        self.log(about_line(self.machine))
         self.say("welcome", machine=machine_words(self.machine))
         if service.running_pid():
             self.say("stop_old")
@@ -478,6 +479,17 @@ def write_settings(profile: str, language: str) -> None:
 def machine_words(machine: Dict[str, Any]) -> str:
     memory = f"{machine['ram_gb']:g} GB RAM"
     return memory + (f", {machine['vram_gb']:g} GB VRAM" if machine["vram_gb"] else "")
+
+
+def about_line(machine: Dict[str, Any]) -> str:
+    """For the log only: which Cepuk met which computer, so nobody has to be asked afterwards."""
+    try:
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        version = ""  # a checkout of the source code
+    parts = [f"Cepuk {version}".strip(), f"{machine['os']} {machine['version']}".strip(),
+             machine["arch"], f"{machine['cpu_cores']} cores", requirements.card_name()]
+    return ", ".join(part for part in parts if part)
 
 
 # ------------------------------------------------------------------ disks

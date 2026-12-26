@@ -1,5 +1,21 @@
 [
  {
+  "version": "1.1.10",
+  "date": "26.12.2026",
+  "ru": [
+   "Когда выходит новая версия, Cepuk сам пишет об этом в чат, один раз и только когда с ним никто не говорит. Ответьте «да», и он обновится.",
+   "Журнал установки начинается с версии Cepuk и данных компьютера: если что-то не получится, причину найти проще."
+  ],
+  "de": [
+   "Gibt es eine neue Version, schreibt Cepuk es von selbst in den Chat, einmal und nur, wenn gerade niemand mit ihm spricht. Antworte „ja“, und er aktualisiert sich.",
+   "Das Installationsprotokoll beginnt mit der Version von Cepuk und den Daten des Computers: Klappt etwas nicht, findet sich der Grund leichter."
+  ],
+  "en": [
+   "When a new version is out, Cepuk writes so in the chat by itself, once and only while nobody is talking to it. Answer “yes” and it updates itself.",
+   "The installation log begins with the version of Cepuk and the details of the computer: if something goes wrong, the reason is easier to find."
+  ]
+ },
+ {
   "version": "1.1.9",
   "date": "26.12.2026",
   "ru": [

@@ -111,7 +111,8 @@ touches locks and alarm systems. The token is a key to your home: keep this file
 Everything Cepuk remembers stays on this computer, in the folder `projects`, in files named
 `memory.sqlite`. The internet is used only for what needs it: downloads, the weather forecast
 and once a day the question whether there is a new version
-(`update: check: false` in `config/cepuk.yaml` turns that off).
+(`update: check: false` in `config/cepuk.yaml` turns that off). When a new version is out, Cepuk writes it
+into the chat once; answer “yes” and it updates itself.
 
 ## Starting, stopping, removing
 

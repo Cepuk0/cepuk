@@ -1,7 +1,7 @@
 # Code map of Cepuk
 
 Written by a program from the sources; do not edit it by hand.
-Fingerprint of the sources: 60849f9a571d
+Fingerprint of the sources: 73fe772bbee4
 
 ## action_execution_runtime (99 lines)
 Runs a stored action set: checks that it may run, then does its actions one by one.
@@ -147,7 +147,7 @@ Used by: answer_provenance_runtime, cepuk_watch_runtime, chat_llm_runtime, lab_q
 ## cepuk_report_runtime (697 lines)
 What the Cepuk tells the owner: one line for each thing that happened in the lab.
 
-Used by: cepuk_watch_runtime, correction_lesson_runtime, home_cards_runtime, lab_question_runtime, mission_runtime, nightly_review_runtime, routes.basic_routes, routes.chat_messages_routes, self_check_runtime
+Used by: cepuk_watch_runtime, correction_lesson_runtime, home_cards_runtime, lab_question_runtime, mission_runtime, nightly_review_runtime, routes.basic_routes, routes.chat_messages_routes, self_check_runtime, update_runtime
 
 - The report table, created by its owner with the same write retry as the other project tables. `ensure_cepuk_events_schema(project)` — cepuk_report_runtime.py:124
 - The key of the event: kind plus what it happened to. Repeating the event repeats the key. `event_key(event)` — cepuk_report_runtime.py:172
@@ -616,36 +616,37 @@ Used by: install_script_runtime, mesh_chat_runtime, routes.chat_routes, this_com
 - The one model profile that fits (``model_profile_runtime.PROFILES``). `choose_profile(machine)` — install_requirements_runtime.py:279
 - The stop in plain words, with the way around it where there is one. `message(found, language)` — install_requirements_runtime.py:294
 
-## install_script_runtime (777 lines)
+## install_script_runtime (789 lines)
 Installs Cepuk: the one installer for Linux, macOS and Windows.
 
 Used by: —
 
-- `log_file()` — install_script_runtime.py:425
-- `settings_file()` — install_script_runtime.py:429
-- The profile this folder already has, "" when there is none we know. The settings are read `chosen_profile()` — install_script_runtime.py:440
-- Where the model answers: another computer when the settings name one. `model_address()` — install_script_runtime.py:447
-- `is_remote(address)` — install_script_runtime.py:455
-- Add what is missing and leave everything the person has written as it is. `write_settings(profile, language)` — install_script_runtime.py:459
-- `machine_words(machine)` — install_script_runtime.py:478
-- The folder itself or the nearest one above it that is already there. `existing(folder)` — install_script_runtime.py:485
-- Where Ollama keeps its models: on Linux it runs as a user of its own. `models_folder()` — install_script_runtime.py:492
-- Talks to the engine directly: a proxy of the system does not know this address. `local_session()` — install_script_runtime.py:503
-- `engine_version(address)` — install_script_runtime.py:525
-- `has_model(address, model)` — install_script_runtime.py:529
-- A build that Ollama's own developers made calls itself 0.0.0 and counts as new. `new_enough(have, need)` — install_script_runtime.py:534
-- `wait_for_engine(address, seconds, need)` — install_script_runtime.py:542
-- The program itself; a fresh installation is not on the PATH of this window yet. `find_ollama()` — install_script_runtime.py:551
-- `start_ollama(program)` — install_script_runtime.py:560
-- The script of Ollama needs these; a fresh Linux often comes without them. `install_tools(names)` — install_script_runtime.py:575
-- Download the model through the engine; "" when it is here, else the reason. The engine `pull_model(address, model, log, size_gb)` — install_script_runtime.py:593
-- The desktop as the person sees it; Windows may keep it in OneDrive. `desktop_folder()` — install_script_runtime.py:645
-- `write_shortcut(url)` — install_script_runtime.py:663
-- List Cepuk among the installed apps of Windows, with its own way to remove it. `add_windows_app()` — install_script_runtime.py:682
-- Without a screen Python would open a text browser inside this very window. `can_show_browser()` — install_script_runtime.py:700
-- Take the name of the person out of a text that will be shown to strangers. `redact_personal(content)` — install_script_runtime.py:706
-- The file for the forum. Of the server's log it shows only the start that has just failed: `write_report(machine, problem, server_log_from)` — install_script_runtime.py:725
-- `main(argv)` — install_script_runtime.py:742
+- `log_file()` — install_script_runtime.py:426
+- `settings_file()` — install_script_runtime.py:430
+- The profile this folder already has, "" when there is none we know. The settings are read `chosen_profile()` — install_script_runtime.py:441
+- Where the model answers: another computer when the settings name one. `model_address()` — install_script_runtime.py:448
+- `is_remote(address)` — install_script_runtime.py:456
+- Add what is missing and leave everything the person has written as it is. `write_settings(profile, language)` — install_script_runtime.py:460
+- `machine_words(machine)` — install_script_runtime.py:479
+- For the log only: which Cepuk met which computer, so nobody has to be asked afterwards. `about_line(machine)` — install_script_runtime.py:484
+- The folder itself or the nearest one above it that is already there. `existing(folder)` — install_script_runtime.py:497
+- Where Ollama keeps its models: on Linux it runs as a user of its own. `models_folder()` — install_script_runtime.py:504
+- Talks to the engine directly: a proxy of the system does not know this address. `local_session()` — install_script_runtime.py:515
+- `engine_version(address)` — install_script_runtime.py:537
+- `has_model(address, model)` — install_script_runtime.py:541
+- A build that Ollama's own developers made calls itself 0.0.0 and counts as new. `new_enough(have, need)` — install_script_runtime.py:546
+- `wait_for_engine(address, seconds, need)` — install_script_runtime.py:554
+- The program itself; a fresh installation is not on the PATH of this window yet. `find_ollama()` — install_script_runtime.py:563
+- `start_ollama(program)` — install_script_runtime.py:572
+- The script of Ollama needs these; a fresh Linux often comes without them. `install_tools(names)` — install_script_runtime.py:587
+- Download the model through the engine; "" when it is here, else the reason. The engine `pull_model(address, model, log, size_gb)` — install_script_runtime.py:605
+- The desktop as the person sees it; Windows may keep it in OneDrive. `desktop_folder()` — install_script_runtime.py:657
+- `write_shortcut(url)` — install_script_runtime.py:675
+- List Cepuk among the installed apps of Windows, with its own way to remove it. `add_windows_app()` — install_script_runtime.py:694
+- Without a screen Python would open a text browser inside this very window. `can_show_browser()` — install_script_runtime.py:712
+- Take the name of the person out of a text that will be shown to strangers. `redact_personal(content)` — install_script_runtime.py:718
+- The file for the forum. Of the server's log it shows only the start that has just failed: `write_report(machine, problem, server_log_from)` — install_script_runtime.py:737
+- `main(argv)` — install_script_runtime.py:754
 
 ## lab_question_runtime (273 lines)
 Lab question runtime — the question a lab mission asks its owner.
@@ -807,18 +808,18 @@ Used by: context_runtime
 - `collect_typed_memory_packet(project)` — memory_retrieval_policy_runtime.py:93
 - `format_typed_memory_packet(packet)` — memory_retrieval_policy_runtime.py:192
 
-## memory_runtime (227 lines)
+## memory_runtime (231 lines)
 Stores every turn of a talk and keeps the running summary of a long one.
 
 Used by: chat_deterministic_runtime, chat_exec_runtime, chat_llm_runtime, chat_multi_request_runtime, chat_plan_runtime, context_runtime, lab_question_runtime, memory_digest_runtime, memory_recall_runtime, mesh_chat_runtime, plan_answer_runtime, routes.basic_routes, routes.chat_routes, routes.upload_routes, update_runtime
 
 - True for a memory line that is service chatter, not a turn of the person. `is_service_episode(content)` — memory_runtime.py:48
-- Adds one episode and returns its id, so a caller can point a journal row at it. `add_episode(project, role, content, session_id, user_id, context_path, meta_text)` — memory_runtime.py:95
-- `get_session_turns(conn, session_id, user_id, context_path)` — memory_runtime.py:115
-- `save_session_summary(conn, sid, uid, cpath, turns, summary)` — memory_runtime.py:125
-- `build_summary_update_text(project, session_id, user_id, context_path, last_n)` — memory_runtime.py:138
-- True when the session summary of this conversation is due for an update. `summary_update_needed(project, session_id, user_id, context_path)` — memory_runtime.py:152
-- `update_session_summary_if_needed(project, session_id, user_id, context_path)` — memory_runtime.py:175
+- Adds one episode and returns its id, so a caller can point a journal row at it. `add_episode(project, role, content, session_id, user_id, context_path, meta_text)` — memory_runtime.py:99
+- `get_session_turns(conn, session_id, user_id, context_path)` — memory_runtime.py:119
+- `save_session_summary(conn, sid, uid, cpath, turns, summary)` — memory_runtime.py:129
+- `build_summary_update_text(project, session_id, user_id, context_path, last_n)` — memory_runtime.py:142
+- True when the session summary of this conversation is due for an update. `summary_update_needed(project, session_id, user_id, context_path)` — memory_runtime.py:156
+- `update_session_summary_if_needed(project, session_id, user_id, context_path)` — memory_runtime.py:179
 
 ## memory_schema_runtime (213 lines)
 The tables of the lasting memory: people, facts, preferences, goals, relationships and project states.
@@ -1193,7 +1194,7 @@ Used by: trust_policy_runtime
 - At most max_bytes of utf-8, cut at the end of a line, with the flag truncated. `limit_text(text, max_bytes)` — research_fetch_runtime.py:428
 - Note in research/state.json of the project that the round of this kind is done. `mark_research_run(kind, project, now)` — research_fetch_runtime.py:452
 
-## routes.basic_routes (354 lines)
+## routes.basic_routes (373 lines)
 The chat page, the settings behind the gear, the health check and the version.
 
 Used by: main_route_registration_runtime
@@ -1201,10 +1202,11 @@ Used by: main_route_registration_runtime
 - `healthz()` — routes/basic_routes.py:45
 - `version()` — routes/basic_routes.py:50
 - What the person is meant to catch up on when they open the window again. `chat_resume(project, user, after)` — routes/basic_routes.py:60
-- `home(request, project)` — routes/basic_routes.py:131
-- The chat page saves the owner's Mesh choice and trust mode here — its own page route. `home_mesh_choice(request, project)` — routes/basic_routes.py:268
-- What the settings show for removing Cepuk: the two ways and the command to start. `uninstall_info(lang)` — routes/basic_routes.py:316
-- `register_basic_routes(app_obj)` — routes/basic_routes.py:353
+- What Cepuk wrote by himself after this line, for a chat that is already open. `chat_unasked(project, user, after)` — routes/basic_routes.py:131
+- `home(request, project)` — routes/basic_routes.py:150
+- The chat page saves the owner's Mesh choice and trust mode here — its own page route. `home_mesh_choice(request, project)` — routes/basic_routes.py:287
+- What the settings show for removing Cepuk: the two ways and the command to start. `uninstall_info(lang)` — routes/basic_routes.py:335
+- `register_basic_routes(app_obj)` — routes/basic_routes.py:372
 
 ## routes.brand_routes (153 lines)
 The brand files of Cepuk and the HTTP types they are served with.
@@ -1670,35 +1672,35 @@ Used by: cepuk_service_runtime, computer_control_runtime, uninstall_runtime, upd
 - Whether an update is under way: its process lives or was asked to start just now. `job_running()` — update_install_runtime.py:308
 - Finish what a power cut interrupted. A folder left between two versions gets the kept files `recover()` — update_install_runtime.py:316
 
-## update_runtime (718 lines)
+## update_runtime (750 lines)
 How Cepuk learns about a new version of itself and gets it.
 
 Used by: main_impl, mesh_policy_runtime, routes.chat_routes, routes.update_routes
 
-- `text(key, language)` — update_runtime.py:219
-- ``{"ok": True, "index": …}`` only when ``sig_b64`` is the ed25519 signature of exactly `verify_release_list(raw, sig_b64, public_pem)` — update_runtime.py:230
-- May this version take part in Mesh? Not when it was recalled or is older than the list's `version_gate(version, index, language)` — update_runtime.py:271
-- The installed version; "" in a checkout of the source code. `core_version()` — update_runtime.py:286
-- The last list that passed the signature check; {} before the first one. `load_index()` — update_runtime.py:294
-- `auto_update_enabled()` — update_runtime.py:307
-- `set_auto_update(enabled)` — update_runtime.py:311
-- Fetch the list now. "" or the reason why this home still knows only the old one. `check()` — update_runtime.py:359
-- The newest release that is newer than this one and was not recalled. `offer()` — update_runtime.py:380
-- `recalled()` — update_runtime.py:390
-- `notes_of(version, language)` — update_runtime.py:396
-- Get the offered version and hand over to the installing process, which stops this server a `install(asked_by, auto)` — update_runtime.py:538
-- Go back to the version before the last update. `rollback(asked_by)` — update_runtime.py:545
-- `previous_version()` — update_runtime.py:550
-- `result_text(result, language)` — update_runtime.py:557
-- After the restart: say in the chat how the update went, once, and remember a version that `tell_result()` — update_runtime.py:566
-- One turn of the background look: the daily check and, if allowed, the installation. `look_once()` — update_runtime.py:601
-- `start_update_watch()` — update_runtime.py:633
-- `stop_update_watch()` — update_runtime.py:642
-- What there is to say about the version, from the list this home already has. `report(language)` — update_runtime.py:652
-- Whether this answer of Cepuk ended with the offer to update. `is_offer(said)` — update_runtime.py:665
-- Do what was asked and say what comes of it. `act(action, asked_by, language)` — update_runtime.py:671
-- The skill ``core_update``: the model read what the person wants into the slot ``action``. `handle_core_update(slots, message, project, user_id, session_id, cpath, language)` — update_runtime.py:689
-- Everything the settings gear shows about the version. `page_state(language)` — update_runtime.py:703
+- `text(key, language)` — update_runtime.py:222
+- ``{"ok": True, "index": …}`` only when ``sig_b64`` is the ed25519 signature of exactly `verify_release_list(raw, sig_b64, public_pem)` — update_runtime.py:233
+- May this version take part in Mesh? Not when it was recalled or is older than the list's `version_gate(version, index, language)` — update_runtime.py:274
+- The installed version; "" in a checkout of the source code. `core_version()` — update_runtime.py:289
+- The last list that passed the signature check; {} before the first one. `load_index()` — update_runtime.py:297
+- `auto_update_enabled()` — update_runtime.py:310
+- `set_auto_update(enabled)` — update_runtime.py:314
+- Fetch the list now. "" or the reason why this home still knows only the old one. `check()` — update_runtime.py:362
+- The newest release that is newer than this one and was not recalled. `offer()` — update_runtime.py:383
+- `recalled()` — update_runtime.py:393
+- `notes_of(version, language)` — update_runtime.py:399
+- Get the offered version and hand over to the installing process, which stops this server a `install(asked_by, auto)` — update_runtime.py:541
+- Go back to the version before the last update. `rollback(asked_by)` — update_runtime.py:548
+- `previous_version()` — update_runtime.py:553
+- `result_text(result, language)` — update_runtime.py:560
+- After the restart: say in the chat how the update went, once, and remember a version that `tell_result()` — update_runtime.py:569
+- One turn of the background look: the daily check, then the installation if it is allowed, `look_once()` — update_runtime.py:624
+- `start_update_watch()` — update_runtime.py:662
+- `stop_update_watch()` — update_runtime.py:671
+- What there is to say about the version, from the list this home already has. `report(language)` — update_runtime.py:681
+- Whether this answer of Cepuk ended with the offer to update. `is_offer(said)` — update_runtime.py:694
+- Do what was asked and say what comes of it. `act(action, asked_by, language)` — update_runtime.py:700
+- The skill ``core_update``: the model read what the person wants into the slot ``action``. `handle_core_update(slots, message, project, user_id, session_id, cpath, language)` — update_runtime.py:718
+- Everything the settings gear shows about the version. `page_state(language)` — update_runtime.py:735
 
 ## voice_fillers_runtime (129 lines)
 Short natural phrases the agent says while it is working, per language, for the hands-free talk mode.

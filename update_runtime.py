@@ -55,6 +55,9 @@ DAY = 86400
 FIRST_LOOK_SECONDS = 600
 LOOK_EVERY_SECONDS = 1800
 QUIET_SECONDS = 1800
+# The news of a version only waits for a pause in the talk, and looks for one more often.
+NOTICE_QUIET_SECONDS = 300
+CHAT_SESSION = "chat"  # the one conversation of the chat page
 INDEX_MAX_BYTES = 1_000_000
 ARCHIVE_MAX_BYTES = 500_000_000
 UNPACKED_MAX_BYTES = 1_500_000_000
@@ -574,17 +577,18 @@ def tell_result() -> None:
     unwanted = result.get("from") if result.get("kind") == "rollback" else result.get("version")
     if unwanted and bool(result.get("ok")) == (result.get("kind") == "rollback"):
         _remember(skip=sorted({*_state().get("skip", []), str(unwanted)}))
-    from memory_runtime import add_episode
+    from memory_runtime import UNASKED, add_episode
 
     where = result.get("asked_by") or {}
     add_episode(foundation_runtime._p(where.get("project")), "assistant",
                 result_text(result, where.get("language")), where.get("session"),
-                where.get("user") or foundation_runtime.OWNER_USER_ID, where.get("path"))
+                where.get("user") or foundation_runtime.OWNER_USER_ID, where.get("path"),
+                meta_text=UNASKED)
 
 
 # ------------------------------------------------------------------ the daily look
 
-def _nobody_is_talking() -> bool:
+def _nobody_is_talking(quiet: float = QUIET_SECONDS) -> bool:
     import infra.db as dbi
     import memory_maintenance_trigger_runtime
 
@@ -595,21 +599,45 @@ def _nobody_is_talking() -> bool:
         last = connection.execute("SELECT MAX(ts) FROM episodes WHERE role = 'user'").fetchone()[0]
     finally:
         connection.close()
-    return time.time() - float(last or 0) > QUIET_SECONDS
+    return time.time() - float(last or 0) > quiet
 
 
-def look_once() -> None:
-    """One turn of the background look: the daily check and, if allowed, the installation."""
+def _tell_the_offer(release: Dict[str, Any]) -> bool:
+    """Write the news of this version into the owner's chat, once; False while they are talking.
+
+    It stands in the conversation of the page, so a plain «yes» there installs it."""
+    if _state().get("announced") == release["version"]:
+        return True
+    if not _nobody_is_talking(NOTICE_QUIET_SECONDS):
+        return False
+    import cepuk_report_runtime
+    import memory_runtime
+
+    project = foundation_runtime._p(None)
+    _remember(announced=release["version"])
+    memory_runtime.add_episode(project, "assistant", report(cepuk_report_runtime.message_language(project)),
+                               CHAT_SESSION, foundation_runtime.OWNER_USER_ID, None,
+                               meta_text=memory_runtime.UNASKED)
+    return True
+
+
+def look_once() -> bool:
+    """One turn of the background look: the daily check, then the installation if it is allowed,
+    else the news in the chat. True when that news still waits for a pause in the talk."""
     if _from_source() or cepuk_settings.get("update.check", True) is False:
-        return
+        return False
     if not 0 <= time.time() - float(_state().get("last_look") or 0) < DAY:
         check()
     release = offer()
-    if (release and auto_update_enabled() and release["version"] not in _state().get("skip", [])
-            and _nobody_is_talking()):
+    if not release or release["version"] in _state().get("skip", []):
+        return False
+    if not auto_update_enabled():
+        return not _tell_the_offer(release)
+    if _nobody_is_talking():
         done = install(auto=True)
         if not done["ok"]:
             log.warning("the update to %s was not installed: %s", done["version"], done["reason"])
+    return False
 
 
 def _loop(stop: threading.Event) -> None:
@@ -625,7 +653,8 @@ def _loop(stop: threading.Event) -> None:
     while not stop.wait(pause):
         pause = LOOK_EVERY_SECONDS
         try:
-            look_once()
+            if look_once():
+                pause = NOTICE_QUIET_SECONDS
         except Exception:  # noqa: BLE001 - tomorrow is another day
             log.exception("looking for a new version failed")
 
@@ -696,8 +725,11 @@ def handle_core_update(slots: Any, message: str, project: str, user_id: str, ses
         action = "check"
     elif not mission_runtime.is_owner(project, user_id):
         return text("owner_only", language)
-    return act(action, {"project": project, "user": user_id, "session": session_id, "path": cpath,
+    said = act(action, {"project": project, "user": user_id, "session": session_id, "path": cpath,
                         "language": language}, language)
+    if is_offer(said) and mission_runtime.is_owner(project, user_id):
+        _remember(announced=offer()["version"])  # the owner has just read it
+    return said
 
 
 def page_state(language: Optional[str] = None) -> Dict[str, Any]:

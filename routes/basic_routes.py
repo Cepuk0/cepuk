@@ -127,6 +127,25 @@ def chat_resume(
     )
 
 
+@router.get("/chat/unasked")
+def chat_unasked(project: Optional[str] = None, user: Optional[str] = None, after: int = 0) -> JSONResponse:
+    """What Cepuk wrote by himself after this line, for a chat that is already open."""
+    import memory_runtime
+
+    conn = dbi.db_conn(foundation_runtime._p(project))
+    try:
+        rows = conn.execute(
+            "SELECT id, role, content AS text, ts AS time FROM episodes"
+            " WHERE role = 'assistant' AND meta_text = ? AND user_id = ? AND id > ?"
+            " ORDER BY id DESC LIMIT ?",
+            (memory_runtime.UNASKED, foundation_runtime._uid(user), after, RESUME_WINDOW),
+        ).fetchall()
+    finally:
+        conn.close()
+    return JSONResponse({"messages": [dict(row) for row in reversed(rows)]},
+                        headers={"Cache-Control": "no-store"})
+
+
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request = None, project: Optional[str] = None) -> HTMLResponse:
     name = foundation_runtime._p(project)
