@@ -3577,6 +3577,7 @@ function pollForMessages(jobId) {
       answer(dropBox);
       removeThinkingIndicator();
       addMessageToChat("agent", data.result.reply, withDurations, totalSeconds);
+      if (typeof stripRefresh === "function") stripRefresh();   // the answer may have changed an open card
       // this question has its own answer now: it is no longer pending and this recording must not start a new job
       const answeredKey = job.recording || job.transcript || "";
       answeredTranscripts.add(answeredKey);

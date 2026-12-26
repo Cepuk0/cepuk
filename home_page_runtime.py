@@ -619,6 +619,7 @@ function stripShow(key) {
   stripPlacePanel(panel);
   panel.hidden = false;
   STRIP_OPEN = key;
+  stripRefresh();
   document.querySelectorAll("[data-strip]").forEach(function (entry) {
     entry.classList.toggle("active", entry.getAttribute("data-strip") === key);
   });
@@ -629,10 +630,20 @@ function stripClose() {
   STRIP_OPEN = "";
   document.querySelectorAll("[data-strip]").forEach(function (entry) { entry.classList.remove("active"); });
 }
-async function stripLoad() {
+async function stripFetch() {
   var response = await fetch(STRIP_API);
   var answer = await response.json();
   STRIP_BLOCKS = answer.cards || answer;
+}
+async function stripRefresh() {
+  // An open sheet shows what is true now, not what was true when the page was opened.
+  if (!STRIP_OPEN) return;
+  try { await stripFetch(); } catch (error) { return; }
+  var block = STRIP_BLOCKS[STRIP_OPEN];
+  if (block) document.getElementById("strip-body").innerHTML = dataFor(STRIP_OPEN, block);
+}
+async function stripLoad() {
+  await stripFetch();
   STRIP_KEYS.forEach(function (key) {
     var entry = document.querySelector('[data-strip="' + key + '"]');
     var block = STRIP_BLOCKS[key];

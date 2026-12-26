@@ -57,6 +57,9 @@ The installer checks the computer before it changes anything, installs
 [Ollama](https://ollama.com) if it is missing, downloads the one model that suits your computer and
 opens the chat. `--try-anyway` tries the smallest model on a weaker computer.
 
+**On the phone and tablet** there is nothing to install: Cepuk runs on the computer, and the phone opens it
+in the browser over your home Wi-Fi. The handbook shows the one setting this needs.
+
 Everything step by step: [English](docs/handbook/install.en.md) ·
 [Deutsch](docs/handbook/install.de.md) · [Русский](docs/handbook/install.ru.md).
 When something does not work: [English](docs/handbook/help.en.md) ·

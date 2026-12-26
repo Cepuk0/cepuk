@@ -17,9 +17,13 @@ A missing or broken YAML never raises: it reads as empty settings.
 
 from __future__ import annotations
 
+import ctypes
 import os
+import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List
+from zoneinfo import ZoneInfo
 
 import core_context
 
@@ -151,6 +155,44 @@ def home_place() -> Dict[str, Any]:
 
 def timezone_name() -> str:
     return get("timezone", "") or ""
+
+
+def _windows_timezone() -> str:
+    """Windows calls its zones «Russian Standard Time»; its own ICU library knows the common name."""
+    name, status = ctypes.create_unicode_buffer(128), ctypes.c_int(0)
+    try:
+        ctypes.CDLL("icu.dll").ucal_getDefaultTimeZone(name, len(name), ctypes.byref(status))
+    except (OSError, AttributeError):
+        return ""
+    return name.value if status.value <= 0 else ""
+
+
+def _linked_timezone() -> str:
+    """Linux and macOS: /etc/localtime points at the file of the zone."""
+    try:
+        target = os.readlink("/etc/localtime")
+    except OSError:
+        return ""
+    return re.split(r"zoneinfo[^/]*/", target)[-1]
+
+
+def system_timezone() -> str:
+    """The zone of this computer by its full name («Europe/Moscow»).
+
+    The short name of the clock is only the last resort: «MSK», «CEST» and every name Windows
+    uses are unknown to ZoneInfo, and the home would live by UTC, hours away from its own clock."""
+    names = (lambda: os.environ.get("TZ", "").lstrip(":"),
+             _windows_timezone if os.name == "nt" else _linked_timezone,
+             lambda: str(datetime.now().astimezone().tzinfo))
+    for read in names:
+        name = read()
+        try:
+            if name:
+                ZoneInfo(name)
+                return name
+        except Exception:  # noqa: BLE001 - an unknown name: ask the next one
+            continue
+    return "UTC"
 
 
 def agent_name() -> str:

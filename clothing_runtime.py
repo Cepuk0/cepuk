@@ -54,6 +54,7 @@ WORDS: Dict[str, Dict[str, Any]] = {
             "line_start": "Окно",
             "weather_now": "Сейчас погода",
             "until": "До",
+            "until_tomorrow": "До завтра {time}",
             "no_rain": "без дождя",
             "rain_possible": "возможен дождь",
             "window": "в окне",
@@ -122,6 +123,7 @@ WORDS: Dict[str, Dict[str, Any]] = {
             "line_start": "Fenster",
             "weather_now": "Wetter jetzt",
             "until": "Bis",
+            "until_tomorrow": "Bis morgen {time}",
             "no_rain": "ohne Regen",
             "rain_possible": "Regen möglich",
             "window": "im Fenster",
@@ -190,6 +192,7 @@ WORDS: Dict[str, Dict[str, Any]] = {
             "line_start": "Window",
             "weather_now": "Weather now",
             "until": "Until",
+            "until_tomorrow": "Until tomorrow {time}",
             "no_rain": "no rain",
             "rain_possible": "rain possible",
             "window": "in the window",
@@ -677,8 +680,17 @@ def _wind_word(wordbook: Dict[str, Any], rules: Dict[str, bool]) -> str:
     return labels["wind_strong"] if rules.get("wind") else labels["wind_light"]
 
 
-def _weather_line(wordbook: Dict[str, Any], hour: Optional[Dict[str, Any]], end_dt: datetime,
-                  rules: Dict[str, bool], rain_chance: Optional[float]) -> str:
+def _until(wordbook: Dict[str, Any], start_dt: datetime, end_dt: datetime) -> str:
+    """Where the window ends. «Until 22:43», said at 22:43, needs the word tomorrow."""
+    labels = wordbook["labels"]
+    clock = end_dt.strftime("%H:%M")
+    if clock != "00:00" and end_dt.date() == start_dt.date() + timedelta(days=1):
+        return labels["until_tomorrow"].format(time=clock)
+    return f"{labels['until']} {clock}"
+
+
+def _weather_line(wordbook: Dict[str, Any], hour: Optional[Dict[str, Any]], start_dt: datetime, end_dt: datetime,
+                  rules: Dict[str, bool], rain_chance: Optional[float], sunset: Optional[datetime] = None) -> str:
     labels = wordbook["labels"]
     if hour is None:
         return f"{labels['weather_now']}: {wordbook['no_data']}"
@@ -696,8 +708,8 @@ def _weather_line(wordbook: Dict[str, Any], hour: Optional[Dict[str, Any]], end_
     line = f"{labels['weather_now']}: {parts[0]} °C, " + ", ".join(parts[1:]) + "."
     if rain_chance is not None:
         rain_part = _rain_part(labels, rules, _condition(wordbook, hour, mm))
-        window = f"{labels['until']} {end_dt.strftime('%H:%M')} {rain_part} ({round(rain_chance)} %)"
-        if rules.get("after_sunset"):
+        window = f"{_until(wordbook, start_dt, end_dt)} {rain_part} ({round(rain_chance)} %)"
+        if rules.get("after_sunset") and not (sunset and start_dt >= sunset):
             window += f", {labels['after_sunset']}"
         line += f" {window}."
     return line
@@ -795,10 +807,11 @@ def advise(
     if asked is not None:
         summary = _day_line(wordbook, asked, start_dt, end_dt, stats, rules, day_row, len(forecast_days), whole_day)
         if day_row is None and now_hour is not None:
-            current_line = _weather_line(wordbook, now_hour, end_dt, rules, None)
+            current_line = _weather_line(wordbook, now_hour, start_dt, end_dt, rules, None)
     else:
         source = now_hour or (window_hours[0] if window_hours else None)
-        summary = _weather_line(wordbook, source, end_dt, rules, stats["rain_prob"] if window_hours else None)
+        summary = _weather_line(wordbook, source, start_dt, end_dt, rules,
+                                stats["rain_prob"] if window_hours else None, stats.get("sunset"))
 
     return {"summary": summary, "per_person": per_person, "take_along": take_along, "current_line": current_line}
 

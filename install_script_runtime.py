@@ -611,6 +611,8 @@ def pull_model(address: str, model: str, log: Any, size_gb: float = 0.0) -> str:
                         parts[news["digest"]] = (news.get("completed") or 0, news["total"])
                         shown = _show_progress(parts, shown, size_gb * 1e9)
                     if news.get("status") == "success":
+                        if parts:   # we were told a rounded size: what came is the whole
+                            _show_progress(parts, shown)
                         _end_progress()
                         return ""
             reason = f"HTTP {answer.status_code}"

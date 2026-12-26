@@ -1,7 +1,7 @@
 # Code map of Cepuk
 
 Written by a program from the sources; do not edit it by hand.
-Fingerprint of the sources: 0dd882bef978
+Fingerprint of the sources: 60849f9a571d
 
 ## action_execution_runtime (99 lines)
 Runs a stored action set: checks that it may run, then does its actions one by one.
@@ -193,23 +193,24 @@ Used by: computer_control_runtime, computer_system_runtime, install_script_runti
 - Stop this folder's server, politely first. ``reason`` "not_running" is fine too. `stop(wait)` — cepuk_service_runtime.py:525
 - `main(argv)` — cepuk_service_runtime.py:553
 
-## cepuk_settings_runtime (191 lines)
+## cepuk_settings_runtime (233 lines)
 The settings of the home, read in one place.
 
 Used by: browser_guard_runtime, cepuk_report_runtime, cepuk_service_runtime, computer_control_runtime, context_runtime, family_runtime, foundation_runtime, home_assistant_runtime, infra.tool_runtime, mesh_card_runtime, mesh_policy_runtime, mesh_transport_runtime, mission_runtime, model_profile_runtime, reflection_runtime, routes.basic_routes, update_runtime, voice_retention_runtime, weather_runtime
 
-- The YAML path, resolved at call time. `config_path()` — cepuk_settings_runtime.py:61
-- One setting: env > config/cepuk.yaml > neutral default > `default`. `get(key, default)` — cepuk_settings_runtime.py:109
-- The effective settings as one dict (merged env + YAML + defaults). `settings()` — cepuk_settings_runtime.py:128
-- The owner's place: {name, lat, lon}; empty name and None coords when unset. `home_place()` — cepuk_settings_runtime.py:143
-- `timezone_name()` — cepuk_settings_runtime.py:152
-- `agent_name()` — cepuk_settings_runtime.py:156
-- `language()` — cepuk_settings_runtime.py:160
-- The language somebody really set in the file; "" when the default speaks. `chosen_language()` — cepuk_settings_runtime.py:164
-- `model_url(name)` — cepuk_settings_runtime.py:170
-- `http_host()` — cepuk_settings_runtime.py:174
-- The names, besides the usual ones of a home network, under which people open Cepuk. `http_names()` — cepuk_settings_runtime.py:178
-- `http_port()` — cepuk_settings_runtime.py:186
+- The YAML path, resolved at call time. `config_path()` — cepuk_settings_runtime.py:65
+- One setting: env > config/cepuk.yaml > neutral default > `default`. `get(key, default)` — cepuk_settings_runtime.py:113
+- The effective settings as one dict (merged env + YAML + defaults). `settings()` — cepuk_settings_runtime.py:132
+- The owner's place: {name, lat, lon}; empty name and None coords when unset. `home_place()` — cepuk_settings_runtime.py:147
+- `timezone_name()` — cepuk_settings_runtime.py:156
+- The zone of this computer by its full name («Europe/Moscow»). `system_timezone()` — cepuk_settings_runtime.py:179
+- `agent_name()` — cepuk_settings_runtime.py:198
+- `language()` — cepuk_settings_runtime.py:202
+- The language somebody really set in the file; "" when the default speaks. `chosen_language()` — cepuk_settings_runtime.py:206
+- `model_url(name)` — cepuk_settings_runtime.py:212
+- `http_host()` — cepuk_settings_runtime.py:216
+- The names, besides the usual ones of a home network, under which people open Cepuk. `http_names()` — cepuk_settings_runtime.py:220
+- `http_port()` — cepuk_settings_runtime.py:228
 
 ## cepuk_watch_runtime (568 lines)
 Watches the missions of a connected lab in the background and brings their questions to the chat.
@@ -336,22 +337,22 @@ Used by: routes.chat_routes
 - `prepare_chat_request_context(req, app_obj)` — chat_route_runtime.py:15
 - `parse_chat_command_context(raw_msg, command_runtime_module)` — chat_route_runtime.py:44
 
-## clothing_runtime (822 lines)
+## clothing_runtime (835 lines)
 What to put on and what to take along, from the forecast of the hours that were asked about.
 
 Used by: home_cards_runtime, weather_runtime
 
-- `words(language)` — clothing_runtime.py:264
-- `season_of(dt)` — clothing_runtime.py:268
-- General advice for the season, used when the forecast itself is not available. `season_advice(dt, language)` — clothing_runtime.py:273
-- What the person is shown when the forecast is not available. `failure_answer(error, dt, language, source)` — clothing_runtime.py:296
-- `band(feels_like)` — clothing_runtime.py:311
-- `to_dt(value, tz)` — clothing_runtime.py:326
-- The asked time window: the asked day, a named part of it, a clock time, else the next 3 hours. `parse_window(message, now, tz)` — clothing_runtime.py:341
-- The day the person asked about, as the start of that day, or None. `asked_day(message, now, tz)` — clothing_runtime.py:473
-- The weekend days still ahead of the base, as start-of-day datetimes, in order. `weekend_days(text, base, tz)` — clothing_runtime.py:480
-- Deterministic advice for the asked window: summary, per_person, take_along. `advise(forecast, start, end, people, language, timezone, day)` — clothing_runtime.py:706
-- Short human answer: the weather now, one bullet per person, then what to take along. `format_answer(advice, language)` — clothing_runtime.py:806
+- `words(language)` — clothing_runtime.py:267
+- `season_of(dt)` — clothing_runtime.py:271
+- General advice for the season, used when the forecast itself is not available. `season_advice(dt, language)` — clothing_runtime.py:276
+- What the person is shown when the forecast is not available. `failure_answer(error, dt, language, source)` — clothing_runtime.py:299
+- `band(feels_like)` — clothing_runtime.py:314
+- `to_dt(value, tz)` — clothing_runtime.py:329
+- The asked time window: the asked day, a named part of it, a clock time, else the next 3 hours. `parse_window(message, now, tz)` — clothing_runtime.py:344
+- The day the person asked about, as the start of that day, or None. `asked_day(message, now, tz)` — clothing_runtime.py:476
+- The weekend days still ahead of the base, as start-of-day datetimes, in order. `weekend_days(text, base, tz)` — clothing_runtime.py:483
+- Deterministic advice for the asked window: summary, per_person, take_along. `advise(forecast, start, end, people, language, timezone, day)` — clothing_runtime.py:718
+- Short human answer: the weather now, one bullet per person, then what to take along. `format_answer(advice, language)` — clothing_runtime.py:819
 
 ## command_runtime (45 lines)
 Reads slash commands and short words of consent such as «да», "ja" or "ok".
@@ -527,7 +528,7 @@ Used by: cepuk_mentor_runtime, cepuk_report_runtime, home_page_runtime, panel_ru
 - The lines the chat has for this project, as its owner reads them. Reading the card marks `chat_card(project, language)` — home_cards_runtime.py:565
 - Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — home_cards_runtime.py:661
 
-## home_page_runtime (916 lines)
+## home_page_runtime (927 lines)
 The /home card grid page (the home center v1 for the tablet in the hall and the phone).
 
 Used by: cepuk_mentor_runtime, routes.basic_routes, routes.home_routes, routes.mind_routes, routes.notes_routes, routes.panel_routes, routes.speed_routes, routes.status_page_routes, routes.update_routes, speed_summary_runtime
@@ -543,10 +544,10 @@ Used by: cepuk_mentor_runtime, routes.basic_routes, routes.home_routes, routes.m
 - The top of a page that is not the home page itself: the house link of its own language, the `page_header_html(lang)` — home_page_runtime.py:547
 - Put the house header of this language into a page another module built: its house rules go `insert_page_header(html, lang)` — home_page_runtime.py:553
 - The strip of cards above the chat: one chip per card with `data-strip` in one compact row, `card_strip_html(lang)` — home_page_runtime.py:582
-- The script of the strip: the words of the block are the wordbook of this module, the names of `card_strip_script(lang)` — home_page_runtime.py:651
-- The whole page: one card per block, each card carrying only its own block. `render_home_page(payload)` — home_page_runtime.py:666
-- The page as it answers at once: the frame and one empty card per block. No source is read `render_home_skeleton(payload)` — home_page_runtime.py:696
-- The simple weather page: the now the source reports, the hours of today, tomorrow, and the `render_weather_page(payload)` — home_page_runtime.py:850
+- The script of the strip: the words of the block are the wordbook of this module, the names of `card_strip_script(lang)` — home_page_runtime.py:662
+- The whole page: one card per block, each card carrying only its own block. `render_home_page(payload)` — home_page_runtime.py:677
+- The page as it answers at once: the frame and one empty card per block. No source is read `render_home_skeleton(payload)` — home_page_runtime.py:707
+- The simple weather page: the now the source reports, the hours of today, tomorrow, and the `render_weather_page(payload)` — home_page_runtime.py:861
 
 ## infra.db (432 lines)
 The SQLite database of a project: its tables, their upgrades, and connections that wait instead of failing when the file is busy.
@@ -615,7 +616,7 @@ Used by: install_script_runtime, mesh_chat_runtime, routes.chat_routes, this_com
 - The one model profile that fits (``model_profile_runtime.PROFILES``). `choose_profile(machine)` — install_requirements_runtime.py:279
 - The stop in plain words, with the way around it where there is one. `message(found, language)` — install_requirements_runtime.py:294
 
-## install_script_runtime (775 lines)
+## install_script_runtime (777 lines)
 Installs Cepuk: the one installer for Linux, macOS and Windows.
 
 Used by: —
@@ -638,13 +639,13 @@ Used by: —
 - `start_ollama(program)` — install_script_runtime.py:560
 - The script of Ollama needs these; a fresh Linux often comes without them. `install_tools(names)` — install_script_runtime.py:575
 - Download the model through the engine; "" when it is here, else the reason. The engine `pull_model(address, model, log, size_gb)` — install_script_runtime.py:593
-- The desktop as the person sees it; Windows may keep it in OneDrive. `desktop_folder()` — install_script_runtime.py:643
-- `write_shortcut(url)` — install_script_runtime.py:661
-- List Cepuk among the installed apps of Windows, with its own way to remove it. `add_windows_app()` — install_script_runtime.py:680
-- Without a screen Python would open a text browser inside this very window. `can_show_browser()` — install_script_runtime.py:698
-- Take the name of the person out of a text that will be shown to strangers. `redact_personal(content)` — install_script_runtime.py:704
-- The file for the forum. Of the server's log it shows only the start that has just failed: `write_report(machine, problem, server_log_from)` — install_script_runtime.py:723
-- `main(argv)` — install_script_runtime.py:740
+- The desktop as the person sees it; Windows may keep it in OneDrive. `desktop_folder()` — install_script_runtime.py:645
+- `write_shortcut(url)` — install_script_runtime.py:663
+- List Cepuk among the installed apps of Windows, with its own way to remove it. `add_windows_app()` — install_script_runtime.py:682
+- Without a screen Python would open a text browser inside this very window. `can_show_browser()` — install_script_runtime.py:700
+- Take the name of the person out of a text that will be shown to strangers. `redact_personal(content)` — install_script_runtime.py:706
+- The file for the forum. Of the server's log it shows only the start that has just failed: `write_report(machine, problem, server_log_from)` — install_script_runtime.py:725
+- `main(argv)` — install_script_runtime.py:742
 
 ## lab_question_runtime (273 lines)
 Lab question runtime — the question a lab mission asks its owner.
@@ -1731,34 +1732,34 @@ Used by: routes.chat_routes
 - On a person's request: delete exactly THIS person's clips and cards, whatever their `delete_for_user(project, user_id)` — voice_retention_runtime.py:184
 - How much of each person's voice is stored and for how long, or — on the person's own `handle_voice_library_request(slots, text, project, user_id, session_id, cpath, language)` — voice_retention_runtime.py:270
 
-## weather_runtime (1010 lines)
+## weather_runtime (1005 lines)
 The weather: the forecast from Open-Meteo, the place of the home, and advice on clothing.
 
 Used by: cepuk_mentor_runtime, cepuk_report_runtime, chat_conversation_router_runtime, chat_multi_request_runtime, clothing_runtime, context_runtime, home_cards_runtime, home_page_runtime, lab_question_runtime, memory_request_runtime, routes.chat_routes, routes.home_routes, routes.status_page_routes, semantic_writeback_runtime, shopping_list_runtime, speed_summary_runtime, status_page_runtime
 
 - The timezone the forecast is spoken in: the owner's setting, else the system zone. `timezone()` — weather_runtime.py:188
-- The place the forecast is taken for: the town said in the chat, else the settings; `home_place(project)` — weather_runtime.py:209
-- `place_path(project)` — weather_runtime.py:221
-- The home as the person named it in the chat, in full; empty when it was never said. `said_home(project)` — weather_runtime.py:225
-- Forget the home named in the chat; a place written into the settings stays. `forget_home(project)` — weather_runtime.py:234
-- The question for the town, in the language of the page or of the answer. `city_ask(language)` — weather_runtime.py:243
-- Whether this answer of Cepuk was the question for the town. `is_city_ask(text)` — weather_runtime.py:248
-- The town a person named: (place, error). `find_place(name, language)` — weather_runtime.py:253
-- The skill ``home_city``: remember the town of the home and answer with its weather. `handle_home_city(slots, project, language)` — weather_runtime.py:323
-- `cache_path(project)` — weather_runtime.py:343
-- `cache_key(lat, lon, hours)` — weather_runtime.py:347
-- `load_cache(project, key, now_ts)` — weather_runtime.py:351
-- `save_cache(project, key, data, now_ts)` — weather_runtime.py:373
-- Forecast for a place: parsed hourly/daily values, cached per key for 1800 s. `forecast(lat, lon, hours, project, window, town)` — weather_runtime.py:495
-- Chat tool: forecast of the asked window + deterministic clothing advice. `tool_weather_outfit(project, message, language, lat, lon, people, start, end, hours, mount, now, day, place)` — weather_runtime.py:594
-- A short plain question about the forecast or the clothes for it, clear without the model. `is_weather_question(msg)` — weather_runtime.py:699
-- Whether the rules know every word of the question, so that it surely names no other place. `is_plain_question(msg)` — weather_runtime.py:710
-- The places the model read in the message: [""] when it named none, HOME for the home. `asked_places(decisions)` — weather_runtime.py:730
-- True when the message is about what the agent itself said or sent, or about its own `is_answer_complaint(msg)` — weather_runtime.py:783
-- A message that asks for the forecast or for the clothing advice. `is_weather_request(msg)` — weather_runtime.py:816
-- `followup_records_path(project)` — weather_runtime.py:825
-- `load_followup_records(project)` — weather_runtime.py:833
-- Remember that this chat got a weather answer, so a bare follow-up can be gated, and the `note_weather_answer(project, session_id, user_id, cpath, ts, town)` — weather_runtime.py:844
-- `weather_was_just_told(project, session_id, user_id, cpath, now_ts)` — weather_runtime.py:868
-- A short message that names no weather, but names a day or a part of the day, and `is_weather_followup(msg, project, session_id, user_id, cpath, now_ts, max_age_seconds)` — weather_runtime.py:879
-- Answer a weather / what-to-wear question without the model. `handle_natural_weather_question()` — weather_runtime.py:899
+- The place the forecast is taken for: the town said in the chat, else the settings; `home_place(project)` — weather_runtime.py:204
+- `place_path(project)` — weather_runtime.py:216
+- The home as the person named it in the chat, in full; empty when it was never said. `said_home(project)` — weather_runtime.py:220
+- Forget the home named in the chat; a place written into the settings stays. `forget_home(project)` — weather_runtime.py:229
+- The question for the town, in the language of the page or of the answer. `city_ask(language)` — weather_runtime.py:238
+- Whether this answer of Cepuk was the question for the town. `is_city_ask(text)` — weather_runtime.py:243
+- The town a person named: (place, error). `find_place(name, language)` — weather_runtime.py:248
+- The skill ``home_city``: remember the town of the home and answer with its weather. `handle_home_city(slots, project, language)` — weather_runtime.py:318
+- `cache_path(project)` — weather_runtime.py:338
+- `cache_key(lat, lon, hours)` — weather_runtime.py:342
+- `load_cache(project, key, now_ts)` — weather_runtime.py:346
+- `save_cache(project, key, data, now_ts)` — weather_runtime.py:368
+- Forecast for a place: parsed hourly/daily values, cached per key for 1800 s. `forecast(lat, lon, hours, project, window, town)` — weather_runtime.py:490
+- Chat tool: forecast of the asked window + deterministic clothing advice. `tool_weather_outfit(project, message, language, lat, lon, people, start, end, hours, mount, now, day, place)` — weather_runtime.py:589
+- A short plain question about the forecast or the clothes for it, clear without the model. `is_weather_question(msg)` — weather_runtime.py:694
+- Whether the rules know every word of the question, so that it surely names no other place. `is_plain_question(msg)` — weather_runtime.py:705
+- The places the model read in the message: [""] when it named none, HOME for the home. `asked_places(decisions)` — weather_runtime.py:725
+- True when the message is about what the agent itself said or sent, or about its own `is_answer_complaint(msg)` — weather_runtime.py:778
+- A message that asks for the forecast or for the clothing advice. `is_weather_request(msg)` — weather_runtime.py:811
+- `followup_records_path(project)` — weather_runtime.py:820
+- `load_followup_records(project)` — weather_runtime.py:828
+- Remember that this chat got a weather answer, so a bare follow-up can be gated, and the `note_weather_answer(project, session_id, user_id, cpath, ts, town)` — weather_runtime.py:839
+- `weather_was_just_told(project, session_id, user_id, cpath, now_ts)` — weather_runtime.py:863
+- A short message that names no weather, but names a day or a part of the day, and `is_weather_followup(msg, project, session_id, user_id, cpath, now_ts, max_age_seconds)` — weather_runtime.py:874
+- Answer a weather / what-to-wear question without the model. `handle_natural_weather_question()` — weather_runtime.py:894

@@ -154,7 +154,7 @@ COMPLAINT_ANSWER_ITSELF = (
 
 # No city was configured: the gate asks the owner for it instead of inventing a town.
 _CITY_ASK = {
-    "ru": "Я ещё не знаю, где ваш дом. Скажи мне город, например «мы живём в Лейпциге», — "
+    "ru": "Я ещё не знаю, где твой дом. Скажи мне город, например «мы живём в Лейпциге», — "
           "и я сразу расскажу погоду и что надеть.",
     "de": "Ich weiß noch nicht, wo ihr wohnt. Sag mir den Ort, zum Beispiel „Wir wohnen in "
           "Leipzig“, dann erzähle ich gleich vom Wetter und was ihr anziehen könnt.",
@@ -162,12 +162,12 @@ _CITY_ASK = {
           "Leipzig”, and I will tell you the weather and what to wear.",
 }
 _PLACE_SAVED = {
-    "ru": "Запомнил, ваш дом: {place}. Если это не тот город, назови его вместе со страной.",
+    "ru": "Запомнил, твой дом: {place}. Если это не тот город, назови его вместе со страной.",
     "de": "Gemerkt, ihr wohnt hier: {place}. Falls das der falsche Ort ist, nenn ihn mir mit dem Land.",
     "en": "I will remember your home: {place}. If this is the wrong town, name it with its country.",
 }
 _PLACE_KNOWN = {
-    "ru": "Ваш дом: {place}. Если это уже не так, назови мне новый город.",
+    "ru": "Твой дом: {place}. Если это уже не так, назови мне новый город.",
     "de": "Ihr wohnt hier: {place}. Falls das nicht mehr stimmt, nenn mir den neuen Ort.",
     "en": "Your home: {place}. If that is no longer right, tell me the new town.",
 }
@@ -194,12 +194,7 @@ def timezone() -> str:
             return tz
         except Exception:
             pass
-    system = str(datetime.now().astimezone().tzinfo)
-    try:
-        ZoneInfo(system)
-        return system
-    except Exception:
-        return "UTC"
+    return cepuk_settings_runtime.system_timezone()
 
 
 def _config_url() -> str:

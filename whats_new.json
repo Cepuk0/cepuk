@@ -1,5 +1,27 @@
 [
  {
+  "version": "1.1.9",
+  "date": "26.12.2026",
+  "ru": [
+   "Погода и время теперь считаются по часам вашего компьютера. Раньше на Windows, если часовой пояс не был вписан в настройки, прогноз сдвигался на несколько часов.",
+   "Назвали Cepuk свой город — открытая карточка погоды сразу это видит и больше не спрашивает.",
+   "Если прогноз заходит за полночь, Cepuk так и говорит: «до завтра 01:00».",
+   "При установке загрузка модели доходит до 100 %, а в описании сказано, как открыть Cepuk на телефоне."
+  ],
+  "de": [
+   "Wetter und Uhrzeit richten sich jetzt nach der Uhr deines Computers. Bisher war die Vorhersage unter Windows um Stunden verschoben, wenn in den Einstellungen keine Zeitzone stand.",
+   "Hast du Cepuk deinen Ort genannt, weiß es die offene Wetterkarte sofort und fragt nicht weiter.",
+   "Reicht die Vorhersage über Mitternacht, sagt Cepuk das auch: „bis morgen 01:00“.",
+   "Bei der Installation läuft das Laden des Modells bis 100 %, und die Beschreibung sagt, wie du Cepuk auf dem Handy öffnest."
+  ],
+  "en": [
+   "Weather and time now follow the clock of your computer. Until now the forecast on Windows was hours off when no time zone was set in the settings.",
+   "Once you have told Cepuk your town, the open weather card knows it at once and stops asking.",
+   "When the forecast runs past midnight, Cepuk says so: “until tomorrow 01:00”.",
+   "During installation the download of the model now reaches 100 %, and the description says how to open Cepuk on your phone."
+  ]
+ },
+ {
   "version": "1.1.8",
   "date": "26.12.2026",
   "ru": [

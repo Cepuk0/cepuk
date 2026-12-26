@@ -191,8 +191,8 @@ def owner_local_time(ts: int) -> Dict[str, str]:
         except Exception:
             zone = None
     if zone is None:
-        zone = datetime.now().astimezone().tzinfo or timezone.utc
-        tz_name = str(zone) or "UTC"
+        tz_name = cepuk_settings_runtime.system_timezone()
+        zone = ZoneInfo(tz_name)
     dt = datetime.fromtimestamp(ts, tz=zone)
     offset = dt.strftime("%z")
     zone_words = tz_name if tz_name == "UTC" else f"{tz_name}, UTC{offset[:3]}:{offset[3:]}"
