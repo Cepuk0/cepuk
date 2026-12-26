@@ -5,7 +5,7 @@
 **Домашний ИИ, который живёт на вашем компьютере, понимает вас через свою языковую модель, помнит то,
 что для вас важно, и честно говорит, когда чего-то не понял.**
 
-[**Скачать**](https://github.com/Cepuk0/cepuk-agent/releases/latest) ·
+[**Скачать**](https://github.com/Cepuk0/cepuk/releases/latest) ·
 [Установка по шагам](../docs/handbook/install.ru.md) ·
 [Посмотреть ролик](https://cepuk.de/media/demo_ru.mp4) ·
 [Форум](https://forum.cepuk.de)
@@ -47,7 +47,7 @@
 | Linux | видеокарта с памятью от 6 ГБ, 16 ГБ оперативной памяти |
 | Mac с процессором Apple, macOS 14 или новее | лучше 16 ГБ памяти, работает и с 8 ГБ |
 
-1. Скачайте `Cepuk-….zip` из [последней версии](https://github.com/Cepuk0/cepuk-agent/releases/latest) и распакуйте туда, где Cepuk
+1. Скачайте `Cepuk-….zip` из [последней версии](https://github.com/Cepuk0/cepuk/releases/latest) и распакуйте туда, где Cepuk
    будет жить.
 2. **Windows:** откройте папку `windows` и дважды щёлкните `Cepuk-Setup.cmd`.
    **Linux и Mac:** выполните в папке `bash install.sh`.
@@ -58,7 +58,7 @@
 каждая подписана, а если новая не запустится, Cepuk вернётся к прежней.
 
 Что-то не получается? [Помощь](../docs/handbook/help.ru.md), [форум](https://forum.cepuk.de)
-или [сообщение здесь](https://github.com/Cepuk0/cepuk-agent/issues/new/choose).
+или [сообщение здесь](https://github.com/Cepuk0/cepuk/issues/new/choose).
 
 ## Что уходит в интернет
 
