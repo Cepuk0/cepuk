@@ -10,6 +10,7 @@ from datetime import datetime
 
 import cepuk_settings_runtime
 import lab_status_runtime
+import small_model_runtime
 
 HISTORY_PROJECT = "project_history"
 DEEP_RECALL_MAX_CHARS = 6000
@@ -586,9 +587,10 @@ def format_messages_for_llm(ctx: Dict[str, Any], user_message: str) -> List[Dict
     # comes last, next to it, where a small model still keeps it in mind.
     parts: List[str] = [_person_line(ctx)]
     # Which model Cepuk runs on (a setting of this computer), for the model to know about itself.
+    short = small_model_runtime.active()
     try:
         import model_profile_runtime
-        profile_line = model_profile_runtime.prompt_line(lang)
+        profile_line = small_model_runtime.model_line() if short else model_profile_runtime.prompt_line(lang)
         if profile_line:
             parts.append(profile_line)
     except Exception:
@@ -671,19 +673,20 @@ def format_messages_for_llm(ctx: Dict[str, Any], user_message: str) -> List[Dict
 
     if ctx.get("recent_hours"):
         parts.append("Recent Hours (other conversations):\n" + "\n".join(
-            f"[{datetime.fromtimestamp(int(e['ts'])).strftime('%H:%M')}] {e['role']}: {e['content']}"
+            f"[{datetime.fromtimestamp(int(e['ts'])).strftime('%Y-%m-%d %H:%M')}] {e['role']}: {e['content']}"
             for e in ctx["recent_hours"]) + "\n" + _PAST_RULE)
 
     recall_eps = (ctx.get("deep_recall") or {}).get("episodes") or []
     if recall_eps:
         lines, used = [], 0
+        room = int(DEEP_RECALL_MAX_CHARS * (small_model_runtime.TALK_SHARE if short else 1))
         for e in recall_eps:
             try:
                 when = datetime.fromtimestamp(int(e.get("ts") or 0)).strftime("%Y-%m-%d")
             except Exception:
                 when = "?"
             line = f"[{when}] {e.get('role')}: {e.get('content')}"
-            if used + len(line) > DEEP_RECALL_MAX_CHARS:
+            if used + len(line) > room:
                 break
             lines.append(line)
             used += len(line)
@@ -742,7 +745,8 @@ def format_messages_for_llm(ctx: Dict[str, Any], user_message: str) -> List[Dict
 
     try:
         import skills_runtime as _skills_runtime
-        _skill = _skills_runtime.select_skill(decision)
+        # A whole book of working rules takes a processor minutes to read.
+        _skill = None if short else _skills_runtime.select_skill(decision)
         if _skill:
             parts.append(
                 f"Skill: {_skill['name']} (work by these rules)\n"
@@ -761,14 +765,15 @@ def format_messages_for_llm(ctx: Dict[str, Any], user_message: str) -> List[Dict
     now = ctx.get("time") or {}
     clock = now.get("owner_local") or now.get("iso_local") or ""
     weekday = now.get(f"owner_weekday_{lang}") or now.get("owner_weekday_en")
-    parts.append(f"Current Time: {clock}\n"
+    parts.append(small_model_runtime.time_line(clock, weekday or "") if short else
+                 f"Current Time: {clock}\n"
                  + (f"Day of the week: {weekday}\n" if weekday else "")
                  + "This is the person's own place and clock and it is authoritative: answer about the "
                  "time, the date or the day of the week from it and compute none of them yourself, name "
                  "that place if there is one, and never guess another city or timezone.")
 
     rule_line = answer_language_rule_line(decision, attachments, ui_language=ctx.get("turn_language"))
-    if rule_line:
+    if rule_line and not short:
         parts.append(rule_line)
 
     context_blob = "\n\n".join(parts)
@@ -786,8 +791,12 @@ def _talk_so_far(episodes: Optional[List[Dict[str, Any]]], user_message: str) ->
     with the last answer. The message itself is stored already and is not said twice."""
     turns = [{"role": e["role"], "content": str(e.get("content") or "")} for e in episodes or []
              if e.get("role") in ("user", "assistant") and str(e.get("content") or "").strip()]
-    if turns and turns[-1]["role"] == "user" and turns[-1]["content"].strip() == str(user_message or "").strip():
-        turns.pop()
+    said = str(user_message or "").strip()
+    if turns and turns[-1]["role"] == "user":
+        last = turns[-1]["content"].strip()
+        # A long message stands there cut (newest_that_fit) and is still the same one.
+        if last == said or (last.endswith(" […]") and said.startswith(last[:-4].strip())):
+            turns.pop()
     return turns
 
 def _report_semantic_skip(journal, debug: Dict[str, Any], reason: Optional[str], budget_s: float) -> None:
@@ -999,7 +1008,8 @@ def build_context(project: str, user_id: str, message: str, session_id: str, con
     return {
         # First, so that no plugin can replace a key of the core below.
         **plugin_blocks,
-        "system_policy": f"Your name is {cepuk_settings_runtime.agent_name()}. " + SYSTEM_POLICY,
+        "system_policy": f"Your name is {cepuk_settings_runtime.agent_name()}. "
+                         + ("" if small_model_runtime.active() else SYSTEM_POLICY),
         "project_brief": brief,
         "working_memory": working,
         "time": tctx,

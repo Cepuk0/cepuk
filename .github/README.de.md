@@ -48,6 +48,11 @@ einfacher. Das Tempo hängt von deiner Grafikkarte ab.</sub>
 | Linux | Grafikkarte mit mindestens 6 GB Speicher, 16 GB RAM |
 | Mac mit Apple-Prozessor, macOS 14 oder neuer | 16 GB Speicher empfohlen, 8 GB gehen |
 
+**Schwächerer Computer?** Ab 8 GB Arbeitsspeicher kannst du das kleinste Modell ausprobieren. Ehrlich
+gesagt: Eine Antwort dauert eine halbe Minute bis mehrere Minuten, und schwierige Aufgaben schafft es
+kaum. Einkaufsliste, Notizen, Wetter, „merk dir“ und kurze Fragen klappen. Ob dir das reicht,
+entscheidest du: [wie es geht und was dich erwartet](../docs/handbook/install.de.md).
+
 1. Lade `Cepuk-….zip` aus der [neuesten Version](https://github.com/Cepuk0/cepuk/releases/latest) und entpacke es dorthin, wo
    Cepuk bleiben darf.
 2. **Windows:** Öffne den Ordner `windows` und starte `Cepuk-Setup.cmd` mit einem Doppelklick.

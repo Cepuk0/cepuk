@@ -614,12 +614,10 @@ def _part_word(wordbook: Dict[str, Any], start_dt: datetime) -> str:
     return labels["night_word"] if start_dt.hour < 6 or start_dt.hour >= 21 else labels["day_word"]
 
 
-def _capital_ru(wordbook: Dict[str, Any], line: str) -> str:
-    """Russian only: the first letter at the start of the line and after a period.
+def _capital(line: str) -> str:
+    """The first letter at the start of the line and after a period, in every language.
     The wordbook is not retranslated — the capital is applied when the line is built."""
-    if wordbook is not WORDS["ru"]:
-        return line
-    return re.sub(r"(^|\.\s+)([a-zа-я])", lambda m: m.group(1) + m.group(2).upper(), line)
+    return re.sub(r"(^|\.\s+)([a-zа-яäöü])", lambda m: m.group(1) + m.group(2).upper(), line)
 
 
 def _day_line(wordbook: Dict[str, Any], day_dt: datetime, start_dt: datetime, end_dt: datetime,
@@ -629,7 +627,7 @@ def _day_line(wordbook: Dict[str, Any], day_dt: datetime, start_dt: datetime, en
     labels = wordbook["labels"]
     head = f"{wordbook['weekdays'][day_dt.weekday()]}, {day_dt.day:02d}.{day_dt.month:02d}"
     if day_row is None:
-        return _capital_ru(wordbook, f"{head}: {wordbook['no_data']}, {labels['forecast_only_for'].format(n=answered_days)}")
+        return _capital(f"{head}: {wordbook['no_data']}, {labels['forecast_only_for'].format(n=answered_days)}")
     if whole_day:
         top = f"{labels['day_word']} {_number(day_row.get('temp_max'))} °C, " \
               f"{labels['night_word']} {_number(day_row.get('temp_min'))} °C"
@@ -637,8 +635,9 @@ def _day_line(wordbook: Dict[str, Any], day_dt: datetime, start_dt: datetime, en
         top = f"{_part_word(wordbook, start_dt)} {_number(stats['feels_max'])} °C"
     line = f"{head}: {top}"
     if stats.get("hour"):
-        line += f", {_condition(wordbook, stats['hour'], stats['rain_mm'])}, {_wind_word(wordbook, rules)}."
-        rain_part = labels["no_rain"] if not rules["rain"] else labels["rain_possible"]
+        condition = _condition(wordbook, stats["hour"], stats["rain_mm"])
+        line += f", {condition}, {_wind_word(wordbook, rules)}."
+        rain_part = _rain_part(labels, rules, condition)
         chance = f"{rain_part} ({round(stats['rain_prob'])} %)"
         if rules["rain"] and stats.get("rain_hour"):
             chance += f" {labels['rain_at']} {stats['rain_hour'].strftime('%H:%M')}"
@@ -649,7 +648,7 @@ def _day_line(wordbook: Dict[str, Any], day_dt: datetime, start_dt: datetime, en
         line += f" {chance}."
     else:
         line += "."
-    return _capital_ru(wordbook, line)
+    return _capital(line)
 
 
 def _condition(wordbook: Dict[str, Any], hour: Dict[str, Any], rain_mm: Optional[float]) -> str:
@@ -666,6 +665,11 @@ def _condition(wordbook: Dict[str, Any], hour: Dict[str, Any], rain_mm: Optional
         if not rain_mm:
             return labels["dry"] if code in {0, 1} else labels["cloudy"]
     return labels["dry"] if not rain_mm else labels["rain"]
+
+
+def _rain_part(labels: Dict[str, Any], rules: Dict[str, bool], condition: str) -> str:
+    """Never "rain, light wind. No rain (20 %)": a few drops need no umbrella, but they are rain."""
+    return labels["rain_possible" if rules.get("rain") or condition == labels["rain"] else "no_rain"]
 
 
 def _wind_word(wordbook: Dict[str, Any], rules: Dict[str, bool]) -> str:
@@ -691,7 +695,7 @@ def _weather_line(wordbook: Dict[str, Any], hour: Optional[Dict[str, Any]], end_
     ]
     line = f"{labels['weather_now']}: {parts[0]} °C, " + ", ".join(parts[1:]) + "."
     if rain_chance is not None:
-        rain_part = labels["no_rain"] if not rules.get("rain") else labels["rain_possible"]
+        rain_part = _rain_part(labels, rules, _condition(wordbook, hour, mm))
         window = f"{labels['until']} {end_dt.strftime('%H:%M')} {rain_part} ({round(rain_chance)} %)"
         if rules.get("after_sunset"):
             window += f", {labels['after_sunset']}"

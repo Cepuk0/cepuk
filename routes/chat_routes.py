@@ -231,13 +231,12 @@ def _rules_own_the_message(text, language, project, user_id, session_id, cpath, 
     if (command_ctx or {}).get("cmd"):
         return True
     try:
-        if notes_runtime._pending_rows(project, user_id, session_id):
-            return True
-    except Exception:
-        return True
-    try:
-        if shopping_list_runtime._pending_clear_row(project, user_id, session_id):
-            return True
+        if (notes_runtime._pending_rows(project, user_id, session_id)
+                or shopping_list_runtime._pending_clear_row(project, user_id, session_id)):
+            # «Wetter in Leipzig?» goes on to something else and leaves that question unanswered.
+            import weather_runtime
+
+            return not weather_runtime.is_weather_request(t) or weather_runtime.is_plain_question(t)
     except Exception:
         return True
     try:
@@ -265,7 +264,8 @@ def _rules_own_the_message(text, language, project, user_id, session_id, cpath, 
         if asks_the_time(t, language):
             return True
         if weather_runtime.is_weather_request(t):
-            return True
+            # «Wetter in Madrid?» is not about the home: an unknown word is the model's to read
+            return weather_runtime.is_plain_question(t)
         # The plugin gate owns its commands before any model call — «отправь робота в кухню»
         # must never wait for understanding. A word like «отправь» alone is not the robot's:
         # that is what is_trip_phrase now demands, a trip about the robot's own domain.
@@ -280,9 +280,13 @@ def _rules_own_the_message(text, language, project, user_id, session_id, cpath, 
         if mission_runtime.lab_is_connected() and mission_runtime.mission_intent_gate(t):
             return True
         if weather_runtime.is_weather_followup(t, project, session_id, user_id, cpath, now_ts=_now_followup_ts()):
-            return True
+            return weather_runtime.is_plain_question(t)
         if weather_runtime.is_answer_complaint(t):
             return True
+        # «А в Мадриде?» right after the weather names neither the weather nor a day
+        if t.endswith("?") and len(t.split()) <= 5 and weather_runtime.weather_was_just_told(
+                project, session_id, user_id, cpath, now_ts=_now_followup_ts()):
+            return False
         # A message that names none of the moved skills has nothing for them to
         # understand: the route ends at the model once for it, exactly as before.
         if not _mentions_a_moved_skill(t):
@@ -462,11 +466,14 @@ def _understood_plugin_skill(skill, slots, decision_text, project, user_id, sess
     model named this skill and its slots, the registry says which callable stands behind the
     name, and the plugin answers in human words on its own. A plugin that answers nothing
     (None) leaves the reply empty, and the route answers as it did before the plugin came.
+    So does an executor that is a gate and takes no slots: the gates below ask it in its own way.
     """
+    import inspect
+
     import skills_registry_runtime
 
     executor = skills_registry_runtime.skill_executor(skill)
-    if executor is None:
+    if executor is None or "slots" not in inspect.signature(executor).parameters:
         return ""
     reply = executor(slots=slots, text=decision_text, project=project, user_id=user_id,
                      session_id=session_id, cpath=cpath, language=language,
@@ -724,11 +731,15 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
     if asked & {"weather", "clothing"}:
         if asked - {"weather", "clothing"}:
             return None  # several requests at once are answered part by part below
+        import weather_runtime
+
         return handle_natural_weather_question(
             raw_msg=decision_text, project=project, user_id=user_id, session_id=session_id,
             cpath=cpath, now_time_context=now_time_context, chat_response=chat_response,
             add_episode=_with_the_question(stored_msg),
-            update_session_summary_if_needed=update_session_summary_if_needed, understood=True)
+            update_session_summary_if_needed=update_session_summary_if_needed, understood=True,
+            places=weather_runtime.asked_places(
+                [d for d in mine if str(d.get("skill")) in ("weather", "clothing")]))
 
     replies, skills = [], []
     pending_notes = None

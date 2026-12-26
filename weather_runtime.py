@@ -17,6 +17,7 @@ import json
 import re
 import time
 from datetime import datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from zoneinfo import ZoneInfo
@@ -44,6 +45,12 @@ CACHE_TTL_SECONDS = 1800
 CACHE_DIR = "weather"
 CACHE_FILE = "cache.json"
 PLACE_FILE = "place.json"
+BIG_TOWN = 100_000  # people: such a town is surely the one that was meant
+SMALL_TOWN = 1_000  # a guess about the ending of a name must lead at least to such a town
+RU_NAME_ENDINGS = ("а", "я", "ь", "й", "ы", "и", "о")
+HOME = "home"  # what the model writes for the home itself
+HOME_WORDS = (HOME, "дом", "дома", "zuhause", "zu hause", "at home")
+MAX_PLACES = 3
 FOLLOWUP_FILE = "followup_answers.json"
 FOLLOWUP_MAX_CHARS = 80
 FOLLOWUP_MAX_AGE_SECONDS = 300
@@ -87,6 +94,24 @@ _ASKING_WORDS = re.compile(
     r"\b(?:как\w*|что|чего|будет|сколько|скажи\w*|расскажи\w*|покажи\w*|дай\w*|узнай\w*"
     r"|wie|was|wird|gibt|kommt|sag|zeig|brauch\w*"
     r"|what|what's|whats|how|how's|will|is|tell|show|give|should)\b")
+# The other words of a plain question about the weather at home. A question with any word that is
+# not here («in Madrid», «у бабушки») may be about another place, so the model reads it first.
+_PLAIN_WORDS = frozenset("""
+а и или ли же ну там тут то это на в во с со по к ко до от для о об у за из не нет да мне нам меня нас мы я ты вы ребенку
+детям пожалуйста привет cepuk улице улицу двор дворе дома днем ночью ночь утро вечер день дня дней неделю неделе неделя
+следующую следующей следующие этой эту ближайшие ближайшее время час часа часов скоро потом теперь надо нужно ли зонт
+зонтик куртка куртку шапка шапку тепло холодно жарко ветер солнце градусов температура дождь снег мороз идет пойдет
+про дням днях взять брать собой вещи может можно можешь прогулка прогулку прогулке гулять садик школу
+der die das den dem ein eine einen und oder denn mal bitte ich wir du ihr mir uns man soll sollen sollte muss kann
+ist sind werden heute jetzt gerade draußen im am an auf für mit zu um bei nach bis von es so noch hallo tag tage tagen
+nacht nachts mittag früh spät woche wochen nächste nächsten nächster diese dieser kommenden uhr stunden bald später jacke
+schirm regenschirm mütze warm kalt heiß windig wind sonne sonnig grad temperatur regen schnee kinder kind haben hat an
+welches welche welchen über mitnehmen spaziergang rausgehen kita schule zieh ziehe ziehen
+the a an of for to in on at do does i we my me us it be going go get today now right outside like please hi hello next
+this week day days night tonight later soon hour hours need take bring umbrella coat jacket hat warm cold hot windy sunny
+sun temperature degrees kids child are and or there any
+about with walk school can you
+""".split())
 _QUESTION_MAX_WORDS = 16
 _QUESTION_BARE_WORDS = 3
 
@@ -202,43 +227,73 @@ def is_city_ask(text: Any) -> bool:
 
 
 def find_place(name: str, language: str = "en") -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-    """The town a person named: (place, error). A small model may hand the name over as it was
-    said («в Дрездене»), so a name nobody knows is tried once more without its ending."""
-    place, error = _search_place(name, language)
+    """The town a person named: (place, error).
+
+    A small model may hand the name over as it was said («в Вене»). The list of places then knows
+    a village of just that spelling or a far country that begins with it, so a Russian name is
+    looked up without its ending too, and the place where most people live is taken."""
     town, comma, rest = str(name or "").partition(",")
-    town = town.strip()
-    for cut in (1, 2):
-        stem = town[:-cut]
-        if place or error or len(stem) < 4:
-            break
-        near, error = _search_place(stem + comma + rest, language)
-        if near and near["name"].lower().startswith(stem.lower()):
-            place = near
-    return place, error
-
-
-def _search_place(name: str, language: str) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-    """The town as the public list of places knows it: (place, error).
-
-    What stands after a comma (a country, a region) picks among the towns of the same name."""
-    town, _, rest = str(name or "").partition(",")
-    town, rest = town.strip(), rest.strip().lower()
+    town = " ".join(town.split())
     if len(town) < 2:
         return None, None
-    payload, error = _get(PLACES_URL, {"name": town, "count": 10, "language": language, "format": "json"})
+    rows, error = _search_places(town, language)
     if error:
         return None, error
-    found = [row for row in (payload.get("results") or [])
-             if isinstance(row, dict) and row.get("latitude") is not None and row.get("longitude") is not None]
-    if rest:
+    if re.search(r"[а-яё]", town.lower()):
+        language = "ru"
+    said = _same_letters(town)
+    # The list also answers with other spellings and codes of a place («Rom» is Romania too):
+    # they count only when nothing bears the name itself.
+    found = [row for row in rows if _bears_the_name(said, row)] or [
+        row for row in rows if not _same_letters(row["name"]).startswith(said)]
+    if not any(_people(row) >= BIG_TOWN for row in found) and re.search(r"[а-яё]$", town.lower()):
+        for cut in (1, 2):
+            stem = town[:-cut]
+            if len(stem) < 3:
+                break
+            rows, error = _search_places(stem, language)
+            if error:
+                return None, error
+            names = {_same_letters(stem) + ending for ending in ("", *RU_NAME_ENDINGS)}
+            found += [row for row in rows if _people(row) >= SMALL_TOWN and (
+                _same_letters(row["name"]) in names or _bears_the_name(_same_letters(stem), row))]
+    wanted = _same_letters(rest.strip())
+    if wanted:
         found = [row for row in found if any(
-            rest == str(row.get(key) or "").lower() for key in ("country", "country_code", "admin1"))] or found
+            wanted == _same_letters(row.get(key)) for key in ("country", "country_code", "admin1"))] or found
     if not found:
         return None, None
-    best = found[0]
+    best = max(found, key=_people)
     parts = [str(best.get(key) or "") for key in ("name", "admin1", "country")]
-    return {"name": str(best.get("name") or town), "lat": float(best["latitude"]), "lon": float(best["longitude"]),
+    return {"name": str(best["name"]), "lat": float(best["latitude"]), "lon": float(best["longitude"]),
+            "timezone": str(best.get("timezone") or ""),
+            "town": str(best.get("feature_code") or "").startswith("PPL") and _people(best) >= SMALL_TOWN,
+            "short": ", ".join(dict.fromkeys(part for part in (parts[0], parts[2]) if part)),
             "full": ", ".join(dict.fromkeys(part for part in parts if part))}, None
+
+
+def _same_letters(text: Any) -> str:
+    return " ".join(str(text or "").lower().replace("ё", "е").split())
+
+
+def _people(row: Dict[str, Any]) -> int:
+    return int(row.get("population") or 0)
+
+
+def _bears_the_name(said: str, row: Dict[str, Any]) -> bool:
+    """«Frankfurt» is Frankfurt am Main, while «Вене» is not Venezuela."""
+    name = _same_letters(row["name"])
+    return name.startswith(said) and not name[len(said):len(said) + 1].isalpha()
+
+
+def _search_places(town: str, language: str) -> Tuple[list, Optional[str]]:
+    """The places the public list knows under this name: (rows, error)."""
+    payload, error = _get(PLACES_URL, {"name": town, "count": 10, "language": language, "format": "json"})
+    if error:
+        return [], error
+    return [row for row in (payload.get("results") or [])
+            if isinstance(row, dict) and row.get("name")
+            and row.get("latitude") is not None and row.get("longitude") is not None], None
 
 
 def handle_home_city(slots: Any, project: str, language: str = "ru") -> str:
@@ -360,7 +415,8 @@ def _window_pair(window: Any, zone: ZoneInfo) -> Optional[tuple]:
 
 
 def _parse(payload: Dict[str, Any], place: Dict[str, Any], hours_wanted: int,
-          current: Optional[datetime] = None, window: Any = None) -> Dict[str, Any]:
+          current: Optional[datetime] = None, window: Any = None,
+          clock: Optional[str] = None) -> Dict[str, Any]:
     hourly = payload.get("hourly") or {}
     daily = payload.get("daily") or {}
     times = hourly.get("time") or []
@@ -386,7 +442,7 @@ def _parse(payload: Dict[str, Any], place: Dict[str, Any], hours_wanted: int,
                 day[DAY_ALIASES[field]] = value
         days.append(day)
 
-    zone = ZoneInfo(timezone())
+    zone = ZoneInfo(clock or timezone())
     now = _nearest_hour(hours, current or datetime.now(zone), zone)
 
     window_pair = _window_pair(window, zone)
@@ -400,7 +456,7 @@ def _parse(payload: Dict[str, Any], place: Dict[str, Any], hours_wanted: int,
 
     return {
         "place": dict(place),
-        "timezone": str(payload.get("timezone") or timezone()),
+        "timezone": str(payload.get("timezone") or clock or timezone()),
         "hours": picked_hours,
         "days": days,
         "now": now,
@@ -414,21 +470,25 @@ def forecast(
     hours: int = 24,
     project: str = "agent_core",
     window: Any = None,
+    town: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Forecast for a place: parsed hourly/daily values, cached per key for 1800 s."""
+    """Forecast for a place: parsed hourly/daily values, cached per key for 1800 s.
+
+    `town` is a found place other than the home, and its hours are told by its own clock."""
+    clock = (town or {}).get("timezone") or timezone()
     out: Dict[str, Any] = {
         "ok": False,
         "cached": False,
         "error": None,
         "place": {},
-        "timezone": timezone(),
+        "timezone": clock,
         "now": {},
         "hours": [],
         "days": [],
     }
 
     try:
-        place = home_place(project)
+        place = town or home_place(project)
         place = {
             "lat": place["lat"] if lat is None else float(lat),
             "lon": place["lon"] if lon is None else float(lon),
@@ -444,7 +504,7 @@ def forecast(
             out["error"] = CITY_NOT_SET
             return out
 
-        zone = ZoneInfo(timezone())
+        zone = ZoneInfo(clock)
         window_pair = _window_pair(window, zone)
         baseline = min(7, max(1, (wanted + 23) // 24))
         days_wanted = baseline
@@ -468,7 +528,7 @@ def forecast(
             "longitude": place["lon"],
             "hourly": ",".join(HOURLY_FIELDS[1:]),  # "time" comes back anyway; asking for it is an error (HTTP 400)
             "daily": ",".join(DAILY_FIELDS[1:]),
-            "timezone": timezone(),
+            "timezone": clock,
             "forecast_days": days_wanted,
         }
         payload, error = _get(_config_url(), params)
@@ -476,7 +536,7 @@ def forecast(
             out["error"] = error
             return out
 
-        parsed = _parse(payload, place, wanted, window=window_pair)
+        parsed = _parse(payload, place, wanted, window=window_pair, clock=clock)
         save_cache(project, key, parsed)
         out.update(parsed)
         out["ok"] = True
@@ -516,8 +576,11 @@ def tool_weather_outfit(
     mount: str = "files",
     now: Optional[datetime] = None,
     day: Optional[datetime] = None,
+    place: Optional[str] = None,
 ) -> str:
-    """Chat tool: forecast of the asked window + deterministic clothing advice."""
+    """Chat tool: forecast of the asked window + deterministic clothing advice.
+
+    `place` is the town the person named; without it the forecast is for the home."""
     started = time.perf_counter()
     try:
         _, args = validate_weather_action("weather_outfit", {
@@ -531,15 +594,31 @@ def tool_weather_outfit(
             "language": language,
             "mount": mount,
             "project": project,
+            "place": place,
         })
     except ValueError as exc:
         payload = json.dumps({"ok": False, "error": str(exc), "reply": str(exc)}, ensure_ascii=False)
         _journal_failure(project, started, str(exc), len(payload), error_type=type(exc).__name__)
         return payload
 
-    zone = ZoneInfo(timezone())
-    now = now or datetime.now(zone)
     lang = args.get("language") or tts_runtime.guess_language(args["message"])
+    town = None
+    if args.get("place"):
+        town, error = find_place(args["place"], lang)
+        if town is None:
+            # The weather at home would be a wrong answer about another town.
+            words = _PLACE_NO_ANSWER if error else _PLACE_UNKNOWN
+            reply = (words.get(lang) or words["en"]).format(place=args["place"])
+            error = error or "weather place not found"
+            payload = json.dumps({"ok": False, "error": error, "language": lang, "reply": reply},
+                                 ensure_ascii=False)
+            _journal_failure(project, started, error, len(payload))
+            return payload
+
+    zone = ZoneInfo((town or {}).get("timezone") or timezone())
+    now = now or datetime.now(zone)
+    if town and now.tzinfo:
+        now = now.astimezone(zone)
     window = cl.parse_window(args["message"], now, zone)
     start_dt = cl.to_dt(args.get("start"), zone) or window[0]
     end_dt = cl.to_dt(args.get("end"), zone) or window[1]
@@ -551,7 +630,8 @@ def tool_weather_outfit(
     else:
         day = day or cl.asked_day(args["message"], now, zone)
 
-    result = forecast(args.get("lat"), args.get("lon"), args.get("hours"), project, window=(start_dt, end_dt))
+    result = forecast(args.get("lat"), args.get("lon"), args.get("hours"), project, window=(start_dt, end_dt),
+                      town=town)
     if result.get("ok"):
         people = args.get("people") or family_runtime.home_kinds(project, now.date())
         advice = cl.advise(result, start_dt, end_dt, people, lang, timezone=zone, day=day)
@@ -568,12 +648,15 @@ def tool_weather_outfit(
         advice = cl.season_advice(current, lang)
         reply = cl.failure_answer(result.get("error"), current, lang, source="weather")
 
+    if town:
+        reply = f"{town['short']}:\n{reply}"
     out = {
         "ok": result.get("ok"),
         "error": result.get("error"),
         "cached": result.get("cached"),
         "language": lang,
         "place": result.get("place"),
+        "town": town["full"] if town else "",
         "window": {"start": start_dt.isoformat(), "end": end_dt.isoformat(), "requested_hours": args.get("hours")},
         "advice": advice,
         "forecast": result,
@@ -594,6 +677,68 @@ def is_weather_question(msg: Any) -> bool:
     if not _WEATHER_WORDS.search(s) and not (_RAIN_WORDS.search(s) and _SOON_WORDS.search(s)):
         return False
     return len(words) <= _QUESTION_BARE_WORDS or s.endswith("?") or bool(_ASKING_WORDS.search(s))
+
+
+def is_plain_question(msg: Any) -> bool:
+    """Whether the rules know every word of the question, so that it surely names no other place."""
+    import context_runtime
+
+    s = context_runtime.ATTACHMENT_MARKER_RE.sub(" ", str(msg or "")).lower()
+    for rule in (_WEATHER_WORDS, _RAIN_WORDS, _SOON_WORDS, _ASKING_WORDS):
+        s = rule.sub(" ", s)
+    return all(_same_letters(word) in _known_words() for word in re.findall(r"[^\W\d_]+", s))
+
+
+@lru_cache(maxsize=1)
+def _known_words() -> frozenset:
+    days = [word for _, words in cl.DAY_WORD_OFFSETS for word in words]
+    days += [word for words in cl.WEEKDAY_WORDS for word in words]
+    days += [word for words, _, _ in cl.PARTS_OF_DAY for word in words]
+    days += [*cl.WEEKEND_WORDS, *cl.NUMERAL_WORDS, *cl.RELATIVE_PREFIXES, *cl.RELATIVE_DAY_NOUNS,
+             *cl.RELATIVE_WEEK_NOUNS]
+    return frozenset(_same_letters(part) for word in (*_PLAIN_WORDS, *days) for part in word.split())
+
+
+def asked_places(decisions: Any) -> list:
+    """The places the model read in the message: [""] when it named none, HOME for the home."""
+    places = []
+    for decision in decisions or []:
+        slots = decision.get("slots")
+        said = slots.get("place") if isinstance(slots, dict) else None
+        for name in said if isinstance(said, list) else [said]:
+            name = " ".join(str(name or "").split())
+            name = HOME if name.lower() in HOME_WORDS else name
+            if name and name not in places:
+                places.append(name)
+    return places[:MAX_PLACES] or [""]
+
+
+def _towns_apart(places: list, language: str) -> list:
+    """«Paris, London» are two towns in one string, «Graz, Österreich» is one with its country."""
+    apart = []
+    for name in places:
+        parts = list(dict.fromkeys(part.strip() for part in name.split(",") if part.strip()))
+        apart += parts if len(parts) > 1 and _are_towns(name, parts, language) else [name]
+    return list(dict.fromkeys(apart))[:MAX_PLACES]
+
+
+def _are_towns(name: str, parts: list, language: str) -> bool:
+    whole = find_place(name, language)[0]
+    if whole and _same_letters(parts[-1]) in map(_same_letters, whole["full"].split(", ")[1:]):
+        return False
+    return all((find_place(part, language)[0] or {}).get("town") for part in parts)
+
+
+def _places_by_the_model(message: str) -> Optional[list]:
+    """What the model reads in one part of a longer message; None when it did not read it."""
+    import skills_registry_runtime
+
+    try:
+        read = skills_registry_runtime.understand(message, "", language=tts_runtime.guess_language(message))
+    except Exception:  # noqa: BLE001  without the model the answer says whose weather it is
+        return None
+    mine = [d for d in read.get("decisions") or [] if d.get("skill") in ("weather", "clothing")]
+    return asked_places(mine) if mine else None
 
 
 def _has_sign(text: str, group: Tuple[str, ...], whole_word: bool = False) -> bool:
@@ -669,11 +814,12 @@ def load_followup_records(project: str) -> Dict[str, Any]:
 
 
 def note_weather_answer(project: str, session_id: str, user_id: str, cpath: str,
-                       ts: Optional[float] = None) -> int:
-    """Remember that this chat got a weather answer, so a bare follow-up can be gated."""
+                       ts: Optional[float] = None, town: str = "") -> int:
+    """Remember that this chat got a weather answer, so a bare follow-up can be gated, and the
+    town it was about: «а послезавтра?» asks about the same one."""
     saved = load_followup_records(project)
     stamp = int(ts if ts is not None else time.time())
-    saved[_followup_key(project, session_id, user_id, cpath)] = stamp
+    saved[_followup_key(project, session_id, user_id, cpath)] = {"ts": stamp, "town": town}
     path = followup_records_path(project)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -681,6 +827,21 @@ def note_weather_answer(project: str, session_id: str, user_id: str, cpath: str,
     except Exception:
         pass
     return stamp
+
+
+def _last_answer(project: str, session_id: str, user_id: str, cpath: str) -> Tuple[Optional[int], str]:
+    """When this chat last got a weather answer, and about which town ("" is the home)."""
+    saved = load_followup_records(project).get(_followup_key(project, session_id, user_id, cpath))
+    if isinstance(saved, dict):
+        return int(saved.get("ts") or 0), str(saved.get("town") or "")
+    return (None if saved is None else int(saved)), ""
+
+
+def weather_was_just_told(project: str, session_id: str, user_id: str, cpath: str,
+                          now_ts: Optional[float] = None) -> bool:
+    ts, _ = _last_answer(project, session_id, user_id, cpath)
+    now_sec = int(now_ts if now_ts is not None else time.time())
+    return ts is not None and 0 <= now_sec - ts <= FOLLOWUP_MAX_AGE_SECONDS
 
 
 def _names_part_of_day(text: str) -> bool:
@@ -703,11 +864,8 @@ def is_weather_followup(msg: Any, project: str, session_id: str, user_id: str, c
     if cl.asked_day(text, dt.datetime.fromtimestamp(now_sec, ZoneInfo(tz)), tz) is None \
             and not _names_part_of_day(text):
         return False
-    saved = load_followup_records(project)
-    ts = saved.get(_followup_key(project, session_id, user_id, cpath))
-    if ts is None:
-        return False
-    return 0 <= now_sec - int(ts) <= int(max_age_seconds)
+    ts, _ = _last_answer(project, session_id, user_id, cpath)
+    return ts is not None and 0 <= now_sec - ts <= int(max_age_seconds)
 
 
 def handle_natural_weather_question(
@@ -722,12 +880,16 @@ def handle_natural_weather_question(
     add_episode,
     update_session_summary_if_needed,
     understood: bool = False,
+    places: Optional[list] = None,
+    ask_the_model: bool = False,
 ):
     """
     Answer a weather / what-to-wear question without the model.
 
     `understood` says the model has already read the message as such a question, in words the
-    rules below do not know.
+    rules below do not know, and `places` are the towns it read there (`asked_places`).
+    `ask_the_model`: nobody has read this message yet, so the model is asked about its places
+    when the rules do not know all its words.
 
     A complaint about the answer this chat already got is not a request: `is_weather_request`
     says False for it, so the gate does not take it and the general model answers as a
@@ -752,10 +914,16 @@ def handle_natural_weather_question(
     weather_ask = understood or is_weather_request(raw_msg)
     # A bare follow-up («а послезавтра?», «а вечером?», «und morgen?») is answered here
     # only when this same chat already got a weather answer inside the window.
-    follow_up = not weather_ask and is_weather_followup(
+    follow_up = (understood or not weather_ask) and is_weather_followup(
         raw_msg, project, session_id, user_id, cpath, now_ts=now_ts)
     if not (weather_ask or follow_up):
         return None
+    if places is None and ask_the_model and not is_plain_question(raw_msg):
+        places = _places_by_the_model(raw_msg)
+    # Nobody could say whether another town is meant: the answer then names the home it is about.
+    unsure = places is None and not is_plain_question(raw_msg)
+    if follow_up and (places or [""]) == [""]:
+        places = [_last_answer(project, session_id, user_id, cpath)[1]]
 
     # A follow-up naming only a part of the day must be answered with the numbers of
     # that part, not with the numbers of now: the tool needs the day it belongs to.
@@ -767,23 +935,32 @@ def handle_natural_weather_question(
         if cl.asked_day(low, base, zone) is None and _names_part_of_day(low):
             day = cl._start_of_day(base)
 
-    raw = tool_weather_outfit(project, raw_msg, now=now) if day is None else \
-        tool_weather_outfit(project, raw_msg, now=now, day=day)
-    try:
-        out = json.loads(raw)
-    except Exception:
-        out = {}
-
     # The tool answers even when the forecast failed (season advice), so the chat
     # path never falls through to the model for a weather question.
-    reply = str(out.get("reply") or "").strip()
-    if not reply:
+    replies, town = [], ""
+    for place in _towns_apart(places or [""], tts_runtime.guess_language(raw_msg)):
+        asked = {} if day is None else {"day": day}
+        if place and place != HOME:
+            asked["place"] = place
+        try:
+            out = json.loads(tool_weather_outfit(project, raw_msg, now=now, **asked))
+        except Exception:
+            out = {}
+        said = str(out.get("reply") or "").strip()
+        if said:
+            replies.append(said)
+        town = str(out.get("town") or "")
+    if not replies:
         return None
+    reply = "\n\n".join(replies)
+    home = home_place(project)["name"]
+    if unsure and home and not town:
+        reply = f"{home}:\n{reply}"
 
     # Remember the answered chat: the next short follow-up here is gated, in the
     # normal path it stays with the model.
     note_weather_answer(project, session_id, user_id, cpath,
-                        now_ts if now_ts is not None else time.time())
+                        now_ts if now_ts is not None else time.time(), town=town)
 
     add_episode(project, "assistant", reply, session_id, user_id, cpath)
     # The answer is already formed here, so the session-summary work is only remembered:

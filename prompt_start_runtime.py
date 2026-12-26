@@ -9,8 +9,10 @@ read again, though only the last lines were new: some nine seconds each time on 
 Here the shared beginning is sent once as a request of its own, in the quiet moment after an answer,
 while the person reads it. The saved place then lies exactly where the new part starts. What is
 shared is not declared by anybody: it is the beginning a prompt has in common with the last prompts
-of its kind. Only the rules for understanding a message are known in advance; they are read after
-the very first answer, so that the first request to do something does not wait for them. The prompts
+of its kind. Two beginnings are known in advance: the rules for understanding a message and, without
+a graphics card, the rules of an answer. The first are read after the very first answer, so that the
+first request to do something does not wait for them. If a prompt comes before its known beginning was
+read, that beginning goes first by itself: it has to be read now anyway, and so it is kept. The prompts
 themselves are not changed, so the answers stay what they were; if anything here fails, only time
 is lost.
 """
@@ -24,7 +26,7 @@ from typing import Any, Dict, Iterator, List, Optional
 import requests
 
 MODELS = ("qwen3.5",)
-MIN_CHARS = 3000   # a shorter beginning is read quickly anyway
+MIN_CHARS = 1500   # a shorter beginning is read quickly anyway
 SPARE_CHARS = 1000  # so much more shared text is not worth another reading
 KEEP = 6
 QUIET_SECONDS = 3.0  # one message takes several calls, and none of them should wait for this
@@ -32,7 +34,7 @@ TIMEOUT = 600
 
 _lock = threading.Lock()
 _seen: Dict[str, List[str]] = {}
-_read: Dict[str, List[str]] = {}
+_done: Dict[str, List[str]] = {}
 _useful: Dict[str, Dict[str, Any]] = {}  # what was read last of each kind, for a model loaded anew
 _wanted: Dict[str, Dict[str, Any]] = {}
 _calls = 0
@@ -59,8 +61,15 @@ def _rules_of_understanding() -> str:
     return skills_registry_runtime.understanding_rules()
 
 
-def _note(url: str, payload: Dict[str, Any]) -> None:
-    """Remembers what this /api/chat request shares with the ones before it."""
+def _rules_of_an_answer() -> str:
+    import small_model_runtime
+
+    return small_model_runtime.talk_start() if small_model_runtime.active() else ""
+
+
+def _note(url: str, payload: Dict[str, Any]) -> Optional[str]:
+    """Remembers what this /api/chat request shares with the ones before it. Returns the kind whose
+    known beginning is to be read right now, before the request itself."""
     model = str(payload.get("model") or "")
     messages = payload.get("messages") or []
     if not model.startswith(MODELS) or not messages or any(m.get("images") for m in messages):
@@ -81,14 +90,35 @@ def _note(url: str, payload: Dict[str, Any]) -> None:
         if rules and not text.startswith(rules):
             want(f"{url} {model} user {options.get('num_ctx')}", "user", rules)
     kind = f"{url} {model} {role} {options.get('num_ctx')}"
+    known = next((k for k in (_rules_of_understanding(), _rules_of_an_answer())
+                  if len(k) >= MIN_CHARS and text.startswith(k)), "")
+    now = bool(known) and not any(old.startswith(known) for old in _done.get(kind, []))
+    if now:
+        want(kind, role, known)
     seen = _seen.setdefault(kind, [])
     start = _beginning(text, seen)
     seen.append(text)
     del seen[:-KEEP]
+    if now:
+        return kind
     if len(start) < MIN_CHARS or any(
-            text.startswith(old) and len(old) > len(start) - SPARE_CHARS for old in _read.get(kind, [])):
+            text.startswith(old) and len(old) > len(start) - SPARE_CHARS for old in _done.get(kind, [])):
         return
     want(kind, role, start)
+
+
+def _read_one(kind: str, want: Dict[str, Any]) -> bool:
+    """Lets the model read one beginning; False when it did not work."""
+    try:
+        requests.post(f"{want['url']}/api/generate", json=want["body"], timeout=TIMEOUT).raise_for_status()
+    except (requests.RequestException, ValueError):
+        return False
+    with _lock:
+        read = _done.setdefault(kind, [])
+        read.append(want["start"])
+        del read[:-KEEP]
+        _useful[kind] = want
+    return True
 
 
 def _read_wanted() -> None:
@@ -103,14 +133,10 @@ def _read_wanted() -> None:
         try:
             if not _loaded(want["url"], want["body"]["model"]):
                 return
-            requests.post(f"{want['url']}/api/generate", json=want["body"], timeout=TIMEOUT).raise_for_status()
         except (requests.RequestException, ValueError):
             return
-        with _lock:
-            read = _read.setdefault(kind, [])
-            read.append(want["start"])
-            del read[:-KEEP]
-            _useful[kind] = want
+        if not _read_one(kind, want):
+            return
 
 
 def stop_reading_ahead() -> None:
@@ -128,7 +154,7 @@ def around(url: str, payload: Dict[str, Any]) -> Iterator[None]:
     """Stands around one call of the model and prepares the next ones once all is quiet."""
     global _calls, _timer
     try:
-        still_there = not _read or _loaded(url, str(payload.get("model")))
+        still_there = not _done or _loaded(url, str(payload.get("model")))
     except (requests.RequestException, ValueError):
         still_there = False
     with _lock:
@@ -136,10 +162,13 @@ def around(url: str, payload: Dict[str, Any]) -> Iterator[None]:
         if _timer:
             _timer.cancel()
         if not still_there:
-            _read.clear()
+            _done.clear()
             _wanted.update(_useful)
-        _note(url, payload)
+        kind = _note(url, payload)
+        first = _wanted.pop(kind, None) if kind else None
     try:
+        if first:
+            _read_one(kind, first)
         yield
     finally:
         with _lock:

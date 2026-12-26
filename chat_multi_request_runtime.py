@@ -244,7 +244,7 @@ def _execute_request(req: Dict[str, Any], project: str, user_id: str, session_id
     if kind == "time":
         resp = main_time_runtime.handle_natural_time_question(**kwargs)
     elif kind == "weather":
-        resp = weather_runtime.handle_natural_weather_question(**kwargs)
+        resp = weather_runtime.handle_natural_weather_question(**kwargs, ask_the_model=True)
     elif kind == "shopping":
         resp = shopping.handle_shopping_request(req["text"], project, user_id, session_id, cpath,
                                                 show_list=show_list)

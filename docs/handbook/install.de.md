@@ -57,13 +57,27 @@ noch einmal: sie macht dort weiter, wo sie aufgehört hat.
 
 ## Wenn der Computer zu schwach ist
 
-Das kleinste Modell könnt ihr trotzdem ausprobieren. Es antwortet langsam und versteht weniger:
+Das kleinste Modell könnt ihr trotzdem ausprobieren, ab 8 GB Arbeitsspeicher:
 
 ```
 bash install.sh --try-anyway
 ```
 
 Unter Windows in einem Befehlsfenster im Cepuk-Ordner: `windows\Cepuk-Setup.cmd --try-anyway`.
+
+Was euch erwartet, ehrlich gesagt. Ohne Grafikkarte rechnet allein der Prozessor:
+
+- **Die Antwort kommt nicht sofort.** Auf einem Laptop von 2018 (Core i5, 8 GB Speicher) haben wir
+  eine halbe bis anderthalb Minuten gewartet, auf einem alten MacBook mehrere Minuten.
+- **Schwierige Aufgaben schafft es kaum:** lange Texte, Arbeiten in vielen Schritten, verwickelte
+  Fragen. Es irrt sich öfter als ein großes Modell. Wichtiges bitte nachprüfen.
+- **Einfaches klappt:** Einkaufsliste, Notizen, „merk dir“ und „wann kommt der Müll raus?“, das
+  Wetter, eine kurze Frage, ein kurzer Glückwunsch. Etwas auf die Liste setzen geht sofort.
+- **Manche Geduld braucht es nur einmal:** Euren Wohnort und was er sich merken soll, sagt ihr einmal,
+  danach weiß er es.
+
+Ob sich das lohnt, entscheidet ihr. Dem einen ist eine Minute zu lang, dem anderen reicht es völlig,
+weil alles zu Hause bleibt. Probieren kostet nichts, und Cepuk lässt sich jederzeit wieder entfernen.
 
 ## Handy und Tablet
 

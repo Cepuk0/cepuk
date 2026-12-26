@@ -45,7 +45,9 @@ def _disks() -> List[str]:
             continue
         if device not in seen:
             seen.add(device)
-            lines.append(f"{name}: {disk.free / _GB:.0f} GB free of {disk.total / _GB:.0f} GB")
+            # a small model reads «887 GB free of 931 GB» as 887 GB taken, so each number has its own word
+            lines.append(f"{name}: free {disk.free / _GB:.0f} GB, used {(disk.total - disk.free) / _GB:.0f} GB, "
+                         f"size {disk.total / _GB:.0f} GB")
     return lines
 
 

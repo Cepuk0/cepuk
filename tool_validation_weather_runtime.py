@@ -16,6 +16,7 @@ ALLOWED_ARGS = {
     "language",
     "mount",
     "project",
+    "place",
 }
 
 ALLOWED_PEOPLE = {"adult", "child", "baby"}
@@ -87,6 +88,8 @@ def validate_weather_action(
     for key in ("start", "end"):
         if out.get(key) is not None:
             out[key] = _clean(key)
+
+    out["place"] = _clean("place")
 
     if out.get("language") is not None:
         out["language"] = _clean("language")

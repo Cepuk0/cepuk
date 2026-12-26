@@ -63,7 +63,8 @@ def _strip_code(block: str) -> str:
 # Words that decide German. Stems, so inflected forms count too: haben/habe, welcher/welches.
 # Only frequent service words, never content words of some text: a recipe must not decide German.
 _GERMAN_WORDS = ("und", "ich", "nicht", "der", "die", "das", "ist", "ein", "eine", "mir", "wie", "wann", "warum", "weil",
-                  "mit", "auf", "für", "von", "den", "dem", "des", "im", "zu", "auch", "aber", "oder", "sehr")
+                  "mit", "auf", "für", "von", "den", "dem", "des", "im", "zu", "auch", "aber", "oder", "sehr",
+                  "bist", "sind", "wer", "du", "dir", "bitte")
 _GERMAN_STEMS = ("wir", "hab", "morgen", "welch", "heut", "kann", "könn", "soll", "wetter")
 _GERMAN_RE = re.compile(
     r"\b(?:" + "|".join(re.escape(w) for w in _GERMAN_WORDS) + r")\b"

@@ -78,12 +78,15 @@ _TEXTS: Dict[str, Dict[str, str]] = {
         "en": "Windows 10 version 22H2 or Windows 11 is needed. Please update Windows and try "
               "again."},
     "anyway": {
-        "ru": "Можно всё равно попробовать с самой маленькой моделью: она отвечает медленно и "
-              "понимает хуже. Для этого запустите:\n  {command}",
-        "de": "Ein Versuch mit dem kleinsten Modell ist trotzdem möglich: es antwortet langsam und "
-              "versteht weniger. Dafür bitte starten:\n  {command}",
-        "en": "You can still try it with the smallest model: it answers slowly and understands "
-              "less. To do that, run:\n  {command}"},
+        "ru": "Можно всё равно попробовать с самой маленькой моделью. Ответа придётся ждать от "
+              "половины минуты до нескольких минут, сложные задачи ей вряд ли по силам, а список "
+              "покупок, заметки, погода и короткие вопросы получаются. Для этого запустите:\n  {command}",
+        "de": "Ein Versuch mit dem kleinsten Modell ist trotzdem möglich. Eine Antwort dauert eine "
+              "halbe Minute bis mehrere Minuten, schwierige Aufgaben schafft es kaum, aber "
+              "Einkaufsliste, Notizen, Wetter und kurze Fragen klappen. Dafür bitte starten:\n  {command}",
+        "en": "You can still try it with the smallest model. An answer takes from half a minute to "
+              "several minutes and difficult tasks are hardly possible, but the shopping list, "
+              "notes, the weather and short questions work. To do that, run:\n  {command}"},
     "how": {
         "ru": "Нужен компьютер с {ram} ГБ памяти и видеокартой от {vram} ГБ либо Mac с процессором "
               "Apple и macOS {macos} или новее. Скачайте архив на cepuk.de/download, распакуйте его в "

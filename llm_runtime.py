@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import chat_honesty_runtime as _honesty
 import computer_control_runtime
 import home_assistant_runtime
+import small_model_runtime
 import speed_journal_runtime
 from foundation_runtime import AUTO_PROTOCOL
 from infra.tools import what_is_there
@@ -231,14 +232,21 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
     import context_runtime as _context_runtime
     _answer_lang = answer_language(message, None, ctx.get("turn_language") or ui_language)
     force_line = "Answer ONLY in %s." % _context_runtime.ANSWER_LANGUAGE_NAMES.get(_answer_lang, "English")
+    if small_model_runtime.active():
+        # What is the same in every language stands first, so that it is read only once.
+        system_parts = (
+            small_model_runtime.talk_start().strip(),
+            home_assistant_runtime.model_rule(), system_turn.get("content", ""),
+            small_model_runtime.LEFT_TO_THE_PROGRAM if own_skills else "", force_line)
+    else:
+        system_parts = (
+            force_line, AUTO_PROTOCOL, home_assistant_runtime.model_rule(),
+            computer_control_runtime.model_rule(),
+            _honesty.model_rules(_answer_lang), system_turn.get("content", ""),
+            # Not in every turn, so it stands last: what is above stays the same and is not read again.
+            _own_skills_rule(own_skills) if own_skills else "")
     msgs = [
-        {"role": "system", "content": "\n\n".join(
-            part for part in (
-                force_line, AUTO_PROTOCOL, home_assistant_runtime.model_rule(),
-                computer_control_runtime.model_rule(),
-                _honesty.model_rules(_answer_lang), system_turn.get("content", ""),
-                # Not in every turn, so it stands last: what is above stays the same and is not read again.
-                _own_skills_rule(own_skills) if own_skills else "") if part)},
+        {"role": "system", "content": "\n\n".join(part for part in system_parts if part)},
         *talk_so_far,
         user_turn,
     ]
@@ -352,7 +360,7 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
             reply = json.loads(reply)
     except Exception:
         pass
-    needs_approval = bool(obj.get("needs_approval")) if mode == "plan" else False
+    needs_approval = bool(obj.get("needs_approval", True)) if mode == "plan" else False
 
     clean_actions, unsupported, _wrong = _read_actions(obj)
     if mode in ("chat", "reflect"):

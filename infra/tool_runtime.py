@@ -4,7 +4,7 @@ import contextlib
 import json
 import os
 import pathlib
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import requests
 
@@ -250,7 +250,8 @@ def merge_system_messages(messages: List[Dict[str, str]]) -> List[Dict[str, str]
 
 
 def ollama_chat(messages: List[Dict[str, str]], model: Optional[str] = None, num_predict: Optional[int] = None,
-                temperature: Optional[float] = None) -> str:
+                temperature: Optional[float] = None, form: Optional[Dict[str, Any]] = None) -> str:
+    """One answer of the model. `form` is a JSON schema the answer has to fit."""
     import game_mode_runtime
 
     game_mode_runtime.refuse_while_playing()
@@ -263,6 +264,8 @@ def ollama_chat(messages: List[Dict[str, str]], model: Optional[str] = None, num
     if num_predict:
         options["num_predict"] = int(num_predict)
     payload = {"model": model, "messages": merge_system_messages(messages), "stream": False, "options": options}
+    if form:
+        payload["format"] = form
     import cepuk_settings_runtime
     import model_profile_runtime
 

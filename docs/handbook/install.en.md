@@ -55,13 +55,27 @@ continues where it stopped.
 
 ## A computer that is too weak
 
-You can try the smallest model all the same. It answers slowly and understands less:
+You can try the smallest model all the same, from 8 GB of memory on:
 
 ```
 bash install.sh --try-anyway
 ```
 
 In Windows, in a command window inside the Cepuk folder: `windows\Cepuk-Setup.cmd --try-anyway`.
+
+What to expect, honestly. Without a graphics card the processor does all the work:
+
+- **An answer takes a while.** On a laptop from 2018 (Core i5, 8 GB of memory) we waited from half a
+  minute to a minute and a half, on an old MacBook several minutes.
+- **Difficult tasks are hardly possible:** long texts, work in many steps, tangled questions. It is
+  wrong more often than a large model. Please check what matters.
+- **Simple things work:** the shopping list, notes, "remember this" and "when is the rubbish
+  collected?", the weather, a short question, a short greeting. Adding to the list is instant.
+- **Some patience is needed only once:** you tell it your town and what to remember one time, and from
+  then on it knows.
+
+Whether that is worth it is up to you. A minute is too long for some people and perfectly fine for
+others, because everything stays at home. Trying costs nothing, and you can remove Cepuk at any time.
 
 ## Phone and tablet
 

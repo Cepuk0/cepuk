@@ -68,6 +68,9 @@ _ACTIVE: Dict[int, Dict[str, Any]] = {}
 _MODEL_IN_FLIGHT = 0
 _MODEL_COUNT_LOCK = threading.Lock()
 _MODEL_CALL_LOCK = threading.Lock()
+# The answer whose model call runs on this very thread. It must not be looked up in `_ACTIVE`: a
+# record that got too old is dropped there while its call still runs, and the lock stayed shut for good.
+_CALLING = threading.local()
 
 # Answers that have not finished yet are put in the model queue in the order they started.
 # The first answer can call the model immediately; a later answer can call only after the
@@ -75,6 +78,7 @@ _MODEL_CALL_LOCK = threading.Lock()
 _FIRST_CALL_ORDER = 0
 _FIRST_CALL_LOCK = threading.Lock()
 _FIRST_CALL_COND = threading.Condition(_FIRST_CALL_LOCK)
+_LAST_ANSWER_AT = float("-inf")  # when the last answer to a person ended
 
 _PATH_BY_SOURCE = {"shopping_list": "shopping", "chat_multi_request": "multi"}
 
@@ -182,21 +186,26 @@ def bind_speed_request(project: str, user_id: str, *, background: bool = False) 
 
 
 def wait_for_human_quiet() -> bool:
-    """True when no human answer is being formed and no model call is in flight.
+    """True when no human answer is being formed and no model call is in flight. Without a graphics
+    card the last answer must also be a while ago: the person reads it and then asks again.
 
     The background memory pass asks here before its own model call: the person waiting
     for an answer always goes first, the background never talks over it. Bounded by
     `SPEED_QUEUE_STALE_SECONDS` (read at call time, so tests can lower it): a stale human
     record or a leaked in-flight counter can never block the memory pass forever; on the
-    fuse this returns False and the caller proceeds."""
-    deadline = time.perf_counter() + float(SPEED_QUEUE_STALE_SECONDS)
+    fuse this returns False and the caller proceeds. A processor gets six times as long: there a
+    call in the middle of a long talk costs the person a minute."""
+    import small_model_runtime
+
+    silence = small_model_runtime.SILENCE_SECONDS if small_model_runtime.active() else 0.0
+    deadline = time.perf_counter() + float(SPEED_QUEUE_STALE_SECONDS) * (6 if silence else 1)
     while True:
         with _FIRST_CALL_COND:
             now = time.perf_counter()
             limit = float(SPEED_QUEUE_STALE_SECONDS)
             forming = any(not c.get("background")
                           and (now - float(c.get("bound_at", now))) <= limit
-                          for c in _ACTIVE.values())
+                          for c in _ACTIVE.values()) or now - _LAST_ANSWER_AT < silence
         with _MODEL_COUNT_LOCK:
             in_flight = _MODEL_IN_FLIGHT
         if not forming and not in_flight:
@@ -241,7 +250,7 @@ def model_call_started() -> None:
         wait_for_human_quiet()
 
     _MODEL_CALL_LOCK.acquire()
-    ctx["call_locked"] = True
+    _CALLING.ctx = ctx
 
     with _MODEL_COUNT_LOCK:
         _MODEL_IN_FLIGHT += 1
@@ -255,15 +264,14 @@ def model_call_started() -> None:
 def model_call_done(seconds: float) -> None:
     """The model call for this answer ended after `seconds`; no-op for no bound answer."""
     global _MODEL_IN_FLIGHT
-    ctx = _ACTIVE.get(threading.get_ident())
+    ctx = getattr(_CALLING, "ctx", None)
     if ctx is None:
         return
+    _CALLING.ctx = None
     with _MODEL_COUNT_LOCK:
         _MODEL_IN_FLIGHT -= 1
     ctx["model_seconds"] += float(seconds)
-    if ctx.get("call_locked"):
-        _MODEL_CALL_LOCK.release()
-        ctx["call_locked"] = False
+    _MODEL_CALL_LOCK.release()
 
 
 def stt_call_done(seconds: float) -> None:
@@ -289,10 +297,12 @@ def _release_current_locked() -> None:
     queue empties, the order resets so a fresh burst starts from the front. Releasing an
     answer that already left the queue does nothing. This is the single release path shared
     by `record_chat_answer` and `release_speed_request`, so the order never moves twice."""
-    global _FIRST_CALL_ORDER
+    global _FIRST_CALL_ORDER, _LAST_ANSWER_AT
     ctx = _ACTIVE.pop(threading.get_ident(), None)
     if ctx is None:
         return
+    if not ctx.get("background"):
+        _LAST_ANSWER_AT = time.perf_counter()
     if not ctx.get("background") and not ctx.get("first_call_started") and int(ctx.get("queue_position", 0)) == int(_FIRST_CALL_ORDER):
         _FIRST_CALL_ORDER += 1
     if not _ACTIVE:

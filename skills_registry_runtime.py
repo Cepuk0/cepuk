@@ -9,12 +9,14 @@ model is not sure, the answer is one short human re-ask, not a wrong command. Th
 data builds the «what can you do» chat hint, so the agent can never claim a skill it does
 not have or hide one it does.
 """
+import functools
 import importlib
 import re
 import time
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 import main_parsing_runtime
+import small_model_runtime
 import speed_journal_runtime
 
 # Understanding must fit the fast answer budget: one model call, its seconds
@@ -53,6 +55,12 @@ NO_EXAMPLE_COPY_RULE = (
 
 # The skills the core owns. The robot-family skills belong to a plugin and reach the
 # registry through sync_plugin_skills, so nothing here names a cleaning module.
+PLACE_SLOT = (
+    "Слот place — город, область или страна, о погоде которых спрашивают: только само название, "
+    "в начальной форме (не «в Мадриде», а «Мадрид»), после запятой страна, если она названа; "
+    "несколько мест — списком. «home», если прямо спрашивают про дом. Пусто, если места в сообщении нет."
+)
+
 _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
     "notes": {
         "description": (
@@ -191,16 +199,17 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
     "weather": {
         "description": (
             "Рассказать погоду: сейчас, завтра или на выбранные дни; честно сказать, "
-            "каких дней нет в прогнозе, а не выдумать их."
+            "каких дней нет в прогнозе, а не выдумать их. " + PLACE_SLOT
         ),
         "hint_label": "погода",
         "hint_labels": {"de": "Wetter", "en": "weather"},
-        "slots": ["date_range"],
+        "slots": ["date_range", "place"],
         "examples": [
             "какая погода завтра?",
             "что с погодой на следующей неделе?",
             "wie wird das Wetter morgen?",
             "will it rain on Sunday?",
+            "wie warm ist es gerade in Lissabon?",
         ],
         "executor": "weather_runtime.handle_natural_weather_question",
     },
@@ -226,11 +235,11 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
     "clothing": {
         "description": (
             "Посоветовать по погоде, что надеть на день или поездку: общий совет, "
-            "по каждому человеку отдельно и что взять с собой."
+            "по каждому человеку отдельно и что взять с собой. " + PLACE_SLOT
         ),
         "hint_label": "что надеть по погоде",
         "hint_labels": {"de": "was man bei dem Wetter anzieht", "en": "what to wear for the weather"},
-        "slots": ["date_range", "people"],
+        "slots": ["date_range", "people", "place"],
         "examples": [
             "что надеть в субботу?",
             "мы едем в гости в воскресенье, одень нас",
@@ -540,6 +549,9 @@ def _default_llm_call() -> Callable[..., str]:
     infra.tool_runtime, so a test (or a different model config) can replace it."""
     import infra.tool_runtime
 
+    if small_model_runtime.active():
+        return functools.partial(infra.tool_runtime.ollama_chat,
+                                 form=small_model_runtime.answer_form(available_skills()))
     return infra.tool_runtime.ollama_chat
 
 
@@ -638,6 +650,8 @@ _FILE_CAME_ALONG = (
 
 def understanding_rules() -> str:
     """What every such prompt begins with, whatever the message: the registry in human words."""
+    if small_model_runtime.active():
+        return small_model_runtime.understanding_rules(available_skills())
     lines = [
         "Хозяин пишет агенту сообщение. Выбери по реестру одно умение или несколько"
         " (если в сообщении несколько просьб) и заполни слоты словами хозяина.",
@@ -664,6 +678,13 @@ def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
 
     What never changes comes first: the model server then reuses the part it has read, and
     the message itself stands last, where a small model still keeps it in mind."""
+    import attachments_runtime
+    import context_runtime
+
+    file_came_along = any(attachments_runtime._get_file_type(path) != "audio"
+                          for path in context_runtime._attachment_paths(text))
+    if small_model_runtime.active():
+        return understanding_rules() + small_model_runtime.understanding_message(text, context, file_came_along)
     lines = []
     lines.append(
         'Ответь СТРОГО одним JSON без пояснений: {"decisions":[{"skill":"<имя из реестра>",'
@@ -682,10 +703,7 @@ def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
         lines.append("Сказано раньше (на это уже ответили, заново ничего не делай; нужно только, чтобы"
                      f" понять новое сообщение):\n{context}")
         lines.append("")
-    import attachments_runtime
-    import context_runtime
-
-    if any(attachments_runtime._get_file_type(path) != "audio" for path in context_runtime._attachment_paths(text)):
+    if file_came_along:
         lines.append(_FILE_CAME_ALONG)
         lines.append("")
     lines.append(f"Сообщение: {text}")
@@ -709,6 +727,9 @@ def _normalize_decision(entry: Any, language: str = "ru") -> Optional[Dict[str, 
         confidence = 0.0
     need_clarify = bool(entry.get("need_clarify"))
     question = str(entry.get("question") or "").strip()
+    if small_model_runtime.active() and "confidence" not in entry:
+        # The short text asks for no such number: every word a processor writes takes time.
+        confidence, need_clarify = 1.0, need_clarify or bool(question)
     if confidence < CONFIDENCE_MIN:
         need_clarify = True
     if need_clarify and not question.endswith("?"):
@@ -783,7 +804,8 @@ def understand(
 
     decisions = ask(context)
     if not any(str(d.get("skill")) != "conversation" for d in decisions):
-        named = _named_registry_skills(message)
+        # On a processor a second look takes as long as the answer itself.
+        named = [] if small_model_runtime.active() else _named_registry_skills(message)
         if named:
             hint = _retry_hint(named)
             decisions = ask(f"{hint} {context}" if str(context or "").strip() else hint)

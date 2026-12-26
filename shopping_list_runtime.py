@@ -504,6 +504,7 @@ CLASSIFIER_INSTRUCTION = (
     "Decide what the message wants from the shared household shopping list (goods bought at the "
     'store). Reply one JSON object {"action":"add|list|remove|clear|none","items":[...]}. '
     "add when goods are named for that list, even if the list is not mentioned. "
+    "list when it asks what is on the list. "
     "none when no goods are named, the thing named is not a store good, or the message only asks "
     "what to buy. Items in the message language. Nothing else."
 )
@@ -802,8 +803,12 @@ def _decide_shopping_intent(message: str, language: str = "ru",
             return {"action": "none", "items": []}
         if rules["items"] or action not in ("add", "remove"):
             return rules
-        if action == "add" and any(not _explained(w.lower(), v, _known_core(v)) for clause in clauses for w in clause):
+        if action == "add":
+            # «напиши, что у меня в списке», «schreib mir die Einkaufsliste»: the verb that writes
+            # a good down also asks to write the list out, and only the model can tell the two apart
             answer = _model_answer((llm_call or _chat_model_call)(_classifier_prompt(message, language)), current_items)
+            if answer and answer["action"] == "list" and _list_named(clauses, v):
+                return {"action": "list", "items": []}
             if (answer and answer["action"] == "add" and answer["items"]
                     and model_items_ok(answer["items"], message, language, current_items)):
                 return answer
@@ -824,6 +829,8 @@ def _decide_shopping_intent(message: str, language: str = "ru",
         if answer is None:
             # a silent model: only what is said about buying in so many words is done without it
             return rules if may_answer else {"action": "none", "items": []}
+        if answer["action"] == "list":
+            return {"action": "list", "items": []}
         if answer["action"] == "none":
             # If the rules already named a good that the message itself names, the
             # model confirming nothing does not make that good unnamed. The rules

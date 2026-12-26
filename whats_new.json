@@ -1,5 +1,30 @@
 [
  {
+  "version": "1.1.4",
+  "date": "26.12.2026",
+  "ru": [
+   "На компьютерах без видеокарты Cepuk отвечает заметно быстрее: он получает короткую инструкцию и не заставляет вас ждать, пока запоминает прошлый разговор.",
+   "На слабом компьютере Cepuk больше не замолкает после долгого разговора: раньше он мог перестать отвечать до перезапуска.",
+   "Спросите о погоде в любом городе, и Cepuk ответит именно про него, даже если вы ещё не сказали, где живёте.",
+   "Попросите написать, что в списке покупок, и Cepuk покажет список, а не спросит, что добавить.",
+   "Ответ о свободном месте на диске стал понятнее на компьютерах с маленькой моделью."
+  ],
+  "de": [
+   "Auf Computern ohne Grafikkarte antwortet Cepuk deutlich schneller: Er bekommt eine kurze Anleitung und lässt dich nicht warten, während er sich das letzte Gespräch merkt.",
+   "Auf einem schwachen Computer verstummt Cepuk nach einem langen Gespräch nicht mehr: Vorher konnte es sein, dass er bis zum Neustart keine Antwort mehr gab.",
+   "Frag nach dem Wetter in irgendeiner Stadt, und Cepuk antwortet genau für diese Stadt, auch wenn du noch nicht gesagt hast, wo du wohnst.",
+   "Bitte Cepuk aufzuschreiben, was auf der Einkaufsliste steht, und er zeigt die Liste, statt zu fragen, was dazukommen soll.",
+   "Die Antwort zum freien Speicherplatz ist auf Computern mit kleinem Modell klarer geworden."
+  ],
+  "en": [
+   "On computers without a graphics card Cepuk answers noticeably faster: he works from short instructions and does not keep you waiting while he remembers the last conversation.",
+   "On a weak computer Cepuk no longer falls silent after a long talk: before, he could stop answering until he was restarted.",
+   "Ask about the weather in any town and Cepuk answers for that town, even if you have not said yet where you live.",
+   "Ask Cepuk to write out what is on the shopping list and he shows the list instead of asking what to add.",
+   "The answer about free disk space is clearer on computers with a small model."
+  ]
+ },
+ {
   "version": "1.1.3",
   "date": "25.12.2026",
   "ru": [

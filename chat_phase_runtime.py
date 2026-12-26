@@ -18,6 +18,7 @@ from chat_plan_runtime import handle_explicit_chat_plan_command
 from action_format_runtime import format_human_reply
 from context_runtime import conversation_language
 import shopping_list_runtime as shopping_list
+import small_model_runtime
 import notes_runtime as notes_gate
 
 
@@ -208,7 +209,11 @@ def run_chat_phase_chain(
     if _explicit_plan_resp is not None:
         return _explicit_plan_resp
 
-    _shopping_resp = shopping_list.handle_shopping_request(raw_msg, project, user_id, session_id, cpath)
+    # On a processor the model has read the message once already; a second question costs a minute.
+    _ask_no_more = (lambda _prompt: None) if small_model_runtime.active() and not shopping_list._pending_clear_row(
+        project, user_id, session_id) else None
+    _shopping_resp = shopping_list.handle_shopping_request(raw_msg, project, user_id, session_id, cpath,
+                                                           llm_call=_ask_no_more)
     if _shopping_resp is not None:
         return _shopping_resp
 

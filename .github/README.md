@@ -48,6 +48,11 @@ graphics card.</sub>
 | Linux | graphics card with 6 GB of memory or more, 16 GB RAM |
 | Mac with an Apple processor, macOS 14 or newer | 16 GB of memory recommended, 8 GB works |
 
+**A weaker computer?** With 8 GB of memory or more you can try the smallest model. Honestly: an answer
+takes from half a minute to several minutes, and difficult tasks are hardly possible. The shopping
+list, notes, the weather, "remember this" and short questions work. Whether that is enough is up to
+you: [how to do it and what to expect](../docs/handbook/install.en.md).
+
 1. Download `Cepuk-….zip` from the [newest release](https://github.com/Cepuk0/cepuk/releases/latest) and unpack it to where
    Cepuk may stay.
 2. **Windows:** open the folder `windows` and double-click `Cepuk-Setup.cmd`.

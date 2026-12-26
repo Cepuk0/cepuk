@@ -108,18 +108,25 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "en": "Keeping the model from your settings ({kept}). {better} fits this computer better: "
               "you can choose it in config/cepuk.yaml with the line model_profile: {profile}."},
     "engine": {
-        "ru": "Ставлю Ollama: эта программа запускает модель. Система может спросить ваш пароль.",
-        "de": "Jetzt kommt Ollama: dieses Programm führt das Modell aus. Das System fragt "
-              "vielleicht nach eurem Passwort.",
-        "en": "Installing Ollama, the program that runs the model. The system may ask for your "
-              "password."},
+        "ru": "Ставлю Ollama: эта программа запускает модель.",
+        "de": "Jetzt kommt Ollama: dieses Programm führt das Modell aus.",
+        "en": "Installing Ollama, the program that runs the model."},
     "engine_old": {
-        "ru": "Модели нужна Ollama {need} или новее, здесь стоит {have}. Обновляю её. Система может "
-              "спросить ваш пароль.",
+        "ru": "Модели нужна Ollama {need} или новее, здесь стоит {have}. Обновляю её.",
         "de": "Das Modell braucht Ollama {need} oder neuer, hier ist {have}. Ollama wird jetzt "
-              "aktualisiert. Das System fragt vielleicht nach eurem Passwort.",
-        "en": "The model needs Ollama {need} or newer, this is {have}. Updating it now. The system "
-              "may ask for your password."},
+              "aktualisiert.",
+        "en": "The model needs Ollama {need} or newer, this is {have}. Updating it now."},
+    "engine_wait": {
+        "ru": "Загрузка большая: несколько минут может казаться, что ничего не происходит. "
+              "Не закрывайте это окно.",
+        "de": "Der Download ist groß: Einige Minuten lang sieht es vielleicht so aus, als ob nichts "
+              "passiert. Bitte dieses Fenster offen lassen.",
+        "en": "The download is large: for some minutes it may look as if nothing happens. Please "
+              "keep this window open."},
+    "engine_password": {
+        "ru": "Система может спросить ваш пароль.",
+        "de": "Das System fragt vielleicht nach eurem Passwort.",
+        "en": "The system may ask for your password."},
     "engine_failed": {
         "ru": "Ollama поставить не получилось. Её можно поставить самостоятельно с ollama.com и "
               "запустить установку Cepuk ещё раз.",
@@ -342,6 +349,9 @@ class Installer:
 
         if sys.platform.startswith("linux") and not install_tools(["curl", "zstd"]):
             return False
+        self.say("engine_wait")
+        if os.name != "nt":
+            self.say("engine_password")
         with tempfile.TemporaryDirectory() as folder:
             script = Path(folder) / ("install.ps1" if os.name == "nt" else "install.sh")
             try:

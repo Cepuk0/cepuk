@@ -240,9 +240,10 @@ def newest_that_fit(rows: List[Dict[str, Any]], share: float) -> List[Dict[str, 
 
     ``share`` is in characters per token of the window: a small model gets a short history and a
     big one a long history. The last message always stays; one too long for the share is cut."""
+    import small_model_runtime
     from infra.tool_runtime import ollama_num_ctx
 
-    left = int(ollama_num_ctx() * share)
+    left = int(ollama_num_ctx() * share * (small_model_runtime.TALK_SHARE if small_model_runtime.active() else 1))
     kept: List[Dict[str, Any]] = []
     for row in reversed(rows):
         content = str(row.get("content") or "")
