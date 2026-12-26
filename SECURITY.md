@@ -1,7 +1,7 @@
 # Security
 
 Cepuk lives in people's homes and keeps the memory of a family. Please report a weakness privately:
-on GitHub under “Security”, “Report a vulnerability”, not in a public issue and not in the forum.
+on GitHub under “Security”, “Report a vulnerability”, not in a public issue.
 Only the newest version gets corrections.
 
 Especially important:

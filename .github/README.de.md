@@ -5,10 +5,18 @@
 **Eine KI für zu Hause: Sie läuft auf deinem eigenen Computer, versteht dich durch ihr Sprachmodell,
 merkt sich, was dir wichtig ist — und sagt es, wenn sie etwas nicht versteht.**
 
+> [!IMPORTANT]
+> **Ohne gute Grafikkarte langsam.** Cepuk denkt auf deinem eigenen Computer, nicht in einem
+> Rechenzentrum. Auf schwacher Hardware ist er **zurzeit sehr langsam**: Eine Antwort dauert eine halbe
+> Minute bis mehrere Minuten, und schwierige Aufgaben schafft er dort kaum. Vielleicht wird das eines
+> Tages viel schneller, aber noch ist es nicht so weit. Für ein richtiges Gespräch brauchst du eine
+> Grafikkarte mit mindestens 6 GB Speicher oder einen Mac mit Apple-Prozessor; längere Aufgaben
+> brauchen auch dort ihre Zeit.
+
 [**Herunterladen**](https://github.com/Cepuk0/cepuk/releases/latest) ·
 [Installation Schritt für Schritt](../docs/handbook/install.de.md) ·
-[Film ansehen](https://cepuk.de/media/demo_de.mp4) ·
-[Forum](https://forum.cepuk.de)
+[Film ansehen](https://www.youtube.com/shorts/ZNM7GlIVx1w) ·
+[Fragen und Ideen](https://github.com/Cepuk0/cepuk/issues)
 
 <p align="center"><img src="pictures/chat-de.jpg" alt="Drei Gespräche: Cepuk fragt vor dem Ausschalten nach, merkt sich den Lieblingstee und füllt die Einkaufsliste"></p>
 
@@ -63,8 +71,8 @@ Der Installer prüft zuerst den Computer, richtet [Ollama](https://ollama.com) e
 und lädt das eine Modell, das zu deinem Computer passt (3 bis 19 GB). Spätere Versionen kommen mit
 einem Klick; jede ist signiert, und startet die neue nicht, kehrt Cepuk zur alten zurück.
 
-Etwas klappt nicht? [Hilfe](../docs/handbook/help.de.md), das [Forum](https://forum.cepuk.de)
-oder eine [Meldung hier](https://github.com/Cepuk0/cepuk/issues/new/choose).
+Etwas klappt nicht? [Hilfe](../docs/handbook/help.de.md) oder eine
+[Meldung hier](https://github.com/Cepuk0/cepuk/issues/new/choose).
 
 ## Was ins Internet geht
 
@@ -74,7 +82,9 @@ neuen Version (`update: check: false` schaltet sie ab) und Mesh, falls du es ein
 ## Wo er heute steht
 
 Cepuk ist jung. Ein kleines Modell versteht ab und zu etwas falsch, und die erste Antwort nach einer
-Pause dauert länger. Versteht er dich falsch, sag es ihm: Er merkt sich die Korrektur. Cepuk hat
+Pause dauert länger. Versteht er dich falsch, sag es ihm: Er merkt sich die Korrektur. Am wenigsten
+erprobt haben wir ihn auf Macs mit Apple-Prozessor und auf Windows mit Grafikkarte: Erzähl uns, wie es
+dort läuft. Cepuk hat
 keine eigene Anmeldung; lass ihn in deinem Heimnetz und stelle ihn nie offen ins Internet.
 
 ## Für Entwickler

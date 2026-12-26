@@ -89,6 +89,6 @@ Mesh off” stops it.
 
 ## Nothing helps
 
-Tell us in the forum: https://forum.cepuk.de. If the installation failed, there is a file
+Tell us on GitHub: https://github.com/Cepuk0/cepuk/issues. If the installation failed, there is a file
 `Cepuk-install-report.txt` on your desktop. Your name is taken out of it, but have a look yourself
 before you share it.

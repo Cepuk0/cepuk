@@ -89,19 +89,19 @@ _TEXTS: Dict[str, Dict[str, str]] = {
               "notes, the weather and short questions work. To do that, run:\n  {command}"},
     "how": {
         "ru": "Нужен компьютер с {ram} ГБ памяти и видеокартой от {vram} ГБ либо Mac с процессором "
-              "Apple и macOS {macos} или новее. Скачайте архив на cepuk.de/download, распакуйте его в "
+              "Apple и macOS {macos} или новее. Скачайте архив на github.com/Cepuk0/cepuk, распакуйте его в "
               "свою папку и запустите: на Windows — Cepuk-Setup.cmd, на Linux и Mac — install.sh. "
               "Установка сама проверит компьютер, подберёт модель и в конце откроет чат. Если "
               "компьютер слабее, она скажет об этом и ничего не изменит.",
         "de": "Nötig ist ein Computer mit {ram} GB Arbeitsspeicher und einer Grafikkarte ab {vram} GB "
               "oder ein Mac mit Apple-Prozessor und macOS {macos} oder neuer. Das Archiv auf "
-              "cepuk.de/download herunterladen, in einen eigenen Ordner entpacken und starten: unter "
+              "github.com/Cepuk0/cepuk herunterladen, in einen eigenen Ordner entpacken und starten: unter "
               "Windows Cepuk-Setup.cmd, unter Linux und auf dem Mac install.sh. Die Installation prüft "
               "den Computer, wählt das passende Modell und öffnet am Ende den Chat. Reicht der "
               "Computer nicht, sagt sie das und verändert nichts.",
         "en": "It takes a computer with {ram} GB of memory and a graphics card from {vram} GB, or a Mac "
               "with an Apple processor and macOS {macos} or newer. Download the archive from "
-              "cepuk.de/download, unpack it into a folder of its own and start it: on Windows "
+              "github.com/Cepuk0/cepuk, unpack it into a folder of its own and start it: on Windows "
               "Cepuk-Setup.cmd, on Linux and Mac install.sh. The installer checks the computer, picks "
               "the model that fits and opens the chat at the end. If the computer is too weak, it says "
               "so and changes nothing."},

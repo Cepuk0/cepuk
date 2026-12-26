@@ -17,7 +17,7 @@ verändert. Reicht er nicht aus, sagt sie das und lässt nichts zurück.
 
 ## Windows
 
-1. Das Archiv von https://cepuk.de/download/ laden und entpacken (Rechtsklick, „Alle extrahieren“).
+1. Das Archiv von https://github.com/Cepuk0/cepuk/releases/latest laden und entpacken (Rechtsklick, „Alle extrahieren“).
    Nehmt einen Ordner, in dem Cepuk bleiben kann.
 2. Den Ordner `windows` öffnen und `Cepuk-Setup.cmd` doppelt anklicken.
 3. Vielleicht warnt Windows vor einer Datei aus dem Internet: „Weitere Informationen“, dann

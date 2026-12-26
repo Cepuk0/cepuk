@@ -16,7 +16,7 @@ before it changes anything. If the computer is too weak, it says so and leaves n
 
 ## Windows
 
-1. Download the archive from https://cepuk.de/download/ and unpack it (right click, “Extract All”).
+1. Download the archive from https://github.com/Cepuk0/cepuk/releases/latest and unpack it (right click, “Extract All”).
    Choose a folder where Cepuk may stay.
 2. Open the folder `windows` and double-click `Cepuk-Setup.cmd`.
 3. Windows may warn about a file from the internet: “More info”, then “Run anyway”.

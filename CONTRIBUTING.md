@@ -1,7 +1,7 @@
 # Taking part
 
-Thank you for helping Cepuk grow. Questions and ideas are welcome in the
-[forum](https://forum.cepuk.de), mistakes as an issue on GitHub.
+Thank you for helping Cepuk grow. Questions, ideas and mistakes are welcome as an
+[issue on GitHub](https://github.com/Cepuk0/cepuk/issues).
 
 ## Principles you will meet in the code
 

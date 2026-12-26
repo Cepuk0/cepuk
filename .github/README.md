@@ -5,10 +5,17 @@
 **A home AI that lives on your own computer, understands you through its language model, remembers
 what matters to you — and says so when its understanding ends.**
 
+> [!IMPORTANT]
+> **Slow without a good graphics card.** Cepuk thinks on your own computer, not in a data centre. On
+> weak hardware it is **very slow today**: one answer takes from half a minute to several minutes, and
+> difficult tasks are hardly possible. It may become much faster one day, but it is not yet. For a real
+> conversation you need a graphics card with 6 GB of memory or more, or a Mac with an Apple processor;
+> longer tasks take their time there too.
+
 [**Download**](https://github.com/Cepuk0/cepuk/releases/latest) ·
 [Install step by step](../docs/handbook/install.en.md) ·
-[Watch the film](https://cepuk.de/media/demo_en.mp4) ·
-[Forum](https://forum.cepuk.de)
+[Watch the film](https://www.youtube.com/shorts/zZHdcl5PJ0E) ·
+[Questions and ideas](https://github.com/Cepuk0/cepuk/issues)
 
 <p align="center"><img src="pictures/chat-en.jpg" alt="Three chats: Cepuk asks before it switches the computer off, remembers a favourite tea, and fills the shopping list"></p>
 
@@ -63,8 +70,8 @@ The installer checks the computer first, sets up [Ollama](https://ollama.com) if
 downloads the one model that suits your computer (3 to 19 GB). Later versions come with one click;
 each is signed, and Cepuk returns to the old one if the new one does not start.
 
-Something does not work? [Help](../docs/handbook/help.en.md), the [forum](https://forum.cepuk.de)
-or an [issue](https://github.com/Cepuk0/cepuk/issues/new/choose).
+Something does not work? [Help](../docs/handbook/help.en.md) or an
+[issue](https://github.com/Cepuk0/cepuk/issues/new/choose).
 
 ## What goes over the internet
 
@@ -74,7 +81,8 @@ there is a new version (`update: check: false` turns it off), and Mesh if you tu
 ## Where it stands
 
 Cepuk is young. A small model misunderstands now and then, and the first answer after a pause takes
-longer. When it gets you wrong, say so: it keeps the correction. Cepuk has no login of its own, so
+longer. When it gets you wrong, say so: it keeps the correction. We have tried it least on Macs with an
+Apple processor and on Windows with a graphics card: tell us how it goes there. Cepuk has no login of its own, so
 leave it inside your home network and never put it on the open internet.
 
 ## For developers

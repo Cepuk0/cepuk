@@ -43,7 +43,9 @@ import update_install_runtime as installer
 
 log = logging.getLogger("update_runtime")
 
-INDEX_URL = "https://cepuk.de/download/releases.json"
+PROJECT_URL = "https://github.com/Cepuk0/cepuk"
+# Every release on GitHub carries the signed list; "latest" leads to the one of the newest.
+INDEX_URL = PROJECT_URL + "/releases/latest/download/releases.json"
 INDEX_FILE = "release_index.json"
 STATE_FILE = "state.json"
 VERSION_FILE = installer.VERSION_FILE
@@ -321,8 +323,9 @@ def _open(url: str, timeout: float) -> Any:
         raise Trouble("unreachable")
     request = urllib.request.Request(url, headers={"User-Agent": "Cepuk"})
     answer = urllib.request.urlopen(request, timeout=timeout)
-    if urllib.parse.urlsplit(answer.url).netloc != urllib.parse.urlsplit(url).netloc:
-        # A login page of the site or of the network, not the file.
+    if answer.headers.get_content_type() == "text/html":
+        # A login page of the network, not the file. Another address alone says nothing: GitHub keeps
+        # its files on a server of its own, and what is believed is the signature.
         answer.close()
         raise Trouble("unreachable")
     return answer

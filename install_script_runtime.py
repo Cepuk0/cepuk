@@ -89,17 +89,17 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "de": "Der Download ist geprüft: die Dateien sind echt.",
         "en": "The download is verified: the files are genuine."},
     "build_unsigned": {
-        "ru": "Это копия исходного кода, а не подписанная сборка. Подписанная лежит на cepuk.de.",
-        "de": "Das ist eine Kopie des Quellcodes, kein signierter Download. Den gibt es auf "
-              "cepuk.de.",
-        "en": "This is a copy of the source code, not a signed release. That one is on cepuk.de."},
+        "ru": "Это копия исходного кода, а не подписанная сборка. Подписанная: github.com/Cepuk0/cepuk/releases",
+        "de": "Das ist eine Kopie des Quellcodes, kein signierter Download. Den gibt es hier: "
+              "github.com/Cepuk0/cepuk/releases",
+        "en": "This is a copy of the source code, not a signed release. That one is here: github.com/Cepuk0/cepuk/releases"},
     "build_bad": {
-        "ru": "Файлы Cepuk повреждены или изменены. Скачайте архив заново с cepuk.de и распакуйте "
-              "его в новую папку.",
-        "de": "Die Dateien von Cepuk sind beschädigt oder verändert. Bitte das Archiv neu von "
-              "cepuk.de laden und in einen neuen Ordner entpacken.",
-        "en": "The files of Cepuk are damaged or changed. Please download the archive again from "
-              "cepuk.de and unpack it into a new folder."},
+        "ru": "Файлы Cepuk повреждены или изменены. Скачайте архив заново (github.com/Cepuk0/cepuk/releases) "
+              "и распакуйте его в новую папку.",
+        "de": "Die Dateien von Cepuk sind beschädigt oder verändert. Bitte das Archiv neu laden "
+              "(github.com/Cepuk0/cepuk/releases) und in einen neuen Ordner entpacken.",
+        "en": "The files of Cepuk are damaged or changed. Please download the archive again "
+              "(github.com/Cepuk0/cepuk/releases) and unpack it into a new folder."},
     "profile_kept": {
         "ru": "Оставляю модель из ваших настроек ({kept}). Этому компьютеру больше подходит "
               "{better}: её можно указать в config/cepuk.yaml, строка model_profile: {profile}.",
@@ -180,12 +180,12 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "de": "Die Installation ist abgebrochen: {reason}",
         "en": "The installation stopped: {reason}"},
     "report": {
-        "ru": "Подробности без личных данных записаны в файл {file}. С ним вам помогут на форуме "
-              "forum.cepuk.de, раздел «Установка».",
-        "de": "Die Einzelheiten ohne persönliche Daten stehen in {file}. Damit hilft euch das "
-              "Forum forum.cepuk.de, Bereich „Installation“.",
-        "en": "The details, without personal data, are in {file}. With it the forum "
-              "forum.cepuk.de, section “Installation”, can help you."},
+        "ru": "Подробности без личных данных записаны в файл {file}. С ним вам помогут здесь: "
+              "github.com/Cepuk0/cepuk/issues",
+        "de": "Die Einzelheiten ohne persönliche Daten stehen in {file}. Damit bekommt ihr hier "
+              "Hilfe: github.com/Cepuk0/cepuk/issues",
+        "en": "The details, without personal data, are in {file}. With it you get help "
+              "here: github.com/Cepuk0/cepuk/issues"},
 }
 
 

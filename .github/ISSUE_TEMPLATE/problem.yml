@@ -26,7 +26,7 @@ body:
     attributes:
       label: Version of Cepuk · Version · Версия
       description: It stands in the file VERSION in the Cepuk folder.
-      placeholder: "1.1.2"
+      placeholder: "1.1.7"
     validations:
       required: true
   - type: input

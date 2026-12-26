@@ -91,6 +91,6 @@ empfangen wurde; „Schalte Mesh aus“ beendet es.
 
 ## Nichts hilft
 
-Schreibt uns im Forum: https://forum.cepuk.de. Ist die Installation gescheitert, liegt auf dem
+Schreibt uns auf GitHub: https://github.com/Cepuk0/cepuk/issues. Ist die Installation gescheitert, liegt auf dem
 Desktop die Datei `Cepuk-install-report.txt`. Euer Name ist herausgenommen, schaut sie euch vor dem
 Teilen aber bitte selbst an.

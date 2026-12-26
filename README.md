@@ -7,6 +7,10 @@ what matters to you — and says so when its understanding ends.**
 
 *Cepuk* is the sound of a single drop falling onto metal.
 
+> **Before you install:** Cepuk does all the thinking on your own computer. Without a good graphics card it
+> is **very slow today**: one answer takes from half a minute to several minutes. It may become much
+> faster one day, but it is not yet.
+
 ## What it is
 
 - **Not a command bot.** You talk the way you talk. The model works out what you mean; the program
@@ -55,8 +59,8 @@ opens the chat. `--try-anyway` tries the smallest model on a weaker computer.
 Everything step by step: [English](docs/handbook/install.en.md) ·
 [Deutsch](docs/handbook/install.de.md) · [Русский](docs/handbook/install.ru.md).
 When something does not work: [English](docs/handbook/help.en.md) ·
-[Deutsch](docs/handbook/help.de.md) · [Русский](docs/handbook/help.ru.md), or ask in the
-[forum](https://forum.cepuk.de).
+[Deutsch](docs/handbook/help.de.md) · [Русский](docs/handbook/help.ru.md), or ask on
+[GitHub](https://github.com/Cepuk0/cepuk/issues).
 
 ## What goes over the internet
 
@@ -82,7 +86,7 @@ are explained in [config/cepuk.example.yaml](config/cepuk.example.yaml).
 
 ## Taking part
 
-[CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [forum](https://forum.cepuk.de)
+[CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [questions](https://github.com/Cepuk0/cepuk/issues)
 
 ## Licence
 

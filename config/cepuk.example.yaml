@@ -39,7 +39,7 @@ computer:                  # the computer Cepuk runs on: open programs, sound, s
                            # Cepuk can then ask for it, from the phones of your home network too
 
 update:
-  check: true              # ask cepuk.de once a day whether there is a new version
+  check: true              # ask GitHub once a day whether there is a new version
 
 think:
   between_talks: true      # after a talk Cepuk may think about it once more and come back to it

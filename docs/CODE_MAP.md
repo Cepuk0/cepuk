@@ -1,7 +1,7 @@
 # Code map of Cepuk
 
 Written by a program from the sources; do not edit it by hand.
-Fingerprint of the sources: 423bb93b9877
+Fingerprint of the sources: 27728ae059b4
 
 ## action_execution_runtime (98 lines)
 Runs a stored action set: checks that it may run, then does its actions one by one.
@@ -1642,35 +1642,35 @@ Used by: cepuk_service_runtime, computer_control_runtime, uninstall_runtime, upd
 - Whether an update is under way: its process lives or was asked to start just now. `job_running()` — update_install_runtime.py:308
 - Finish what a power cut interrupted. A folder left between two versions gets the kept files `recover()` — update_install_runtime.py:316
 
-## update_runtime (715 lines)
+## update_runtime (718 lines)
 How Cepuk learns about a new version of itself and gets it.
 
 Used by: main_impl, mesh_policy_runtime, routes.chat_routes, routes.update_routes
 
-- `text(key, language)` — update_runtime.py:217
-- ``{"ok": True, "index": …}`` only when ``sig_b64`` is the ed25519 signature of exactly `verify_release_list(raw, sig_b64, public_pem)` — update_runtime.py:228
-- May this version take part in Mesh? Not when it was recalled or is older than the list's `version_gate(version, index, language)` — update_runtime.py:269
-- The installed version; "" in a checkout of the source code. `core_version()` — update_runtime.py:284
-- The last list that passed the signature check; {} before the first one. `load_index()` — update_runtime.py:292
-- `auto_update_enabled()` — update_runtime.py:305
-- `set_auto_update(enabled)` — update_runtime.py:309
-- Fetch the list now. "" or the reason why this home still knows only the old one. `check()` — update_runtime.py:356
-- The newest release that is newer than this one and was not recalled. `offer()` — update_runtime.py:377
-- `recalled()` — update_runtime.py:387
-- `notes_of(version, language)` — update_runtime.py:393
-- Get the offered version and hand over to the installing process, which stops this server a `install(asked_by, auto)` — update_runtime.py:535
-- Go back to the version before the last update. `rollback(asked_by)` — update_runtime.py:542
-- `previous_version()` — update_runtime.py:547
-- `result_text(result, language)` — update_runtime.py:554
-- After the restart: say in the chat how the update went, once, and remember a version that `tell_result()` — update_runtime.py:563
-- One turn of the background look: the daily check and, if allowed, the installation. `look_once()` — update_runtime.py:598
-- `start_update_watch()` — update_runtime.py:630
-- `stop_update_watch()` — update_runtime.py:639
-- What there is to say about the version, from the list this home already has. `report(language)` — update_runtime.py:649
-- Whether this answer of Cepuk ended with the offer to update. `is_offer(said)` — update_runtime.py:662
-- Do what was asked and say what comes of it. `act(action, asked_by, language)` — update_runtime.py:668
-- The skill ``core_update``: the model read what the person wants into the slot ``action``. `handle_core_update(slots, message, project, user_id, session_id, cpath, language)` — update_runtime.py:686
-- Everything the settings gear shows about the version. `page_state(language)` — update_runtime.py:700
+- `text(key, language)` — update_runtime.py:219
+- ``{"ok": True, "index": …}`` only when ``sig_b64`` is the ed25519 signature of exactly `verify_release_list(raw, sig_b64, public_pem)` — update_runtime.py:230
+- May this version take part in Mesh? Not when it was recalled or is older than the list's `version_gate(version, index, language)` — update_runtime.py:271
+- The installed version; "" in a checkout of the source code. `core_version()` — update_runtime.py:286
+- The last list that passed the signature check; {} before the first one. `load_index()` — update_runtime.py:294
+- `auto_update_enabled()` — update_runtime.py:307
+- `set_auto_update(enabled)` — update_runtime.py:311
+- Fetch the list now. "" or the reason why this home still knows only the old one. `check()` — update_runtime.py:359
+- The newest release that is newer than this one and was not recalled. `offer()` — update_runtime.py:380
+- `recalled()` — update_runtime.py:390
+- `notes_of(version, language)` — update_runtime.py:396
+- Get the offered version and hand over to the installing process, which stops this server a `install(asked_by, auto)` — update_runtime.py:538
+- Go back to the version before the last update. `rollback(asked_by)` — update_runtime.py:545
+- `previous_version()` — update_runtime.py:550
+- `result_text(result, language)` — update_runtime.py:557
+- After the restart: say in the chat how the update went, once, and remember a version that `tell_result()` — update_runtime.py:566
+- One turn of the background look: the daily check and, if allowed, the installation. `look_once()` — update_runtime.py:601
+- `start_update_watch()` — update_runtime.py:633
+- `stop_update_watch()` — update_runtime.py:642
+- What there is to say about the version, from the list this home already has. `report(language)` — update_runtime.py:652
+- Whether this answer of Cepuk ended with the offer to update. `is_offer(said)` — update_runtime.py:665
+- Do what was asked and say what comes of it. `act(action, asked_by, language)` — update_runtime.py:671
+- The skill ``core_update``: the model read what the person wants into the slot ``action``. `handle_core_update(slots, message, project, user_id, session_id, cpath, language)` — update_runtime.py:689
+- Everything the settings gear shows about the version. `page_state(language)` — update_runtime.py:703
 
 ## voice_fillers_runtime (129 lines)
 Short natural phrases the agent says while it is working, per language, for the hands-free talk mode.

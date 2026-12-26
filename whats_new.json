@@ -1,5 +1,24 @@
 [
  {
+  "version": "1.1.7",
+  "date": "26.12.2026",
+  "ru": [
+   "Новые версии Cepuk берёт теперь прямо с GitHub. Подпись он проверяет, как и раньше.",
+   "Ссылки на загрузку и помощь тоже ведут на GitHub: github.com/Cepuk0/cepuk.",
+   "В описании сразу сказано главное: без хорошей видеокарты Cepuk пока отвечает очень медленно."
+  ],
+  "de": [
+   "Neue Versionen holt Cepuk jetzt direkt von GitHub. Die Unterschrift prüft er wie bisher.",
+   "Auch Download und Hilfe findest du jetzt auf GitHub: github.com/Cepuk0/cepuk.",
+   "Das Wichtigste steht gleich am Anfang der Beschreibung: Ohne gute Grafikkarte antwortet Cepuk zurzeit sehr langsam."
+  ],
+  "en": [
+   "Cepuk now gets new versions straight from GitHub. It checks the signature as before.",
+   "Download and help are on GitHub now too: github.com/Cepuk0/cepuk.",
+   "The description says the main thing first: without a good graphics card Cepuk is very slow today."
+  ]
+ },
+ {
   "version": "1.1.6",
   "date": "26.12.2026",
   "ru": [
