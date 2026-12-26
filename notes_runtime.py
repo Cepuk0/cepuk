@@ -7,8 +7,8 @@ as ``family_runtime.display_name`` resolves it, and the date it was written.
 
 One honest rule about words: a title and a point may use only the words the note itself
 has, or a form of such a word. A word the model invented is dropped — a point never names
-something the person did not name. Every text a person reads goes through the honesty
-guard ``chat_honesty_runtime.strip_service_text`` via :func:`human_text`.
+something the person did not name. A note is shown word for word: the guard against error
+messages took «WhatsApp» or «cepuk.de» in a note for one and showed a failure instead of it.
 """
 
 from __future__ import annotations
@@ -21,7 +21,6 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import action_runtime
-import chat_honesty_runtime
 import consent_runtime
 import infra.db as dbi
 from chat_response_runtime import chat_response
@@ -424,6 +423,11 @@ def _skill_ask_word(word: str, language: str) -> bool:
     return any(word.startswith(stem) for stem in stems)
 
 
+def names_notes(text: str, language: str) -> bool:
+    """The person speaks of the notes themselves («какие у меня заметки?»), not of a file name."""
+    return any(_is_note_word(word, language) for word in _speech_tokens(text))
+
+
 def notes_gate_owns(text: str, language: Optional[str] = None) -> bool:
     """True when the message belongs to the notes gate: a note asked for, or a question about
     the notes skill.
@@ -535,12 +539,6 @@ def bullet_points(text: str, language: str, llm_call: Optional[Callable[[str], s
         if kept:
             points.append(" ".join(kept))
     return points
-
-
-def human_text(text: str, language: Optional[str] = None) -> str:
-    """The only form a note text is shown to a person: through the honesty guard of the chat."""
-    t = str(text or "")
-    return chat_honesty_runtime.strip_service_text(t, language or detect_language(t))
 
 
 PENDING_SOURCE = "notes_pending"
@@ -793,7 +791,7 @@ def _cancel_notice(count: int, language: str) -> str:
 
 
 def _chat(out: Dict[str, Any], cpath: str, canceled: int = 0) -> Any:
-    reply = human_text(str(out.get("reply") or ""), str(out.get("language") or detect_language(out.get("reply") or "")))
+    reply = str(out.get("reply") or "").strip()
     if canceled:
         reply = f"{reply} {_cancel_notice(int(canceled), str(out.get('language') or 'en'))}".strip()
     return chat_response(

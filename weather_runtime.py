@@ -55,6 +55,7 @@ FOLLOWUP_FILE = "followup_answers.json"
 FOLLOWUP_MAX_CHARS = 80
 FOLLOWUP_MAX_AGE_SECONDS = 300
 REQUEST_TIMEOUT = 15
+FIRST_TRY_TIMEOUT = 5  # an answer normally takes far under a second; a lost one is asked for again
 BUSY_STATUSES = (502, 503, 504)  # the weather service is overloaded for a moment
 BUSY_PAUSES = (0.7, 1.5)  # seconds before each new try
 MAX_HOURS = 48
@@ -384,7 +385,10 @@ def _short(text: Any) -> str:
 
 def _get(url: str, params: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     try:
-        response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
+        try:
+            response = requests.get(url, params=params, timeout=FIRST_TRY_TIMEOUT)
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+            response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT - FIRST_TRY_TIMEOUT)
         for pause in BUSY_PAUSES:
             if response.status_code not in BUSY_STATUSES:
                 break

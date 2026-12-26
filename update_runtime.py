@@ -67,6 +67,9 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "en": "There is a new version of Cepuk: {version} (you have {current}).{notes}\n"
               "Tell me and I will update: memory and settings stay, I will be away for about a "
               "minute."},
+    "not_now": {"ru": "Хорошо, остаюсь на версии {current}. Захочешь обновить — скажи.",
+                "de": "Gut, ich bleibe bei Version {current}. Wenn du sie doch willst, sag es mir.",
+                "en": "All right, I stay on version {current}. Tell me if you change your mind."},
     "newest": {"ru": "Стоит самая свежая версия: {current}.",
                "de": "Die neueste Version ist installiert: {current}.",
                "en": "You have the newest version: {current}."},
@@ -654,6 +657,12 @@ def report(language: Optional[str] = None) -> str:
     elif not parts:
         parts.append(text("newest", language, current=current))
     return "\n".join(parts)
+
+
+def is_offer(said: str) -> bool:
+    """Whether this answer of Cepuk ended with the offer to update."""
+    last_line = str(said or "").strip().rsplit("\n", 1)[-1]
+    return any(last_line == words.rsplit("\n", 1)[-1] for words in TEXTS["offer"].values())
 
 
 def act(action: str, asked_by: Dict[str, Any], language: Optional[str] = None) -> str:

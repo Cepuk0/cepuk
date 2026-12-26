@@ -51,15 +51,9 @@ PAGE_WORDS = {
 }
 
 
-def _note_json(note: Dict[str, Any], language: str) -> Dict[str, Any]:
-    """One note as the person sees it: the stored fields, the text through the chat guard."""
-    out = {}
-    for key in NOTE_KEYS:
-        value = note.get(key)
-        if key == "text":
-            value = notes_runtime.human_text(str(value or ""), language)
-        out[key] = value
-    return out
+def _note_json(note: Dict[str, Any]) -> Dict[str, Any]:
+    """One note as the person sees it: the stored fields, the text word for word."""
+    return {**{key: note.get(key) for key in NOTE_KEYS}, "text": str(note.get("text") or "")}
 
 
 def _reply(text: str, language: str) -> str:
@@ -123,9 +117,7 @@ def register_notes_routes(app_obj):
     @router.get("/v1/notes")
     def notes_list(project: Optional[str] = None):
         p = _p(project)
-        notes = notes_runtime.list_notes(p)
-        language = chat_honesty_runtime.language_of(" ".join(str(n.get("title") or "") for n in notes))
-        return [_note_json(n, language) for n in notes]
+        return [_note_json(n) for n in notes_runtime.list_notes(p)]
 
     @router.get("/v1/notes/{title}")
     def one_note(title: str, project: Optional[str] = None):
@@ -139,15 +131,14 @@ def register_notes_routes(app_obj):
                       if str(n.get("id")) in [str(x) for x in found["ask"]]]
             words = PAGE_WORDS[chat_honesty_runtime.template_language(language)]["which"]
             return {"reply": f"{words} {', '.join(titles)}"}
-        return _note_json(found, language)
+        return _note_json(found)
 
     @router.post("/v1/notes/{note_id}")
     def save_note(note_id: str, req: NotesSaveRequest):
         p = _p(req.project)
-        language = chat_honesty_runtime.language_of(req.text)
         stored = notes_runtime.update_note(p, note_id, req.text)
         if not stored:
-            return {"reply": _missing_reply(language)}
-        return _note_json(stored, language)
+            return {"reply": _missing_reply(chat_honesty_runtime.language_of(req.text))}
+        return _note_json(stored)
 
     app_obj.include_router(router)

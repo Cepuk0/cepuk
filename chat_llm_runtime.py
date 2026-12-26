@@ -117,9 +117,9 @@ def handle_llm_chat_phase(
     if unsupported and not actions:
         lang = language_of(raw_msg)
         reply = {
-            "de": "Das kann ich noch nicht: mir fehlt dafür das Werkzeug. Nichts wurde gemacht.",
-            "en": "I can't do that yet: I have no tool for it. Nothing was done.",
-        }.get(lang, "Этого я пока не умею: мне нечем это сделать. Ничего не сделано.")
+            "de": "Das kann ich noch nicht: Mir fehlt dafür das Werkzeug, diese Bitte bleibt offen.",
+            "en": "I can't do that yet: I have no tool for it, so this request stays undone.",
+        }.get(lang, "Этого я пока не умею: мне нечем это сделать, эта просьба осталась невыполненной.")
         if debug_obj is not None:
             debug_obj["unsupported_actions"] = unsupported
         mode, needs = "chat", False

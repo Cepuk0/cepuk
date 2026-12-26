@@ -70,7 +70,10 @@ SKILLS: Dict[str, str] = {
         'No slots. "warum ist der Himmel blau?", "напиши тост", "make it shorter"'),
     "install": 'how to install Cepuk on another computer. No slots',
     "voice_library": 'their stored voice messages. action: status | delete_mine. who: another person, if named',
-    "core_update": 'the version of Cepuk. action: check | install | rollback | auto_on | auto_off',
+    "core_update": (
+        'the version of Cepuk. action: check (they ask) | install (they tell Cepuk to update, or say yes to the '
+        'offered update) | rollback | auto_on | auto_off. "gibt es eine neue Version von dir?" is check; '
+        '"aktualisiere dich", "обновись" are install'),
     "thinking_loop": 'only if they ask to work something out in the workshop or sandbox. task',
     "reflection": 'what Cepuk thinks about by itself. intent: stop | deeper | list. topic',
 }

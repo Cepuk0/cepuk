@@ -1,5 +1,24 @@
 [
  {
+  "version": "1.1.6",
+  "date": "26.12.2026",
+  "ru": [
+   "Cepuk предлагает обновиться, вы отвечаете «да» — и он действительно обновляется. Раньше на короткое «да» он мог только пообещать.",
+   "Заметки и ответы со словами вроде WhatsApp, PayPal или с адресом сайта показываются как есть. Раньше вместо них могло стоять «сервис не отвечает», сами заметки при этом не пропадали.",
+   "На вопрос «Какие у меня заметки?» Cepuk называет все заметки. Раньше он мог назвать только одну."
+  ],
+  "de": [
+   "Cepuk bietet ein Update an, du sagst „Ja“, und er aktualisiert sich wirklich. Bisher konnte es auf ein kurzes „Ja“ beim Versprechen bleiben.",
+   "Notizen und Antworten mit Wörtern wie WhatsApp, PayPal oder einer Internetadresse erscheinen so, wie sie sind. Bisher konnte dort „der Dienst antwortet nicht“ stehen; verloren ging dabei keine Notiz.",
+   "Auf „Welche Notizen habe ich?“ nennt Cepuk alle Notizen. Bisher konnte es nur eine sein."
+  ],
+  "en": [
+   "Cepuk offers an update, you say “yes”, and he really updates. Until now a short “yes” could end in a mere promise.",
+   "Notes and answers with words like WhatsApp, PayPal or a web address appear as they are. Until now “the service does not answer” could stand there instead; no note was lost.",
+   "Asked “What notes do I have?”, Cepuk names all of them. Until now it could be just one."
+  ]
+ },
+ {
   "version": "1.1.5",
   "date": "26.12.2026",
   "ru": [

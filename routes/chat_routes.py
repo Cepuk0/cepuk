@@ -7,7 +7,7 @@ import contextlib
 import io
 import logging
 import time
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
 from fastapi import APIRouter
 
@@ -175,13 +175,10 @@ def _town_is_unknown(project) -> bool:
         return False
 
 
-def _town_is_awaited(project, session_id) -> bool:
-    """True when the last thing Cepuk said in this chat was the question for the town."""
-    import weather_runtime
+def _last_answer(project, session_id) -> str:
+    """The last thing Cepuk said in this chat; empty when there is none or it cannot be read."""
     from infra.db import db_conn
 
-    if not _town_is_unknown(project):
-        return False
     try:
         conn = db_conn(project)
         try:
@@ -190,8 +187,38 @@ def _town_is_awaited(project, session_id) -> bool:
         finally:
             conn.close()
     except Exception:  # noqa: BLE001  without the last answer the message goes its usual way
-        return False
-    return bool(row) and weather_runtime.is_city_ask(row["content"])
+        return ""
+    return str(row["content"] or "") if row else ""
+
+
+def _town_is_awaited(project, session_id) -> bool:
+    """True when the last thing Cepuk said in this chat was the question for the town."""
+    import weather_runtime
+
+    return _town_is_unknown(project) and weather_runtime.is_city_ask(_last_answer(project, session_id))
+
+
+def _update_is_offered(project, session_id) -> bool:
+    """True when the last thing Cepuk said in this chat was that he can update himself."""
+    import update_runtime
+
+    return update_runtime.is_offer(_last_answer(project, session_id))
+
+
+def _offered_update_answer(message, project, user_id, session_id, cpath, language) -> Optional[str]:
+    """A plain yes or no to the offered update, done at once; None for everything else.
+
+    The command parser reads the same «да» as a yes to a plan of actions. No plan waits, so the
+    model would answer «I am updating now» and nothing would happen."""
+    import update_runtime
+
+    said = consent_runtime.classify_consent(message)
+    if said == "other" or not _update_is_offered(project, session_id):
+        return None
+    if said == "no":
+        return update_runtime.text("not_now", language, current=update_runtime.core_version())
+    return update_runtime.handle_core_update({"action": "install"}, message, project, user_id,
+                                             session_id, cpath, language)
 
 
 def _rules_own_the_message(text, language, project, user_id, session_id, cpath, command_ctx) -> bool:
@@ -226,6 +253,9 @@ def _rules_own_the_message(text, language, project, user_id, session_id, cpath, 
         return False
     # Cepuk has just asked for the town of the home: a bare «Лейпциг» is the answer to it.
     if _town_is_awaited(project, session_id):
+        return False
+    # Cepuk has just offered to update himself: «ja, mach das» is about that.
+    if len(t.split()) <= 6 and _update_is_offered(project, session_id):
         return False
     # A thinking-loop task reaches the model even when the command parser reads «добавь …
     # файл» or «запомни приём … в песочнице» as a memory request: the loop must get its
@@ -371,7 +401,7 @@ def _understood_notes(slots, decision_text, project, user_id, session_id, cpath,
 
     if action == "show":
         named_note = bool(title) and notes_runtime.get_note(project, title) is not None
-        if not (named_note or notes_runtime.notes_gate_owns(decision_text)):
+        if not (named_note or notes_runtime.names_notes(decision_text, lang)):
             # «What is my cat called?» is no question about the notes when no note answers it
             return {"reply": "", "pending": False, "action_set_id": None, "for_the_model": True}
         out = notes_runtime._show_reply(project, lang, title if named_note else "")
@@ -1079,6 +1109,13 @@ def register_chat_routes(app_obj, stats_for, semantic_writeback):
                     },
                     context_path=cpath,
                 ))
+
+            _update_answer = _offered_update_answer(
+                decision_text, project, user_id, session_id, cpath, _spoken)
+            if _update_answer is not None:
+                return record_and_answer("update", chat_response(
+                    reply=_update_answer, mode="chat", needs_approval=False, actions=[], tool_calls=[],
+                    memory_writes={"source": "update"}, context_path=cpath))
 
             # The understanding step decides what the rules could not settle: it names the
             # skill and its slots from the meaning of the whole message, so a note asked for

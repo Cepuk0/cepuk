@@ -206,17 +206,20 @@ def _nearest_owner(owner: List[int], segs: List[Dict[str, Any]], i: int,
     return None
 
 
-def _reply_of(resp: Any, language: str) -> Optional[str]:
+def _reply_of(resp: Any, language: str, own_words: bool = False) -> Optional[str]:
+    """The words of one part. `own_words`: the model said them or they name what a person wrote
+    («WhatsApp», «cepuk.de»), so they are no error of a tool and only a leaked address is cut out."""
     if resp is None:
         return None
     if isinstance(resp, str):
         reply = resp
     else:
         reply = resp.get("reply") if isinstance(resp, dict) else getattr(resp, "reply", None)
-    # Every text a person reads goes through the honesty guard: the machine's own words
-    # (error message, class or library name, host, port, traceback) are replaced by plain
-    # words of the language of the message, and internal service command names are said plainly.
-    reply = chat_honesty_runtime.strip_service_text(str(reply or ""), language)
+    # What a tool said goes through the honesty guard: the machine's own words (error message,
+    # class or library name, host, port, traceback) are replaced by plain words of the language
+    # of the message. Internal service command names are said plainly everywhere.
+    guard = chat_honesty_runtime.strip_model_text if own_words else chat_honesty_runtime.strip_service_text
+    reply = guard(str(reply or ""), language)
     reply = chat_honesty_runtime.strip_service_command_names(reply, language)
     for word in BANNED:
         reply = reply.replace(word, "")
@@ -263,10 +266,10 @@ def _execute_request(req: Dict[str, Any], project: str, user_id: str, session_id
         except Exception:
             return _human_part(req["text"], language)
         reply = result[1] if isinstance(result, (tuple, list)) else getattr(result, "reply", None)
-        return _reply_of(reply, language) or _human_part(req["text"], language)
+        return _reply_of(reply, language, own_words=True) or _human_part(req["text"], language)
     else:
         return _human_part(req["text"], language)
-    return _reply_of(resp, language) or _human_part(req["text"], language)
+    return _reply_of(resp, language, own_words=kind == "shopping") or _human_part(req["text"], language)
 
 
 def execute_multi_request(message: str, project: str, user_id: str,
