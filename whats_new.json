@@ -1,5 +1,36 @@
 [
  {
+  "version": "1.1.5",
+  "date": "26.12.2026",
+  "ru": [
+   "Две просьбы в одном сообщении больше не теряются: «Добавь чай в список и расскажи анекдот» — Cepuk сделает и то и другое.",
+   "«Открой калькулятор» теперь работает и на Windows: Cepuk находит программы, даже если вы называете их чуть иначе, чем система.",
+   "Cepuk знает, кто он, что он бесплатный и что именно уходит в интернет, и отвечает на это прямо.",
+   "Спросите, где вы живёте, и Cepuk назовёт город; попросите забыть, и он забудет его после вашего «да».",
+   "Просьба написать письмо или записку больше не делится на части по запятой.",
+   "Если вычеркнуть из списка покупок то, чего в нём нет, Cepuk так и скажет.",
+   "После вопроса о погоде Cepuk больше не принимает «с днём рождения» или «в субботу» за ещё один вопрос о погоде."
+  ],
+  "de": [
+   "Zwei Wünsche in einer Nachricht gehen nicht mehr verloren: „Setz Tee auf die Liste und erzähl mir einen Witz“ – Cepuk macht beides.",
+   "„Öffne den Taschenrechner“ klappt jetzt auch unter Windows: Cepuk findet Programme, auch wenn du sie etwas anders nennst als das System.",
+   "Cepuk weiß, wer er ist, dass er nichts kostet und was genau ins Internet geht, und sagt das offen.",
+   "Frag, wo du wohnst, und Cepuk nennt den Ort; bitte ihn, das zu vergessen, und nach deinem „Ja“ ist er vergessen.",
+   "Eine Bitte um einen Brief oder eine Nachricht wird nicht mehr am Komma zerteilt.",
+   "Streichst du etwas von der Einkaufsliste, das gar nicht darauf steht, sagt Cepuk das auch.",
+   "Nach einer Frage zum Wetter hält Cepuk einen Gruß oder eine Nachricht, in der ein Tag vorkommt, nicht mehr für die nächste Wetterfrage."
+  ],
+  "en": [
+   "Two wishes in one message no longer get lost: “Put tea on the list and tell me a joke” – Cepuk does both.",
+   "“Open the calculator” now works on Windows too: Cepuk finds programs even if you call them a little differently than the system does.",
+   "Cepuk knows who he is, that he costs nothing and what exactly goes over the internet, and says so plainly.",
+   "Ask where you live and Cepuk names the town; ask him to forget it and after your “yes” it is forgotten.",
+   "A request for a letter or a message is no longer cut in two at the comma.",
+   "If you take something off the shopping list that is not on it, Cepuk tells you.",
+   "After a question about the weather, Cepuk no longer takes a greeting or a message that names a day for the next weather question."
+  ]
+ },
+ {
   "version": "1.1.4",
   "date": "26.12.2026",
   "ru": [

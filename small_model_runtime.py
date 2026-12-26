@@ -16,6 +16,7 @@ import json
 from typing import Any, Dict, List, Tuple
 
 import model_profile_runtime
+from foundation_runtime import ABOUT_CEPUK
 
 
 # What Cepuk does after an answer (keeping facts, a summary) takes a processor minutes, and a
@@ -53,7 +54,9 @@ SKILLS: Dict[str, str] = {
         'ask (they ask about something told before) | correct | forget | forget_all | forget_except. text: the whole '
         'fact as a sentence, empty for ask. "merk dir: montags ist Chor" is remember; "wann ist Chor?" is ask'),
     "weather": f'the weather now or on some day. {_PLACE}. "wie wird das Wetter morgen in Rom?"',
-    "home_city": 'they say in which town they live. city: its name. "мы живём в Лейпциге"',
+    "home_city": (
+        'they say or ask in which town they live. city: its name, empty if they ask. "мы живём в Лейпциге", '
+        '"wo wohne ich?"'),
     "clothing": f'what to wear for the weather. {_PLACE}. "что надеть завтра?"',
     "lab_status": 'what the lab is working on. full_list: true only if they ask for the whole list',
     "lab_mission": 'a new order for the lab, or a yes or no to its plan. text',
@@ -100,9 +103,11 @@ _SAMPLES = (
     ("notiere: Zahnarzt anrufen", [("notes", {"action": "write", "title": "", "items": ["Zahnarzt anrufen"]})]),
     ("что в списке покупок? и добавь туда сыр и рис", [
         ("shopping", {"action": "show", "items": []}), ("shopping", {"action": "add", "items": ["сыр", "рис"]})]),
-    ("what should I wear?", [("clothing", {"place": ""})]),
+    ("put rice on the list, and what should I wear?", [
+        ("shopping", {"action": "add", "items": ["rice"]}), ("clothing", {"place": ""})]),
     ("wie wird das Wetter in Rom?", [("weather", {"place": "Rom"})]),
     ("warum ist der Himmel blau?", [("conversation", {})]),
+    ("schreib mir einen Brief an die Nachbarn", [("conversation", {})]),
 )
 
 _PLUGIN_CHARS = 160
@@ -174,19 +179,20 @@ def understanding_message(text: str, context: str, file_came_along: bool) -> str
 
 
 # How to answer; the place of the protocol, the policy and the honesty rules of the full text.
-PROTOCOL = """You are the assistant of this home and live on the family's computer; nothing they tell you leaves it.
+PROTOCOL = ABOUT_CEPUK.strip() + """
 
 Answer with one JSON object and nothing else:
 {"mode": "chat", "reply": "what you say to the person"}
 
 Rules:
 - Be short, friendly and useful: one to three sentences, more only if the person asks for a longer text.
+- If the person wants a letter, a greeting, a poem or another text, write the whole text in the reply.
 - Say only what you know or what stands below. If you do not know something, say so. Never invent facts about the family, the weather or a list, and never say that you read, saved, changed or deleted something.
 - What stands below as Owner Profile, Memory Topics, Recent Hours or Deep Recall is your real memory of this person: answer from it, and say where you know it from ("you told me on November 3").
 - Never show names of tools, commands or error texts.
 - Notes, the shopping list, the weather and what is remembered are kept by the program, not by you.
 
-Only if the person wants something done with files, answer with a plan:
+Only if the person names a file or a folder, or asks to save a text as a file, answer with a plan:
 {"mode": "plan", "reply": "what will happen", "needs_approval": true, "actions": [{"tool": "write_file", "args": {"path": "ideas.txt", "content": "the whole text"}}]}
 The program asks the person for a yes and does it. Tools: list_dir(path), read_file(path), write_file(path, content), delete_file(path), mkdir(path), delete_dir(path), move_file(src, dst), copy_file(src, dst). Paths are relative to your folder. list_dir and read_file only look and run at once.
 """

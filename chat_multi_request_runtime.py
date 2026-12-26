@@ -176,13 +176,22 @@ def split_requests(message: str, language: str) -> List[Dict[str, Any]]:
 
     # Several requests: each is decided by its own gate; the model is asked at most once
     # for a request whose own rules cannot decide, as the single-message gate already does.
+    # «Schreib mir eine Entschuldigung, mein Kind ist krank» has a verb of the list and nothing
+    # else of it: such a part is asked about too, and one that is no list request stays a talk.
     for req in requests:
-        if req["kind"] == "other":
+        verb_alone = req["kind"] == "shopping" and not shopping._rules_may_answer(
+            shopping._clauses(req["text"], v), v, req["action"])
+        if req["kind"] == "other" or verb_alone:
             decision = shopping.resolve_shopping_intent(req["text"], language)
             if decision.get("action") and decision.get("action") != "none":
                 req["kind"] = "shopping"
                 req["action"] = decision.get("action")
                 req["items"] = decision.get("items") or []
+            elif verb_alone:
+                req.update(kind="other", action=None, items=[])
+    if all(req["kind"] == "other" for req in requests):
+        # nothing here belongs to a gate: the message was cut for no reason and stays whole
+        return [{"kind": "other", "text": (message or "").strip(), "action": None, "items": []}]
     return requests
 
 

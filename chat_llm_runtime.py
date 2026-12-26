@@ -41,9 +41,10 @@ def handle_llm_chat_phase(
     semantic_writeback,
     defer_memory_writes: bool = False,
     ui_language: Optional[str] = None,
-    asked_to_act: bool = False,
+    asked_to_act: str = "",
     own_skills: str = "",
     hand_over=None,
+    done_already: str = "",
 ):
     """
     Final chat fallback.
@@ -59,6 +60,9 @@ def handle_llm_chat_phase(
     ``own_skills`` names what the program does itself and ``hand_over`` does it: when the model
     leaves the message to the program, its answer (or None, if there was nothing to do) comes
     from there.
+
+    ``done_already`` is what the program said about the part of the message it has done: the
+    model answers only the rest, and the person gets both in one answer.
     """
     import llm_runtime as _llm_runtime
     import planner_runtime as _planner_runtime
@@ -71,24 +75,32 @@ def handle_llm_chat_phase(
 
     def ask(**extra):
         return _llm_runtime.llm_auto(
-            project, user_id, session_id, cpath, raw_msg, app, ui_language=ui_language, look=look, **extra)
+            project, user_id, session_id, cpath, raw_msg, app, ui_language=ui_language, look=look,
+            **({"done_already": done_already} if done_already else {}), **extra)
+
+    def whole(resp):
+        """The answer with what the program did itself standing first."""
+        if not done_already:
+            return resp
+        return resp.model_copy(update={
+            "reply": f"{done_already}\n\n{resp.reply}".strip(), "answer": f"{done_already}\n\n{resp.answer}".strip()})
 
     offered = own_skills if hand_over is not None else ""
     mode, reply, needs, actions, meta = ask(
-        **({"asked_to_act": True} if asked_to_act else {}), **({"own_skills": offered} if offered else {}))
+        **({"asked_to_act": asked_to_act} if asked_to_act else {}), **({"own_skills": offered} if offered else {}))
     if mode == "skill":
-        done, asked_to_act = hand_over()
+        done, asked_to_act, done_already = hand_over()
         if done is not None:
             return done
         # Nothing there for the program after all: now the model answers the person itself.
-        mode, reply, needs, actions, meta = ask(**({"asked_to_act": True} if asked_to_act else {}))
+        mode, reply, needs, actions, meta = ask(**({"asked_to_act": asked_to_act} if asked_to_act else {}))
 
     looked = list((meta or {}).get("looked") or [])
     if mode == "show":
         # The person wanted to see it: it goes out as it is, past every reader of the model's words.
-        return answer_shown(
+        return whole(answer_shown(
             project=project, user_id=user_id, session_id=session_id, cpath=cpath, raw_msg=raw_msg,
-            tool_calls=looked, debug=debug_obj if req_debug else None)
+            tool_calls=looked, debug=debug_obj if req_debug else None))
 
     mode, reply, needs, actions, meta = _planner_runtime.postprocess_llm_plan_result(
         reply,
@@ -158,10 +170,11 @@ def handle_llm_chat_phase(
             reply=reply, actions=actions, meta=meta, source="auto_llm_plan_from_chat",
             debug=debug_obj if req_debug else None)
         _link_mesh_usage(project, meta, episode_id)
-        return resp
+        return whole(resp)
 
-    reply = reply or "(no reply)"
-    episode_id = add_episode(project, "assistant", reply, session_id, user_id, cpath)
+    # Nothing but the part that is done and told already: the person reads that part alone.
+    reply = reply or ("" if done_already else "(no reply)")
+    episode_id = add_episode(project, "assistant", reply or done_already, session_id, user_id, cpath)
     _link_mesh_usage(project, meta, episode_id)
 
     # What stands in a file is not something the person said about themselves.
@@ -187,7 +200,7 @@ def handle_llm_chat_phase(
         }
     defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, cpath)
 
-    return chat_response(
+    return whole(chat_response(
         reply=reply,
         mode="chat",
         needs_approval=False,
@@ -197,4 +210,4 @@ def handle_llm_chat_phase(
         memory_writes=memory_writes,
         context_path=cpath,
         debug=debug_obj if req_debug else None,
-    )
+    ))

@@ -31,7 +31,7 @@ router = APIRouter()
 # wording this module has: the note itself is taken from notes_runtime, never invented.
 MISSING_NOTE = {
     "ru": "Заметки с таким номером нет: посмотрите список заметок.",
-    "de": "Eine Notiz mit dieser Nummer fehlt: schauen Sie die Liste der Notizen nach.",
+    "de": "Eine Notiz mit dieser Nummer fehlt: schau in der Liste der Notizen nach.",
     "en": "The note with that number is not found: look at the list of notes.",
 }
 

@@ -629,15 +629,32 @@ def _retry_hint(named: List[str]) -> str:
 _CYRILLIC = re.compile(r"[а-яё]", re.I)
 
 
+def _in_other_letters(said: str, message: str) -> bool:
+    """True for words in letters the message does not have, or in Latin words it does not have."""
+    if not _CYRILLIC.search(message):
+        return bool(_CYRILLIC.search(said) and re.search(r"[a-z]", message, re.I))
+    return any(word not in message.casefold() for word in re.findall(r"[a-zäöüß]{3,}", said.casefold()))
+
+
 def _translated(decisions: List[Dict[str, Any]], message: str) -> bool:
-    """True when the model put its own Russian words where the person's words belong."""
-    if _CYRILLIC.search(message) or not re.search(r"[a-z]", message, re.I):
-        return False
-    return any(_CYRILLIC.search(str(d["slots"].get(key) or ""))
+    """True when the model put words of another language where the person's words belong."""
+    return any(_in_other_letters(str(d["slots"].get(key) or ""), message)
                for d in decisions if d["skill"] in ("notes", "shopping") for key in ("title", "items"))
 
 
-_TRANSLATED_HINT = ("Ты перевела слова человека на русский. Ответь ещё раз: title и items — точно теми словами"
+def _goods_as_said(decisions: List[Dict[str, Any]], message: str) -> None:
+    """Puts goods the model translated back into the words of the message, where the list finds them."""
+    import shopping_list_runtime
+
+    for d in decisions:
+        if d["skill"] == "shopping" and _translated([d], message):
+            goods = shopping_list_runtime.goods_in(message, str(d["slots"].get("action") or ""))
+            heard = d["slots"].get("items")
+            if isinstance(heard, list) and len(goods) >= len(heard):
+                d["slots"]["items"] = goods[:len(heard)]
+
+
+_TRANSLATED_HINT = ("Ты перевела слова человека на другой язык. Ответь ещё раз: title и items — точно теми словами"
                     " и на том языке, как в сообщении.")
 
 
@@ -809,6 +826,7 @@ def understand(
         if named:
             hint = _retry_hint(named)
             decisions = ask(f"{hint} {context}" if str(context or "").strip() else hint)
+    _goods_as_said(decisions, message)
     if _translated(decisions, message):
         again = ask(f"{_TRANSLATED_HINT} {context}".strip())
         if again and not _translated(again, message):

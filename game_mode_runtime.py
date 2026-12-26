@@ -34,8 +34,8 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "ru": "Я на паузе, чтобы не мешать игре: видеокарту я не занимаю. Это сообщение я не "
               "обработал. Нажмите «Я вернулся», и напишите его ещё раз.",
         "de": "Ich mache Pause, damit das Spiel ungestört läuft: Die Grafikkarte belege ich nicht. "
-              "Diese Nachricht habe ich nicht bearbeitet. Klicken Sie auf «Ich bin zurück» und "
-              "schreiben Sie sie noch einmal.",
+              "Diese Nachricht habe ich nicht bearbeitet. Klick auf «Ich bin zurück» und "
+              "schreib sie noch einmal.",
         "en": "I am paused so your game runs undisturbed: I am not using the graphics card. I did "
               "not process this message. Press «I'm back» and send it again.",
     },

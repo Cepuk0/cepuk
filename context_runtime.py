@@ -11,6 +11,7 @@ from datetime import datetime
 import cepuk_settings_runtime
 import lab_status_runtime
 import small_model_runtime
+import weather_runtime
 
 HISTORY_PROJECT = "project_history"
 DEEP_RECALL_MAX_CHARS = 6000
@@ -618,6 +619,9 @@ def format_messages_for_llm(ctx: Dict[str, Any], user_message: str) -> List[Dict
     notes_line = _notes_line(project, lang)
     if notes_line:
         parts.append(notes_line)
+    home = weather_runtime.home_place(project)["name"]
+    if home:
+        parts.append(f"The home of the family is in: {home} (they told you).")
     parts.append(_files_line(project))
     if _has_content(ctx.get("project_brief")):
         parts.append("Project Brief:\n" + yaml.safe_dump(ctx.get("project_brief"), sort_keys=False, allow_unicode=True).rstrip())

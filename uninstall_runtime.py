@@ -243,9 +243,8 @@ def installed(kind: str) -> List[str]:
             if entry.get("where") == "installed" and entry.get("kind") == kind]
 
 
-def remove_model(model: str) -> bool:
-    request = urllib.request.Request(OLLAMA_URL + "/api/delete", method="DELETE",
-                                     data=json.dumps({"model": model}).encode(),
+def _ask_engine(method: str, path: str, body: Dict[str, object]) -> bool:
+    request = urllib.request.Request(OLLAMA_URL + path, method=method, data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
     try:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -253,6 +252,12 @@ def remove_model(model: str) -> bool:
             return answer.status == 200
     except OSError:
         return False
+
+
+def remove_model(model: str) -> bool:
+    # Deleted from the disk alone it would stay in the memory of the computer for half an hour.
+    _ask_engine("POST", "/api/generate", {"model": model, "keep_alive": 0})
+    return _ask_engine("DELETE", "/api/delete", {"model": model})
 
 
 # ------------------------------------------------------------------ the folder itself

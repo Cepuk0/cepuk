@@ -397,10 +397,18 @@ def claims_a_kept_change(text: str) -> bool:
     return any(_is_claimed_change(s) for s in _SENTENCE_END.split(str(text or "")))
 
 
-def without_claimed_change(text: str, language: Optional[str] = None) -> str:
-    """The answer without the sentences that tell of a change nobody made, and the truth instead."""
+def without_claimed_change(text: str, language: Optional[str] = None, told_already: bool = False) -> str:
+    """The answer without the sentences that tell of a change nobody made, and the truth instead.
+    `told_already`: the program did make a change for this message and says so itself."""
     kept = [s.strip() for s in _SENTENCE_END.split(str(text or "")) if s.strip() and not _is_claimed_change(s)]
-    return " ".join([NOTHING_CHANGED_NOW[template_language(language)], *kept])
+    return " ".join(kept if told_already else [NOTHING_CHANGED_NOW[template_language(language)], *kept])
+
+
+CAN_BE_SAVED = {
+    "ru": "Могу и сохранить это в файл, просто скажи.",
+    "de": "Ich kann es auch in einer Datei speichern, sag es einfach.",
+    "en": "I can also save it in a file, just say so.",
+}
 
 
 TOO_LONG_TO_CHANGE = {

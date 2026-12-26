@@ -35,7 +35,9 @@ doing. The work is the same as for a direct `POST /v1/chat_auto`, `routes/chat_r
 4. **Understanding.** `skills_registry_runtime.py:understand` shows the model the skills of this home and asks
    which one is meant, with which details and how sure it is. When it is unsure it asks one question
    back. `routes/chat_routes.py:understanding_answer` then lets the skill do its work: notes, shopping list,
-   weather, clothing, time, memory, updates and whatever the plugins add.
+   weather, clothing, time, memory, updates and whatever the plugins add. When only a part of the message is
+   for a skill (“put tea on the list and tell me a joke”), the skill does its part first and the model answers
+   the rest; the person gets both in one answer.
 5. When understanding found nothing, or the model could not answer in time, a few careful rules get
    their turn: notes, several requests in one message (`chat_multi_request_runtime.py:execute_multi_request`),
    time, weather and the gates of the plugins.

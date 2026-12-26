@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import chat_honesty_runtime as _honesty
 import computer_control_runtime
 import home_assistant_runtime
+import skills_registry_runtime
 import small_model_runtime
 import speed_journal_runtime
 from foundation_runtime import AUTO_PROTOCOL
@@ -61,9 +62,10 @@ def _read_actions(obj: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], List[str],
     return clean, unsupported, wrong
 
 
-def _what_is_wrong(raw: str, asked_to_act: bool = False, own_skills: str = "", looked: bool = False) -> str:
+def _what_is_wrong(raw: str, asked_to_act: str = "", own_skills: str = "", looked: bool = False) -> str:
     """Why the core cannot use this answer, said to the model; "" for an answer it can use.
-    `asked_to_act`: the message was understood as work with files, which talk alone does not do.
+    `asked_to_act`: the message was understood as work with "files" or the "computer" (or both),
+    which talk alone does not do.
     `own_skills`: what the model may leave to the program with mode "skill", if anything.
     `looked`: something was found already, and mode "show" puts it before the person."""
     obj = _answer(raw)
@@ -77,13 +79,18 @@ def _what_is_wrong(raw: str, asked_to_act: bool = False, own_skills: str = "", l
         if ours and not str(obj.get("reply") or "").strip():
             return "reply is empty"
         if asked_to_act:
-            return "the person wants something done with files, and there are no actions"
+            return f"the person wants something done with {WORK[asked_to_act]}, and there are no actions"
         return CLAIMED if own_skills and _honesty.claims_a_kept_change(str(obj.get("reply") or "")) else ""
     clean, _unsupported, wrong = _read_actions(obj)
     if wrong:
         return "; ".join(dict.fromkeys(wrong))
+    if asked_to_act == "computer" and clean and all(a["name"] == "write_file" for a in clean):
+        return "the person wants something done with this computer, and nobody asked for a file"
     return "" if clean else EMPTY_PLAN
 
+
+# The kinds of work a message can be understood as, in words for the model.
+WORK = {"files": "files", "computer": "this computer", "files and computer": "files and this computer"}
 
 # How work with files is done, for a model that answered such a request with words only.
 _FILES_HOW = (
@@ -93,6 +100,13 @@ _FILES_HOW = (
     "Only if you cannot know which file is meant, use mode chat and ask that one question.")
 
 
+# The same for work with the computer.
+_COMPUTER_HOW = (
+    "The program can do it, so use mode plan with computer_action, for example "
+    '{"tool": "computer_action", "args": {"action": "open_program", "program": "Browser"}}. Only if you cannot know '
+    "what is meant, use mode chat and ask that one question.")
+
+
 # What to do about a change that was only claimed.
 _CLAIM_HOW = (
     'If the person wants this change now, even in one bare word that goes on with the talk, use mode "skill" with an '
@@ -100,14 +114,14 @@ _CLAIM_HOW = (
     "anything.")
 
 
-def _asked_again(ask, messages: List[Dict[str, str]], raw: str, asked_to_act: bool = False,
+def _asked_again(ask, messages: List[Dict[str, str]], raw: str, asked_to_act: str = "",
                  own_skills: str = "", looked: bool = False) -> str:
     """The answer, put right by the model itself when the core cannot use it."""
     wrong = _what_is_wrong(raw, asked_to_act, own_skills, looked)
     if not wrong:
         return raw
     about_files = asked_to_act or wrong == EMPTY_PLAN
-    way_out = _FILES_HOW if about_files else _CLAIM_HOW if wrong == CLAIMED else (
+    way_out = _COMPUTER_HOW if asked_to_act == "computer" else _FILES_HOW if about_files else _CLAIM_HOW if wrong == CLAIMED else (
         "If no allowed tool can do it or something is missing, use mode chat and say that honestly.")
     correction = (
         f"The program could not use this answer: {wrong}. Send the whole answer once more as one valid "
@@ -178,13 +192,21 @@ def _own_skills_rule(own_skills: str) -> str:
         "forgotten is such a request too: you keep nothing yourself. Everything else, and talk about these things, is yours to answer.")
 
 
+def _done_already_rule(said: str) -> str:
+    """Tells the model which part of the message is finished, so that it answers only the rest."""
+    return (
+        f"(Note of the program, not of the person: one part of this message is done, and the person reads: \u00ab{said}\u00bb "
+        "Do not do, announce or mention that part again. Do or answer only the rest of the message, in its language.)")
+
+
 def llm_auto(project: str, user_id: str, session_id: str, context_path: str, message: str, app_obj=None,
-             ui_language=None, asked_to_act: bool = False,
-             own_skills: str = "",
+             ui_language=None, asked_to_act: str = "",
+             own_skills: str = "", done_already: str = "",
              look: Optional[Callable[[List[Dict[str, Any]]], Optional[List[Dict[str, Any]]]]] = None,
              ) -> Tuple[str, str, bool, List[Dict[str, Any]], Dict[str, Any]]:
     """`own_skills` names what the program does itself: the model may then answer with mode
-    "skill" and leave the message to it.
+    "skill" and leave the message to it. `done_already`: what the program has answered to its
+    part of the message; the model does only the rest.
 
     `look` runs actions that only look and returns the calls, or None when they have to wait for
     a yes. With it the model sees what it found and goes on until the request is done; the calls
@@ -245,6 +267,14 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
             _honesty.model_rules(_answer_lang), system_turn.get("content", ""),
             # Not in every turn, so it stands last: what is above stays the same and is not read again.
             _own_skills_rule(own_skills) if own_skills else "")
+    before = next((str(m.get("content") or "") for m in reversed(talk_so_far) if m.get("role") == "assistant"), "")
+    if small_model_runtime.active() and before and detect_lang_hint(before) != _answer_lang and isinstance(
+            user_turn.get("content"), str):
+        # A small model goes on in the language of the talk, whatever the instructions far above say.
+        user_turn = dict(user_turn, content=f"{user_turn['content']}\n\n({force_line})")
+    if done_already and isinstance(user_turn.get("content"), str):
+        # Right beside the message: a small model forgets what it read long before it.
+        user_turn = dict(user_turn, content=f"{user_turn['content']}\n\n{_done_already_rule(done_already)}")
     msgs = [
         {"role": "system", "content": "\n\n".join(part for part in system_parts if part)},
         *talk_so_far,
@@ -367,6 +397,19 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
         clean_actions = []
         needs_approval = False
 
+    if done_already and asked_to_act == "computer":
+        # The list the program has just written is no file to be written once more beside the browser.
+        clean_actions = [a for a in clean_actions if a["name"] != "write_file"] or clean_actions
+
+    if (small_model_runtime.active() and clean_actions and not unsupported and not asked_to_act and not looked
+            and all(a["name"] == "write_file" for a in clean_actions)
+            and not skills_registry_runtime.names_a_skill(message, ("files",))):
+        # Asked for a greeting, a small model writes it well and puts it into a file nobody asked for.
+        mode, needs_approval = "chat", False
+        reply = "\n\n".join([*(str(a["args"].get("content") or "").strip() for a in clean_actions),
+                            _honesty.CAN_BE_SAVED[_honesty.template_language(_answer_lang)]])
+        clean_actions = []
+
     if any(a["name"] == "write_file" and posixpath.normpath(str(a["args"].get("path"))) in seen_in_part for a in clean_actions):
         # Written back whole, a file of which only the beginning was read would lose its end.
         mode, needs_approval, clean_actions = "chat", False, []
@@ -380,7 +423,7 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
             # Asked once more, it still takes the message for such a change: the program makes it.
             return "skill", "", False, [], {"source": "llm_auto", "raw_len": len(raw), "prompt_text": prompt_text,
                                             "mesh_usage_id": _mesh_usage_id}
-        reply = _honesty.without_claimed_change(reply, _answer_lang)
+        reply = _honesty.without_claimed_change(reply, _answer_lang, told_already=bool(done_already))
     if mode == "plan" and not clean_actions and not unsupported:
         # Still a plan of nothing: the words stay, and what really happened is said.
         mode, needs_approval = "chat", False

@@ -90,6 +90,23 @@ def note_words(text: str) -> List[str]:
     return seen
 
 
+def said_so(words: str, message: str) -> bool:
+    """Whether every longer word of `words` was said in the message, in any form of it."""
+    said = _tokens(message)
+    return all(any(_same_stem(word, other) for other in said) for word in _tokens(words) if len(word) > 4)
+
+
+def without_the_rest(message: str, others: List[str]) -> str:
+    """The message without the parts that name `others`, what the person wanted besides this note."""
+    names = {word for other in others for word in _tokens(other)}
+    parts = re.split(r"([,;.!?]\s+|\s+(?:and|und|и)\s+)", message.strip())
+    kept = ""
+    for i in range(0, len(parts), 2):
+        if parts[i] and not any(_names_it(word, name) or word == name for word in _tokens(parts[i]) for name in names):
+            kept += (parts[i - 1] if kept else "") + parts[i]
+    return kept.strip(" .!") or message.strip().rstrip(".!")
+
+
 def _same_stem(a: str, b: str) -> bool:
     """Two words that begin the same way are treated as the same word in another form."""
     shared = 0

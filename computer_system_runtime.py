@@ -99,6 +99,14 @@ def _mac_programs() -> List[Dict[str, Any]]:
             for place in places for path in sorted(place.glob("*.app"))]
 
 
+def _own_name(target: str) -> List[str]:
+    """What Windows itself calls the program, in no language of the person: «Calculator» for the
+    calculator of the store, «vlc» for vlc.exe."""
+    found = (re.fullmatch(r"(?:.*\.)?(?:Windows|MS)?(\w+)_\w+!.+", target)
+             or re.search(r"([^\\/]+)\.exe$", target, flags=re.I))
+    return [found[1]] if found and not re.search("inst|setup", found[1], flags=re.I) else []
+
+
 def _windows_programs() -> List[Dict[str, Any]]:
     """The start menu, programs of the store included, under the names the person sees there."""
     script = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
@@ -107,8 +115,9 @@ def _windows_programs() -> List[Dict[str, Any]]:
                  service.powershell_environment())
     rows = [line.split("\t", 1) for line in said.splitlines() if "\t" in line]
     # A link to a page or a help file also stands in the start menu; it is no program.
-    return [{"name": name.strip(), "target": target.strip(), "also": []} for name, target in rows
-            if name.strip() and not re.match(r"https?:", target.strip())]
+    return [{"name": name.strip(), "target": target.strip(), "also": _own_name(target.strip())}
+            for name, target in rows if name.strip()
+            and not re.match(r"https?:|.*\.(txt|pdf|url|html?|chm|rtf|md)$", target.strip(), flags=re.I)]
 
 
 def programs() -> List[Dict[str, Any]]:

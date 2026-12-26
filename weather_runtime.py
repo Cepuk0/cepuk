@@ -165,6 +165,11 @@ _PLACE_SAVED = {
     "de": "Gemerkt, ihr wohnt hier: {place}. Falls das der falsche Ort ist, nenn ihn mir mit dem Land.",
     "en": "I will remember your home: {place}. If this is the wrong town, name it with its country.",
 }
+_PLACE_KNOWN = {
+    "ru": "Ваш дом: {place}. Если это уже не так, назови мне новый город.",
+    "de": "Ihr wohnt hier: {place}. Falls das nicht mehr stimmt, nenn mir den neuen Ort.",
+    "en": "Your home: {place}. If that is no longer right, tell me the new town.",
+}
 _PLACE_UNKNOWN = {
     "ru": "Город «{place}» я не нашёл. Напиши его ещё раз, можно вместе со страной.",
     "de": "Den Ort „{place}“ habe ich nicht gefunden. Schreib ihn bitte noch einmal, gern mit dem Land.",
@@ -214,6 +219,24 @@ def home_place(project: str = "agent_core") -> Dict[str, Any]:
 
 def place_path(project: str = "agent_core") -> Path:
     return _get_root(project, "files") / CACHE_DIR / PLACE_FILE
+
+
+def said_home(project: str = "agent_core") -> str:
+    """The home as the person named it in the chat, in full; empty when it was never said."""
+    try:
+        said = json.loads(place_path(project).read_text(encoding="utf-8"))
+        return str(said.get("full") or said["name"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ""
+
+
+def forget_home(project: str = "agent_core") -> bool:
+    """Forget the home named in the chat; a place written into the settings stays."""
+    try:
+        place_path(project).unlink()
+    except OSError:
+        return False
+    return True
 
 
 def city_ask(language: Optional[str]) -> str:
@@ -301,7 +324,8 @@ def handle_home_city(slots: Any, project: str, language: str = "ru") -> str:
     lang = language if language in _PLACE_SAVED else "en"
     city = " ".join(str((slots or {}).get("city") or "").split())
     if not city:
-        return city_ask(lang)
+        known = home_place(project)["name"]
+        return _PLACE_KNOWN[lang].format(place=known) if known else city_ask(lang)
     place, error = find_place(city, lang)
     if error:
         return _PLACE_NO_ANSWER[lang]
@@ -914,7 +938,9 @@ def handle_natural_weather_question(
     weather_ask = understood or is_weather_request(raw_msg)
     # A bare follow-up («а послезавтра?», «а вечером?», «und morgen?») is answered here
     # only when this same chat already got a weather answer inside the window.
-    follow_up = (understood or not weather_ask) and is_weather_followup(
+    # A day alone does not make one: «поздравь бабушку с днём рождения» and «write that we will be
+    # loud on Saturday» name a day too, so a word the rules do not know leaves the message to the model.
+    follow_up = (understood or (not weather_ask and is_plain_question(raw_msg))) and is_weather_followup(
         raw_msg, project, session_id, user_id, cpath, now_ts=now_ts)
     if not (weather_ask or follow_up):
         return None

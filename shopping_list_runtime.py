@@ -13,6 +13,7 @@ without technical tokens (no id, Context:, Actions:, tool names, /exec).
 
 from __future__ import annotations
 
+import os
 import pathlib
 import re
 import time
@@ -351,6 +352,12 @@ def _extract_items(clauses: List[List[str]], v: Dict[str, set], action: str,
     return items
 
 
+def goods_in(message: str, action: str) -> List[str]:
+    """The goods the rules read in the message, in its own words; more than goods may follow them."""
+    v = _vocab(detect_language(message))
+    return _extract_items(_clauses(message, v), v, action, [])
+
+
 def _answer_items(message: str, language: str, current_items: Optional[Any] = None) -> List[str]:
     """The goods named by an answer that is only a list of words.
 
@@ -588,6 +595,8 @@ def rules_confident(message: str, language: str = "ru",
                 if any(goods) and (known or any(a and b for a, b in zip(goods, goods[1:]))):
                     return False
             continue
+        if _another_wish_follows(lowered, v, known_core):
+            return False
         seen_request_clause = True
         run_open = goes_on
         previous_is_good = False
@@ -615,6 +624,34 @@ def rules_confident(message: str, language: str = "ru",
                 return False
             previous_is_good = True
     return seen_request_clause
+
+
+def _asks_weather_or_time(text: str) -> bool:
+    """Such a part has quick rules of its own, so nobody needs to ask the model about it."""
+    import main_time_runtime
+    import weather_runtime
+
+    return main_time_runtime._is_time_question(text) or (
+        weather_runtime.is_weather_request(text) and weather_runtime.is_plain_question(text))
+
+
+def _another_wish_follows(lowered: List[str], v: Dict[str, set], known: set) -> bool:
+    """«Put tea on the list and call the plumber»: the goods stand before the name of the list, and
+    after it comes more than single goods. Then the rest may be another wish, which the model reads."""
+    named = next((i for i, low in enumerate(lowered) if _match(low, v["context"] | v["names"], 5, v)), None)
+    if named is None or all(_explained(low, v, known) for low in lowered[:named]):
+        return False
+    part: List[str] = []
+    for low in [*lowered[named + 1:], ""]:
+        if low and low not in v["conjunctions"]:
+            part.append(low)
+            continue
+        unknown = [word for word in part if not _explained(word, v, known)]
+        about_the_list = len(unknown) == 1 and any(_match(word, v["add"] | v["remove"], 5, v) for word in part)
+        if len(part) > 1 and unknown and not about_the_list and not _asks_weather_or_time(" ".join(part)):
+            return True
+        part = []
+    return False
 
 
 def _same_word_form(a: str, b: str) -> bool:
@@ -893,11 +930,31 @@ def list_items(project: str) -> List[Dict[str, str]]:
     return [_parse_line(line) for line in _read_lines(project)]
 
 
+def _ending_differs(a: str, b: str) -> bool:
+    """Only the ending is another one («курицу»/«курица», «Tomate»/«Tomaten»), not the word
+    («сыр»/«сырки», «вода»/«водка»)."""
+    if len(a.split()) != len(b.split()):
+        return False
+    for one, other in zip(a.split(), b.split()):
+        same = len(os.path.commonprefix([one, other]))
+        tail = max(len(one), len(other)) - same
+        if tail and not (same >= 3 and tail == 1 or same >= 4 and tail == 2):
+            return False
+    return True
+
+
 def remove_items(project: str, items: List[str], user_id: str) -> List[str]:
-    targets = {str(i).strip().lower() for i in items if str(i).strip()}
+    """Take the named items off the list; returns the ones that really were on it."""
+    entries = list_items(project)
+    on_list = {entry["item"].lower() for entry in entries}
+    targets = set()
+    for name in {str(i).strip().lower() for i in items if str(i).strip()}:
+        forms = {name} if name in on_list else {item for item in on_list if _ending_differs(name, item)}
+        if len(forms) == 1:
+            targets |= forms
     path = list_path(project)
     kept, removed = [], []
-    for entry in list_items(project):
+    for entry in entries:
         if entry["item"].lower() in targets:
             removed.append(entry["item"])
         else:
@@ -937,18 +994,21 @@ REPLY_TEMPLATES: Dict[str, Dict[str, str]] = {
            "clear_pending": "Очистить список из {count} товаров? да/нет",
            "clear_done": "Список очищен.", "clear_kept": "Список не трогал.", "none": "Не понял, это не про список покупок.",
            "no_answer": "Хорошо, ничего не делаю.",
+           "missing": "Такого в списке нет: {done}.",
            "empty": "В списке пусто."},
      "de": {"add": "Habe {done} hinzugefügt. Auf der Liste: {list}.", "list": "Auf der Liste: {list}.",
            "remove": "Habe {done} entfernt. Auf der Liste: {list}.", "remove_empty": "Habe {done} entfernt. Liste ist leer.",
            "clear_pending": "Liste mit {count} Artikeln löschen? ja/nein",
            "clear_done": "Die Liste ist geleert.", "clear_kept": "Die Liste bleibt erhalten.", "none": "Das ist nicht für die Einkaufsliste.",
            "no_answer": "Gut, ich mache nichts.",
+           "missing": "Das steht nicht auf der Liste: {done}.",
            "empty": "Die Liste ist leer."},
      "en": {"add": "Added {done}. On the list: {list}.", "list": "On the list: {list}.",
            "remove": "Removed {done}. On the list: {list}.", "remove_empty": "Removed {done}. The list is empty.",
            "clear_pending": "Clear the list of {count} items? yes/no",
            "clear_done": "The list is cleared.", "clear_kept": "The list stays.", "none": "That is not about the shopping list.",
            "no_answer": "Okay, I do nothing.",
+           "missing": "Not on the list: {done}.",
            "empty": "The list is empty."},
 }
 
@@ -965,6 +1025,7 @@ REPLY_VARIANTS: Dict[str, Dict[str, List[str]]] = {
         "clear_kept": ["Список оставил.", "Ничего не тронул."],
         "none": ["Это не про список покупок.", "Тут только список покупок."],
         "no_answer": ["Ладно, ничего не делаю.", "Оставил как есть."],
+        "missing": ["Не нашёл: {done}."],
         "empty": ["Список пуст.", "Пока пусто."],
     },
     "de": {
@@ -977,6 +1038,7 @@ REPLY_VARIANTS: Dict[str, Dict[str, List[str]]] = {
         "clear_kept": ["Die Liste bleibt so.", "Es bleibt alles."],
         "none": ["Das gehört nicht zur Liste.", "Hier gehört nur die Einkaufsliste hin."],
         "no_answer": ["Okay, nichts gemacht.", "Lassen wir das so."],
+        "missing": ["Nicht gefunden: {done}."],
         "empty": ["Die Liste ist jetzt leer.", "Aktuell nichts drauf."],
     },
     "en": {
@@ -988,6 +1050,7 @@ REPLY_VARIANTS: Dict[str, Dict[str, List[str]]] = {
         "clear_kept": ["Nothing removed.", "The list stays as it was."],
         "none": ["That is not list business.", "Here only the shopping list is handled."],
         "no_answer": ["Nothing done.", "Leave it as it is."],
+        "missing": ["Could not find {done}."],
         "empty": ["Nothing on it.", "Empty right now."],
     },
 }
@@ -1016,6 +1079,11 @@ def format_reply(decision: Dict[str, Any], project: str, user_id: str, language:
             return phrase("clear_done")
         return phrase("clear_pending", count=count)
     done = ", ".join(items)
+    missing = ", ".join(str(i).strip() for i in (decision.get("missing") or []) if str(i).strip())
+    if missing:
+        said = phrase("missing", done=missing)
+        lst = _list_part(project, [], user_id, lang) if show_list else ""
+        return said + " " + phrase("list", list=lst) if lst else said
     # an action stated without naming the list: used when several actions share one final list
     if not show_list and action in ("add", "remove") and items:
         return phrase(action, done=done)
@@ -1200,7 +1268,9 @@ def handle_shopping_request(raw_msg: str, project: str, user_id: str,
     elif action == "add":
         add_items(project, items, user_id)
     elif action == "remove":
-        remove_items(project, items, user_id)
+        # the reply names what really went, not what the request was read as
+        removed = remove_items(project, items, user_id)
+        decision = dict(decision, items=removed, missing=[] if removed else items)
 
     reply = format_reply(decision, project, user_id, language, show_list, message=raw_msg)
     return chat_response(
@@ -1317,6 +1387,7 @@ def apply_shopping_confirmation(project: str, user_id: str, answer: str,
         done = add_items(project, named, user_id)
     else:
         done = remove_items(project, named, user_id)
+    missing = named if action == "remove" and not done else []
     out.update({"applied": bool(done), "removed": done, "handled": True,
-                "reply": format_reply({"action": action, "items": done}, project, user_id, lang, message=answer)})
+                "reply": format_reply({"action": action, "items": done, "missing": missing}, project, user_id, lang, message=answer)})
     return out

@@ -1,7 +1,7 @@
 # Code map of Cepuk
 
 Written by a program from the sources; do not edit it by hand.
-Fingerprint of the sources: d57253582e42
+Fingerprint of the sources: d8ae1b43b574
 
 ## action_execution_runtime (98 lines)
 Runs a stored action set: checks that it may run, then does its actions one by one.
@@ -242,12 +242,12 @@ Used by: chat_multi_request_runtime, memory_recall_runtime, routes.chat_routes
 - True for a question that names a file path and asks where to fix it / what you would do. `is_meta_question(text)` — chat_conversation_router_runtime.py:220
 - Reason about the file the owner named: one short model answer that names the file and the `meta_reasoning(text, language)` — chat_conversation_router_runtime.py:230
 
-## chat_deterministic_runtime (199 lines)
+## chat_deterministic_runtime (202 lines)
 Answers the slash commands that need neither the model nor a tool.
 
 Used by: chat_phase_runtime
 
-- Return ChatAutoResponse when a deterministic command was handled, else None. `handle_deterministic_chat_command()` — chat_deterministic_runtime.py:52
+- Return ChatAutoResponse when a deterministic command was handled, else None. `handle_deterministic_chat_command()` — chat_deterministic_runtime.py:55
 
 ## chat_exec_runtime (116 lines)
 Runs the plan that waits after the person has agreed to it.
@@ -256,7 +256,7 @@ Used by: chat_phase_runtime
 
 - Return ChatAutoResponse when /exec was handled, else None. `handle_chat_exec_command()` — chat_exec_runtime.py:36
 
-## chat_honesty_runtime (438 lines)
+## chat_honesty_runtime (446 lines)
 Keeps answers honest: Cepuk claims nothing it has not done and shows no internals.
 
 Used by: action_format_runtime, cepuk_mentor_runtime, cepuk_report_runtime, chat_jobs_runtime, chat_llm_runtime, chat_multi_request_runtime, clothing_runtime, home_cards_runtime, home_page_runtime, llm_runtime, mesh_chat_runtime, mission_runtime, notes_runtime, panel_runtime, plan_answer_runtime, reflection_runtime, routes.notes_routes, speed_summary_runtime
@@ -272,9 +272,9 @@ Used by: action_format_runtime, cepuk_mentor_runtime, cepuk_report_runtime, chat
 - The same sentence without internal names: plain human words, in the language of the message. `strip_service_command_names(text, language)` — chat_honesty_runtime.py:316
 - The rules that must be inside the first system turn, in the language of the message. `model_rules(language)` — chat_honesty_runtime.py:334
 - True when an answer of the model tells of a change in the lists or notes as done. `claims_a_kept_change(text)` — chat_honesty_runtime.py:395
-- The answer without the sentences that tell of a change nobody made, and the truth instead. `without_claimed_change(text, language)` — chat_honesty_runtime.py:400
-- True when the words promise that the system is running the plan now — `claims_execution_done(text)` — chat_honesty_runtime.py:416
-- Make a reply about a not-yet-approved plan honest. `sanitize_unexecuted_claim(text, language)` — chat_honesty_runtime.py:425
+- The answer without the sentences that tell of a change nobody made, and the truth instead. `without_claimed_change(text, language, told_already)` — chat_honesty_runtime.py:400
+- True when the words promise that the system is running the plan now — `claims_execution_done(text)` — chat_honesty_runtime.py:424
+- Make a reply about a not-yet-approved plan honest. `sanitize_unexecuted_claim(text, language)` — chat_honesty_runtime.py:433
 
 ## chat_jobs_runtime (97 lines)
 Background chat jobs: POST starts one, the page polls it for steps and the reply.
@@ -286,21 +286,21 @@ Used by: routes.chat_jobs_routes
 - `get_job(job_id, after)` — chat_jobs_runtime.py:67
 - Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — chat_jobs_runtime.py:76
 
-## chat_llm_runtime (200 lines)
+## chat_llm_runtime (213 lines)
 The turn of the model: asks it, lets it look things up, and hands its answer or its plan on.
 
 Used by: chat_phase_runtime, routes.chat_routes
 
 - Final chat fallback. `handle_llm_chat_phase()` — chat_llm_runtime.py:31
 
-## chat_multi_request_runtime (322 lines)
+## chat_multi_request_runtime (331 lines)
 Splits a message that carries several requests and answers each of them.
 
 Used by: routes.chat_routes
 
 - Is one part of the message a bare question about the clock or the date. `asks_the_time(message, language)` — chat_multi_request_runtime.py:63
 - The requests of one message, in the order they appear. `split_requests(message, language)` — chat_multi_request_runtime.py:68
-- One chat response joining the request parts in the order of the requests. `execute_multi_request(message, project, user_id, session_id, cpath)` — chat_multi_request_runtime.py:263
+- One chat response joining the request parts in the order of the requests. `execute_multi_request(message, project, user_id, session_id, cpath)` — chat_multi_request_runtime.py:272
 
 ## chat_phase_runtime (247 lines)
 The steps a message goes through once it is stored: commands, the answer to a waiting plan, then the model.
@@ -356,36 +356,36 @@ Used by: routes.chat_routes, shopping_list_runtime
 - `parse_command(message)` — command_runtime.py:16
 - `map_natural_command(cmd, message)` — command_runtime.py:33
 
-## computer_control_runtime (355 lines)
+## computer_control_runtime (359 lines)
 The computer Cepuk runs on: programs, sound, screen, switching off, now or at a given time.
 
 Used by: action_format_runtime, llm_runtime, main_impl, routes.chat_routes, small_model_runtime, tool_validation_runtime
 
 - Has this home allowed Cepuk to control the computer? Without a word about it: no. `allowed()` — computer_control_runtime.py:93
 - What the model is told about these tools. `model_rule()` — computer_control_runtime.py:98
-- The arguments of a computer tool in their one form, or ValueError said to the model. `validate_computer_action(name, args)` — computer_control_runtime.py:184
-- {"action", "at"} of the switch-off that waits for its time; {} when there is none. `planned()` — computer_control_runtime.py:226
-- `tool_computer_state(project, about)` — computer_control_runtime.py:233
-- `tool_computer_action(project, action, program, url, folder, percent, minutes, at)` — computer_control_runtime.py:253
-- Switch off when it is time. The note goes first: after the start nothing is left to repeat. `do_what_is_due()` — computer_control_runtime.py:281
-- `start_power_watch()` — computer_control_runtime.py:302
-- `stop_power_watch()` — computer_control_runtime.py:311
-- What is about to happen: «switch the computer off today at 23:00». `will_do(args, language)` — computer_control_runtime.py:345
-- What has happened, and for a planned switch-off how to take it back. `was_done(args, language)` — computer_control_runtime.py:350
+- The arguments of a computer tool in their one form, or ValueError said to the model. `validate_computer_action(name, args)` — computer_control_runtime.py:188
+- {"action", "at"} of the switch-off that waits for its time; {} when there is none. `planned()` — computer_control_runtime.py:230
+- `tool_computer_state(project, about)` — computer_control_runtime.py:237
+- `tool_computer_action(project, action, program, url, folder, percent, minutes, at)` — computer_control_runtime.py:257
+- Switch off when it is time. The note goes first: after the start nothing is left to repeat. `do_what_is_due()` — computer_control_runtime.py:285
+- `start_power_watch()` — computer_control_runtime.py:306
+- `stop_power_watch()` — computer_control_runtime.py:315
+- What is about to happen: «switch the computer off today at 23:00». `will_do(args, language)` — computer_control_runtime.py:349
+- What has happened, and for a planned switch-off how to take it back. `was_done(args, language)` — computer_control_runtime.py:354
 
-## computer_system_runtime (317 lines)
+## computer_system_runtime (326 lines)
 The commands of Windows, macOS and Linux behind computer_control_runtime.
 
 Used by: action_format_runtime, computer_control_runtime
 
-- What is installed, as {"name", "target", "also": other names}; read anew every few minutes. `programs()` — computer_system_runtime.py:114
-- `open_program(target)` — computer_system_runtime.py:132
-- `open_website(address)` — computer_system_runtime.py:158
-- `open_folder(folder)` — computer_system_runtime.py:162
-- (volume in percent, muted?), after setting what is given. `sound(percent, mute)` — computer_system_runtime.py:260
-- `lock_screen()` — computer_system_runtime.py:265
-- Asks the system now whether it will obey later: at night nobody is there to say yes. `may_power(what)` — computer_system_runtime.py:284
-- Switches off, restarts or sends to sleep, right now. Programs with unsaved work may still `power(what)` — computer_system_runtime.py:300
+- What is installed, as {"name", "target", "also": other names}; read anew every few minutes. `programs()` — computer_system_runtime.py:123
+- `open_program(target)` — computer_system_runtime.py:141
+- `open_website(address)` — computer_system_runtime.py:167
+- `open_folder(folder)` — computer_system_runtime.py:171
+- (volume in percent, muted?), after setting what is given. `sound(percent, mute)` — computer_system_runtime.py:269
+- `lock_screen()` — computer_system_runtime.py:274
+- Asks the system now whether it will obey later: at night nobody is there to say yes. `may_power(what)` — computer_system_runtime.py:293
+- Switches off, restarts or sends to sleep, right now. Programs with unsaved work may still `power(what)` — computer_system_runtime.py:309
 
 ## consent_runtime (66 lines)
 Decides whether a short reply means yes, no, or neither.
@@ -394,23 +394,23 @@ Used by: chat_exec_runtime, chat_phase_runtime, command_runtime, memory_request_
 
 - 'yes' | 'no' | 'other' for a whole short reply. `classify_consent(text, language)` — consent_runtime.py:46
 
-## context_runtime (1070 lines)
+## context_runtime (1074 lines)
 Collects what the model gets to see for one message: who is talking, in which language, the talk so far, and what is remembered.
 
 Used by: chat_deterministic_runtime, chat_exec_runtime, chat_phase_runtime, chat_route_runtime, llm_runtime, plan_answer_runtime, reflection_runtime, routes.chat_routes, routes.upload_routes, skills_registry_runtime, weather_runtime
 
-- Return 'ru' if Cyrillic present, 'de' if German hints, else 'en'. `detect_lang_hint(text)` — context_runtime.py:67
-- True if the message is basically just a language preference request. `is_language_only(message)` — context_runtime.py:83
-- User turn for a voice message: the words the person spoke, as the user's own message. `voice_user_turn(user_message, attachments)` — context_runtime.py:114
-- The language of this conversation: the words the person wrote or spoke, else the language of the recent `conversation_language(project, user_message, user_id, session_id, cpath, recent_episodes, ui_language)` — context_runtime.py:137
-- The language of this turn: the STT language of a spoken message, else the language of `answer_language(user_message, attachments, ui_language)` — context_runtime.py:191
-- The language the user actually used: STT language for a voice message, else the language `answer_language_rule_line(user_message, attachments, ui_language)` — context_runtime.py:210
-- Transcript of a voice attachment, taken from the upload episode when the page already sent it. `voice_transcript_for_attachment(project, path, user_id)` — context_runtime.py:415
-- The words the chat must decide on for this message. `words_for_decisions(project, raw_msg, user_id, attachments)` — context_runtime.py:438
-- The user message as it must be stored: for a voice message it carries the words the person spoke. `stored_user_message(project, raw_msg, user_id)` — context_runtime.py:476
-- `format_messages_for_llm(ctx, user_message)` — context_runtime.py:578
-- `build_context(project, user_id, message, session_id, context_path, app_obj, ui_language)` — context_runtime.py:814
-- Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — context_runtime.py:1046
+- Return 'ru' if Cyrillic present, 'de' if German hints, else 'en'. `detect_lang_hint(text)` — context_runtime.py:68
+- True if the message is basically just a language preference request. `is_language_only(message)` — context_runtime.py:84
+- User turn for a voice message: the words the person spoke, as the user's own message. `voice_user_turn(user_message, attachments)` — context_runtime.py:115
+- The language of this conversation: the words the person wrote or spoke, else the language of the recent `conversation_language(project, user_message, user_id, session_id, cpath, recent_episodes, ui_language)` — context_runtime.py:138
+- The language of this turn: the STT language of a spoken message, else the language of `answer_language(user_message, attachments, ui_language)` — context_runtime.py:192
+- The language the user actually used: STT language for a voice message, else the language `answer_language_rule_line(user_message, attachments, ui_language)` — context_runtime.py:211
+- Transcript of a voice attachment, taken from the upload episode when the page already sent it. `voice_transcript_for_attachment(project, path, user_id)` — context_runtime.py:416
+- The words the chat must decide on for this message. `words_for_decisions(project, raw_msg, user_id, attachments)` — context_runtime.py:439
+- The user message as it must be stored: for a voice message it carries the words the person spoke. `stored_user_message(project, raw_msg, user_id)` — context_runtime.py:477
+- `format_messages_for_llm(ctx, user_message)` — context_runtime.py:579
+- `build_context(project, user_id, message, session_id, context_path, app_obj, ui_language)` — context_runtime.py:818
+- Wait for this module's own still-running background threads; safe when there are none. `join_background_threads(timeout)` — context_runtime.py:1050
 
 ## core_context (23 lines)
 Where the data of a project lives on this computer.
@@ -453,22 +453,22 @@ Used by: answer_provenance_runtime, context_runtime, home_cards_runtime, mission
 - Who lives in this home, each kind once; the person who asks is always there. `home_kinds(project, today)` — family_runtime.py:89
 - Active profile facts of the OTHER family members, as '<display name>: <text>'. `family_facts(project, for_user_id, limit)` — family_runtime.py:95
 
-## foundation_runtime (386 lines)
+## foundation_runtime (395 lines)
 The shared base of the chat: normalised ids, the working notes of a project, the local time, the recent talk and the search in the notes.
 
-Used by: action_runtime, action_status_runtime, answer_provenance_runtime, api_models, cepuk_mentor_runtime, cepuk_report_runtime, cepuk_watch_runtime, chat_deterministic_runtime, chat_honesty_runtime, chat_multi_request_runtime, chat_route_runtime, context_runtime, correction_lesson_runtime, family_runtime, game_mode_runtime, lab_question_runtime, llm_runtime, main_impl, memory.commands, memory_digest_runtime, memory_maintenance_trigger_runtime, memory_recall_runtime, memory_request_runtime, memory_runtime, memory_topics_runtime, memory_typed_runtime, mission_runtime, nightly_review_runtime, notes_runtime, reflection_runtime, research_fetch_runtime, routes.basic_routes, routes.chat_messages_routes, routes.chat_routes, routes.home_routes, routes.memory_routes, routes.mind_routes, routes.notes_routes, routes.panel_routes, routes.speed_routes, routes.status_json_routes, routes.status_page_routes, routes.update_routes, routes.upload_routes, routes.working_routes, self_check_runtime, semantic_writeback_runtime, shopping_list_runtime, speed_summary_runtime, stats_runtime, tool_dispatch_runtime, tool_validation_runtime, update_runtime, voice_retention_runtime
+Used by: action_runtime, action_status_runtime, answer_provenance_runtime, api_models, cepuk_mentor_runtime, cepuk_report_runtime, cepuk_watch_runtime, chat_deterministic_runtime, chat_honesty_runtime, chat_multi_request_runtime, chat_route_runtime, context_runtime, correction_lesson_runtime, family_runtime, game_mode_runtime, lab_question_runtime, llm_runtime, main_impl, memory.commands, memory_digest_runtime, memory_maintenance_trigger_runtime, memory_recall_runtime, memory_request_runtime, memory_runtime, memory_topics_runtime, memory_typed_runtime, mission_runtime, nightly_review_runtime, notes_runtime, reflection_runtime, research_fetch_runtime, routes.basic_routes, routes.chat_messages_routes, routes.chat_routes, routes.home_routes, routes.memory_routes, routes.mind_routes, routes.notes_routes, routes.panel_routes, routes.speed_routes, routes.status_json_routes, routes.status_page_routes, routes.update_routes, routes.upload_routes, routes.working_routes, self_check_runtime, semantic_writeback_runtime, shopping_list_runtime, small_model_runtime, speed_summary_runtime, stats_runtime, tool_dispatch_runtime, tool_validation_runtime, update_runtime, voice_retention_runtime
 
-- The single rule for the identity of a person: one lower-case form, outer spaces `normalize_user_id(value)` — foundation_runtime.py:88
-- `project_path(project)` — foundation_runtime.py:119
-- `working_path(project)` — foundation_runtime.py:122
-- `load_yaml(path)` — foundation_runtime.py:125
-- `save_working(project, data)` — foundation_runtime.py:130
-- `now_time_context()` — foundation_runtime.py:144
-- Owner's own place and clock (the server tz name like CET says nothing about `owner_local_time(ts)` — foundation_runtime.py:167
-- `get_session_summary(project, session_id, user_id, context_path)` — foundation_runtime.py:215
-- The newest of these messages (oldest first, as given) that fit their share of the model's window. `newest_that_fit(rows, share)` — foundation_runtime.py:238
-- `get_last_episodes(project, session_id, user_id, context_path)` — foundation_runtime.py:259
-- `semantic_retrieve(project, user_id, context_path, query, k, scope)` — foundation_runtime.py:277
+- The single rule for the identity of a person: one lower-case form, outer spaces `normalize_user_id(value)` — foundation_runtime.py:97
+- `project_path(project)` — foundation_runtime.py:128
+- `working_path(project)` — foundation_runtime.py:131
+- `load_yaml(path)` — foundation_runtime.py:134
+- `save_working(project, data)` — foundation_runtime.py:139
+- `now_time_context()` — foundation_runtime.py:153
+- Owner's own place and clock (the server tz name like CET says nothing about `owner_local_time(ts)` — foundation_runtime.py:176
+- `get_session_summary(project, session_id, user_id, context_path)` — foundation_runtime.py:224
+- The newest of these messages (oldest first, as given) that fit their share of the model's window. `newest_that_fit(rows, share)` — foundation_runtime.py:247
+- `get_last_episodes(project, session_id, user_id, context_path)` — foundation_runtime.py:268
+- `semantic_retrieve(project, user_id, context_path, query, k, scope)` — foundation_runtime.py:286
 
 ## game_mode_runtime (145 lines)
 Game mode: somebody wants to play, and the graphics card belongs to the game, not to Cepuk.
@@ -661,12 +661,12 @@ Used by: context_runtime
 
 - Items of <project files>/lab_status.json when it is fresh (read-only). `read_current_work_items(project, now, max_age_days)` — lab_status_runtime.py:48
 
-## llm_runtime (400 lines)
+## llm_runtime (443 lines)
 One turn with the language model: builds the prompt, asks, and reads the answer into a plan or a reply.
 
 Used by: chat_llm_runtime, chat_multi_request_runtime, planner_runtime
 
-- `own_skills` names what the program does itself: the model may then answer with mode `llm_auto(project, user_id, session_id, context_path, message, app_obj, ui_language, asked_to_act, own_skills, look)` — llm_runtime.py:181
+- `own_skills` names what the program does itself: the model may then answer with mode `llm_auto(project, user_id, session_id, context_path, message, app_obj, ui_language, asked_to_act, own_skills, done_already, look)` — llm_runtime.py:202
 
 ## main (4 lines)
 The entry point of the server: ``uvicorn main:app``.
@@ -698,7 +698,7 @@ Used by: main_impl
 ## main_time_runtime (318 lines)
 Answers the time, the date and the day of the week, and updates the summary of a talk later.
 
-Used by: chat_conversation_router_runtime, chat_deterministic_runtime, chat_llm_runtime, chat_multi_request_runtime, main_impl, plan_answer_runtime, routes.chat_routes, routes.upload_routes, weather_runtime
+Used by: chat_conversation_router_runtime, chat_deterministic_runtime, chat_llm_runtime, chat_multi_request_runtime, main_impl, plan_answer_runtime, routes.chat_routes, routes.upload_routes, shopping_list_runtime, weather_runtime
 
 - Remember the session-summary update to run after the reply, not inside it. `defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, context_path)` — main_time_runtime.py:31
 - `pending_session_summary_updates()` — main_time_runtime.py:42
@@ -779,16 +779,16 @@ Used by: chat_conversation_router_runtime, context_runtime, mesh_chat_runtime, r
 - `parse_time_hint(query)` — memory_recall_runtime.py:61
 - `recall_deep(project, user_id, query)` — memory_recall_runtime.py:87
 
-## memory_request_runtime (392 lines)
+## memory_request_runtime (411 lines)
 What a person asks Cepuk to do with its memory: keep something, forget something, forget everything.
 
 Used by: chat_deterministic_runtime, chat_phase_runtime, routes.chat_routes
 
-- Do or prepare one request. "forget" in the result names what a yes would delete: `handle_memory_request(action, text, message, project, user_id, cpath, language, earlier)` — memory_request_runtime.py:219
-- Wait for the yes to `reply`, which must already be stored as the last answer of this chat. `open_question(project, session_id, user_id, cpath, message, reply, forget)` — memory_request_runtime.py:290
-- The forget question this chat is waiting on; one that is no longer the last word is closed. `waiting_question(project, session_id, user_id, cpath)` — memory_request_runtime.py:302
-- Carry out a plain yes, take a plain no; anything else is not an answer to the question. `answer_waiting_question(project, session_id, user_id, cpath, message, language, cmd)` — memory_request_runtime.py:357
-- /remember, /forget, /forget_all, /forget_except: the same work, the action already named. `handle_command(cmd, payload, project, user_id, cpath, language)` — memory_request_runtime.py:389
+- Do or prepare one request. "forget" in the result names what a yes would delete: `handle_memory_request(action, text, message, project, user_id, cpath, language, earlier)` — memory_request_runtime.py:234
+- Wait for the yes to `reply`, which must already be stored as the last answer of this chat. `open_question(project, session_id, user_id, cpath, message, reply, forget)` — memory_request_runtime.py:307
+- The forget question this chat is waiting on; one that is no longer the last word is closed. `waiting_question(project, session_id, user_id, cpath)` — memory_request_runtime.py:319
+- Carry out a plain yes, take a plain no; anything else is not an answer to the question. `answer_waiting_question(project, session_id, user_id, cpath, message, language, cmd)` — memory_request_runtime.py:376
+- /remember, /forget, /forget_all, /forget_except: the same work, the action already named. `handle_command(cmd, payload, project, user_id, cpath, language)` — memory_request_runtime.py:408
 
 ## memory_retrieval_policy_runtime (257 lines)
 Chooses which entries of the lasting memory reach the model, in which order and how many.
@@ -1044,30 +1044,32 @@ Used by: cepuk_mentor_runtime, memory_maintenance_trigger_runtime
 - The frequency of every CLASS of mistakes in the lessons of the last `weeks` weeks. `class_series(project, weeks)` — nightly_review_runtime.py:471
 - Once a night, when the model is free and nobody has spoken for a while. `maybe_run_review(project)` — nightly_review_runtime.py:515
 
-## notes_runtime (991 lines)
+## notes_runtime (1008 lines)
 The notes of the family: writing, finding, changing and deleting them in plain words.
 
 Used by: chat_conversation_router_runtime, chat_deterministic_runtime, chat_phase_runtime, context_runtime, home_cards_runtime, routes.chat_routes, routes.notes_routes
 
 - The words a title or a point may use: the words of the note itself, in their order. `note_words(text)` — notes_runtime.py:84
-- The data file of the project, never in git: <project>/files/notes.json. `notes_path(project)` — notes_runtime.py:115
-- Store one note and return it: the author is the person who wrote it. `add_note(project, user_id, title, text)` — notes_runtime.py:166
-- The stored notes, newest first, as the date they were written says. `list_notes(project)` — notes_runtime.py:182
-- The note whose words are nearest to `title`: an exact word first, then the same stem. `get_note(project, title)` — notes_runtime.py:188
-- Change the text of a note, and its title when one is given; return it as it now stands. `update_note(project, note_id, text, title)` — notes_runtime.py:234
-- Remove a note so that it is no longer in the list; the removed note is returned. `delete_note(project, note_id)` — notes_runtime.py:246
-- The language of a message: the language whose words the message really uses. `detect_language(message)` — notes_runtime.py:274
-- A title of at most MAX_TITLE_WORDS words, every word taken from the words of the note. `suggest_title(text, language)` — notes_runtime.py:316
-- An explicit request to make a note: the note word and the act of writing it down. `is_note_request(text, language)` — notes_runtime.py:376
-- True when the message belongs to the notes gate: a note asked for, or a question about `notes_gate_owns(text, language)` — notes_runtime.py:410
-- One entry per note the message asks for: {"title": ..., "text": ...}. `note_requests(text, language)` — notes_runtime.py:431
-- Points of the note: every word is a word of the note or a form of it. `bullet_points(text, language, llm_call)` — notes_runtime.py:496
-- The only form a note text is shown to a person: through the honesty guard of the chat. `human_text(text, language)` — notes_runtime.py:523
-- Ask once before removing several stored notes at the request of the owner. The notes stay `request_delete_confirmation(project, user_id, session_id, cpath, user_message, note_ids, language)` — notes_runtime.py:653
-- Ask before deleting: the one note the person named, or all of them when none was named. `request_delete(project, user_id, session_id, cpath, user_message, title, language)` — notes_runtime.py:674
-- Replace the text of the note the person named, or add to it, and answer. No such note, or `change_note(project, title, text, language, add)` — notes_runtime.py:812
-- `handle_notes_request(raw_msg, project, user_id, session_id, cpath, llm_call)` — notes_runtime.py:835
-- `apply_notes_answer(project, user_id, answer, session_id, language, llm_call)` — notes_runtime.py:911
+- Whether every longer word of `words` was said in the message, in any form of it. `said_so(words, message)` — notes_runtime.py:93
+- The message without the parts that name `others`, what the person wanted besides this note. `without_the_rest(message, others)` — notes_runtime.py:99
+- The data file of the project, never in git: <project>/files/notes.json. `notes_path(project)` — notes_runtime.py:132
+- Store one note and return it: the author is the person who wrote it. `add_note(project, user_id, title, text)` — notes_runtime.py:183
+- The stored notes, newest first, as the date they were written says. `list_notes(project)` — notes_runtime.py:199
+- The note whose words are nearest to `title`: an exact word first, then the same stem. `get_note(project, title)` — notes_runtime.py:205
+- Change the text of a note, and its title when one is given; return it as it now stands. `update_note(project, note_id, text, title)` — notes_runtime.py:251
+- Remove a note so that it is no longer in the list; the removed note is returned. `delete_note(project, note_id)` — notes_runtime.py:263
+- The language of a message: the language whose words the message really uses. `detect_language(message)` — notes_runtime.py:291
+- A title of at most MAX_TITLE_WORDS words, every word taken from the words of the note. `suggest_title(text, language)` — notes_runtime.py:333
+- An explicit request to make a note: the note word and the act of writing it down. `is_note_request(text, language)` — notes_runtime.py:393
+- True when the message belongs to the notes gate: a note asked for, or a question about `notes_gate_owns(text, language)` — notes_runtime.py:427
+- One entry per note the message asks for: {"title": ..., "text": ...}. `note_requests(text, language)` — notes_runtime.py:448
+- Points of the note: every word is a word of the note or a form of it. `bullet_points(text, language, llm_call)` — notes_runtime.py:513
+- The only form a note text is shown to a person: through the honesty guard of the chat. `human_text(text, language)` — notes_runtime.py:540
+- Ask once before removing several stored notes at the request of the owner. The notes stay `request_delete_confirmation(project, user_id, session_id, cpath, user_message, note_ids, language)` — notes_runtime.py:670
+- Ask before deleting: the one note the person named, or all of them when none was named. `request_delete(project, user_id, session_id, cpath, user_message, title, language)` — notes_runtime.py:691
+- Replace the text of the note the person named, or add to it, and answer. No such note, or `change_note(project, title, text, language, add)` — notes_runtime.py:829
+- `handle_notes_request(raw_msg, project, user_id, session_id, cpath, llm_call)` — notes_runtime.py:852
+- `apply_notes_answer(project, user_id, answer, session_id, language, llm_call)` — notes_runtime.py:928
 
 ## owner_facts_update_runtime (97 lines)
 New owner statements supersede outdated profile facts.
@@ -1227,15 +1229,15 @@ Used by: main_route_registration_runtime
 - `incoming(request, project)` — routes/chat_messages_routes.py:24
 - `register_chat_messages_routes(app_obj)` — routes/chat_messages_routes.py:31
 
-## routes.chat_routes (1258 lines)
+## routes.chat_routes (1292 lines)
 The road of one chat message: what was meant, which part of Cepuk answers, and what the person gets back.
 
 Used by: main_route_registration_runtime
 
-- One model call that decides which skill answers a wording the rules cannot settle. `understanding_answer(decision_text, project, user_id, session_id, cpath, language, command_ctx, stored_msg, left_to_us)` — routes/chat_routes.py:666
-- The non-command path of the conversation router: a message that is not a `model_conversation(raw_msg, project, user_id, session_id, cpath, app_obj, semantic_writeback, req_debug, ui_language, asked_to_act)` — routes/chat_routes.py:882
-- A question about a file path is thought through, never run: name the file and the next step, `meta_answer(decision_text, project, user_id, session_id, cpath, language, stored_msg)` — routes/chat_routes.py:906
-- `register_chat_routes(app_obj, stats_for, semantic_writeback)` — routes/chat_routes.py:939
+- One model call that decides which skill answers a wording the rules cannot settle. `understanding_answer(decision_text, project, user_id, session_id, cpath, language, command_ctx, stored_msg, left_to_us)` — routes/chat_routes.py:680
+- The non-command path of the conversation router: a message that is not a `model_conversation(raw_msg, project, user_id, session_id, cpath, app_obj, semantic_writeback, req_debug, ui_language, asked_to_act, done_already)` — routes/chat_routes.py:915
+- A question about a file path is thought through, never run: name the file and the next step, `meta_answer(decision_text, project, user_id, session_id, cpath, language, stored_msg)` — routes/chat_routes.py:940
+- `register_chat_routes(app_obj, stats_for, semantic_writeback)` — routes/chat_routes.py:973
 
 ## routes.home_routes (85 lines)
 The /home page, its per-card endpoint and its JSON API.
@@ -1390,40 +1392,41 @@ Used by: chat_llm_runtime, main_impl, owner_facts_update_runtime, routes.chat_ro
 - Start the background worker that runs the remembered memory passes, once. `start_semantic_writeback_worker()` — semantic_writeback_runtime.py:265
 - Stop the worker (used by tests so it does not drain the queue behind other tests). `stop_semantic_writeback_worker()` — semantic_writeback_runtime.py:280
 
-## shopping_list_runtime (1322 lines)
+## shopping_list_runtime (1393 lines)
 Shopping list runtime — household helper, no LLM, no tools, no confirmation except for clearing the whole list.
 
-Used by: action_status_runtime, chat_conversation_router_runtime, chat_multi_request_runtime, chat_phase_runtime, context_runtime, home_cards_runtime, memory_request_runtime, routes.chat_routes, routes.panel_routes, self_check_runtime
+Used by: action_status_runtime, chat_conversation_router_runtime, chat_multi_request_runtime, chat_phase_runtime, context_runtime, home_cards_runtime, memory_request_runtime, routes.chat_routes, routes.panel_routes, self_check_runtime, skills_registry_runtime
 
-- `list_path(project)` — shopping_list_runtime.py:44
-- `parse_shopping_intent(message, language, current_items)` — shopping_list_runtime.py:495
-- Can the rules answer this message by themselves, without asking the model? `rules_confident(message, language, current_items)` — shopping_list_runtime.py:558
-- Are the words of the model answer goods named in the message itself? `model_items_ok(items, message, language, current_items)` — shopping_list_runtime.py:625
-- The short question that stands in place of an action when nothing is known. `clarify_question(language, action, word)` — shopping_list_runtime.py:695
-- Decide what the message wants from the shopping list, and stay out of the rest. `resolve_shopping_intent(message, language, llm_call, current_items)` — shopping_list_runtime.py:758
-- `add_items(project, items, user_id)` — shopping_list_runtime.py:872
-- `list_items(project)` — shopping_list_runtime.py:892
-- `remove_items(project, items, user_id)` — shopping_list_runtime.py:896
-- `clear_list(project, user_id, confirmed)` — shopping_list_runtime.py:910
-- `format_reply(decision, project, user_id, language, show_list, message)` — shopping_list_runtime.py:999
-- Language of the message: which language's vocabulary it actually uses. `detect_language(message)` — shopping_list_runtime.py:1037
-- One-time cleanup: every open question of the list code older than the answer `close_stale_pending_questions(project)` — shopping_list_runtime.py:1088
-- Answer a chat message about the shopping list, or None if it is not about it. `handle_shopping_request(raw_msg, project, user_id, session_id, cpath, llm_call, show_list)` — shopping_list_runtime.py:1121
-- Apply the answer of a pending row of the list code. `apply_shopping_confirmation(project, user_id, answer, session_id, language, llm_call)` — shopping_list_runtime.py:1225
+- `list_path(project)` — shopping_list_runtime.py:45
+- The goods the rules read in the message, in its own words; more than goods may follow them. `goods_in(message, action)` — shopping_list_runtime.py:355
+- `parse_shopping_intent(message, language, current_items)` — shopping_list_runtime.py:502
+- Can the rules answer this message by themselves, without asking the model? `rules_confident(message, language, current_items)` — shopping_list_runtime.py:565
+- Are the words of the model answer goods named in the message itself? `model_items_ok(items, message, language, current_items)` — shopping_list_runtime.py:662
+- The short question that stands in place of an action when nothing is known. `clarify_question(language, action, word)` — shopping_list_runtime.py:732
+- Decide what the message wants from the shopping list, and stay out of the rest. `resolve_shopping_intent(message, language, llm_call, current_items)` — shopping_list_runtime.py:795
+- `add_items(project, items, user_id)` — shopping_list_runtime.py:909
+- `list_items(project)` — shopping_list_runtime.py:929
+- Take the named items off the list; returns the ones that really were on it. `remove_items(project, items, user_id)` — shopping_list_runtime.py:946
+- `clear_list(project, user_id, confirmed)` — shopping_list_runtime.py:967
+- `format_reply(decision, project, user_id, language, show_list, message)` — shopping_list_runtime.py:1062
+- Language of the message: which language's vocabulary it actually uses. `detect_language(message)` — shopping_list_runtime.py:1105
+- One-time cleanup: every open question of the list code older than the answer `close_stale_pending_questions(project)` — shopping_list_runtime.py:1156
+- Answer a chat message about the shopping list, or None if it is not about it. `handle_shopping_request(raw_msg, project, user_id, session_id, cpath, llm_call, show_list)` — shopping_list_runtime.py:1189
+- Apply the answer of a pending row of the list code. `apply_shopping_confirmation(project, user_id, answer, session_id, language, llm_call)` — shopping_list_runtime.py:1295
 
-## skills_registry_runtime (847 lines)
+## skills_registry_runtime (865 lines)
 The skills registry as data + one model-based understanding of a message.
 
-Used by: context_runtime, mesh_chat_runtime, plugin_runtime, prompt_start_runtime, routes.chat_routes, weather_runtime
+Used by: context_runtime, llm_runtime, mesh_chat_runtime, plugin_runtime, prompt_start_runtime, routes.chat_routes, weather_runtime
 
 - Put the skills the plugins contribute into the registry: the core entries are the `sync_plugin_skills(skills)` — skills_registry_runtime.py:484
 - The real callable behind a skill entry — registration proven by resolution. `skill_executor(name)` — skills_registry_runtime.py:501
 - The skills this home really has now. An entry may name in ``needs`` a check of what it `available_skills()` — skills_registry_runtime.py:536
 - True when the message names one of these skills by a WHOLE word of its name or `names_a_skill(text, names)` — skills_registry_runtime.py:599
-- What every such prompt begins with, whatever the message: the registry in human words. `understanding_rules()` — skills_registry_runtime.py:651
-- The model maps a message onto registry skills and slots; it gets one re-ask. `understand(text, context, llm_call, budget_seconds, language)` — skills_registry_runtime.py:763
-- The skills of this home in human words, one after another; `names` limits which. `skill_labels(language, names)` — skills_registry_runtime.py:831
-- The «what can I do» line, built from the registry on every call — add an `skill_hint(language)` — skills_registry_runtime.py:838
+- What every such prompt begins with, whatever the message: the registry in human words. `understanding_rules()` — skills_registry_runtime.py:668
+- The model maps a message onto registry skills and slots; it gets one re-ask. `understand(text, context, llm_call, budget_seconds, language)` — skills_registry_runtime.py:780
+- The skills of this home in human words, one after another; `names` limits which. `skill_labels(language, names)` — skills_registry_runtime.py:849
+- The «what can I do» line, built from the registry on every call — add an `skill_hint(language)` — skills_registry_runtime.py:856
 
 ## skills_runtime (144 lines)
 Finds the skill folder that fits a message and gives its instructions to the model.
@@ -1435,18 +1438,18 @@ Used by: context_runtime
 - `select_skill(message)` — skills_runtime.py:117
 - `skill_context(skill)` — skills_runtime.py:137
 
-## small_model_runtime (220 lines)
+## small_model_runtime (226 lines)
 Short instructions for a computer without a graphics card.
 
-Used by: chat_phase_runtime, context_runtime, foundation_runtime, llm_runtime, prompt_start_runtime, skills_registry_runtime, speed_journal_runtime
+Used by: chat_phase_runtime, context_runtime, foundation_runtime, llm_runtime, memory_request_runtime, prompt_start_runtime, routes.chat_routes, skills_registry_runtime, speed_journal_runtime
 
-- Whether Cepuk runs on the processor alone; every other computer keeps the full texts. `active()` — small_model_runtime.py:29
-- The short text about choosing a skill; the same for every message. `understanding_rules(skills)` — small_model_runtime.py:124
-- The form (JSON schema) Ollama holds the choice of a skill to. The model still chooses alone; `answer_form(skills)` — small_model_runtime.py:153
-- What is said about this one message, after the rules. `understanding_message(text, context, file_came_along)` — small_model_runtime.py:164
-- What stands first in every conversation, the same for every message. `talk_start()` — small_model_runtime.py:205
-- `model_line()` — small_model_runtime.py:213
-- `time_line(clock, weekday)` — small_model_runtime.py:219
+- Whether Cepuk runs on the processor alone; every other computer keeps the full texts. `active()` — small_model_runtime.py:30
+- The short text about choosing a skill; the same for every message. `understanding_rules(skills)` — small_model_runtime.py:129
+- The form (JSON schema) Ollama holds the choice of a skill to. The model still chooses alone; `answer_form(skills)` — small_model_runtime.py:158
+- What is said about this one message, after the rules. `understanding_message(text, context, file_came_along)` — small_model_runtime.py:169
+- What stands first in every conversation, the same for every message. `talk_start()` — small_model_runtime.py:211
+- `model_line()` — small_model_runtime.py:219
+- `time_line(clock, weekday)` — small_model_runtime.py:225
 
 ## speed_journal_runtime (484 lines)
 Remembers how long every answer took and what the time was spent on, never the words themselves.
@@ -1600,7 +1603,7 @@ Used by: attachments_runtime, chat_honesty_runtime, context_runtime, llm_runtime
 - `synthesize_mixed(text)` — tts_runtime.py:169
 - `synthesize(text, language)` — tts_runtime.py:217
 
-## uninstall_runtime (432 lines)
+## uninstall_runtime (437 lines)
 Removes Cepuk from this computer.
 
 Used by: routes.basic_routes
@@ -1615,13 +1618,13 @@ Used by: routes.basic_routes
 - The icons the journal remembers; returns those that could not be removed. `remove_shortcuts()` — uninstall_runtime.py:215
 - Take this folder's Cepuk off the list of installed apps. `remove_windows_app()` — uninstall_runtime.py:225
 - The programs and models the journal calls ``added`` (by us) or ``used`` (here before). `installed(kind)` — uninstall_runtime.py:240
-- `remove_model(model)` — uninstall_runtime.py:246
-- Delete a file, a link or a whole folder; True when it is gone. One file in use does not `remove(path)` — uninstall_runtime.py:260
-- Delete the release and what was made beside it; returns what could not be deleted. `remove_program(files)` — uninstall_runtime.py:288
-- Windows never deletes a file in use, so whatever still runs from this folder is stopped. `stop_programs_of_folder()` — uninstall_runtime.py:306
-- Windows: delete what this very program holds open, its own Python, once it has ended. `finish_after_exit(paths)` — uninstall_runtime.py:319
-- Everything was asked before: from here on nothing is asked, only done and reported. `uninstall(variant, language, copy, model_too)` — uninstall_runtime.py:339
-- `main(argv)` — uninstall_runtime.py:405
+- `remove_model(model)` — uninstall_runtime.py:257
+- Delete a file, a link or a whole folder; True when it is gone. One file in use does not `remove(path)` — uninstall_runtime.py:265
+- Delete the release and what was made beside it; returns what could not be deleted. `remove_program(files)` — uninstall_runtime.py:293
+- Windows never deletes a file in use, so whatever still runs from this folder is stopped. `stop_programs_of_folder()` — uninstall_runtime.py:311
+- Windows: delete what this very program holds open, its own Python, once it has ended. `finish_after_exit(paths)` — uninstall_runtime.py:324
+- Everything was asked before: from here on nothing is asked, only done and reported. `uninstall(variant, language, copy, model_too)` — uninstall_runtime.py:344
+- `main(argv)` — uninstall_runtime.py:410
 
 ## update_install_runtime (339 lines)
 The second half of an update: a process of its own that swaps the files of Cepuk.
@@ -1700,32 +1703,34 @@ Used by: routes.chat_routes
 - On a person's request: delete exactly THIS person's clips and cards, whatever their `delete_for_user(project, user_id)` — voice_retention_runtime.py:184
 - How much of each person's voice is stored and for how long, or — on the person's own `handle_voice_library_request(slots, text, project, user_id, session_id, cpath, language)` — voice_retention_runtime.py:270
 
-## weather_runtime (980 lines)
+## weather_runtime (1006 lines)
 The weather: the forecast from Open-Meteo, the place of the home, and advice on clothing.
 
-Used by: cepuk_mentor_runtime, cepuk_report_runtime, chat_conversation_router_runtime, chat_multi_request_runtime, clothing_runtime, context_runtime, home_cards_runtime, home_page_runtime, lab_question_runtime, routes.chat_routes, routes.home_routes, routes.status_page_routes, semantic_writeback_runtime, speed_summary_runtime, status_page_runtime
+Used by: cepuk_mentor_runtime, cepuk_report_runtime, chat_conversation_router_runtime, chat_multi_request_runtime, clothing_runtime, context_runtime, home_cards_runtime, home_page_runtime, lab_question_runtime, memory_request_runtime, routes.chat_routes, routes.home_routes, routes.status_page_routes, semantic_writeback_runtime, shopping_list_runtime, speed_summary_runtime, status_page_runtime
 
-- The timezone the forecast is spoken in: the owner's setting, else the system zone. `timezone()` — weather_runtime.py:182
-- The place the forecast is taken for: the town said in the chat, else the settings; `home_place(project)` — weather_runtime.py:203
-- `place_path(project)` — weather_runtime.py:215
-- The question for the town, in the language of the page or of the answer. `city_ask(language)` — weather_runtime.py:219
-- Whether this answer of Cepuk was the question for the town. `is_city_ask(text)` — weather_runtime.py:224
-- The town a person named: (place, error). `find_place(name, language)` — weather_runtime.py:229
-- The skill ``home_city``: remember the town of the home and answer with its weather. `handle_home_city(slots, project, language)` — weather_runtime.py:299
-- `cache_path(project)` — weather_runtime.py:318
-- `cache_key(lat, lon, hours)` — weather_runtime.py:322
-- `load_cache(project, key, now_ts)` — weather_runtime.py:326
-- `save_cache(project, key, data, now_ts)` — weather_runtime.py:348
-- Forecast for a place: parsed hourly/daily values, cached per key for 1800 s. `forecast(lat, lon, hours, project, window, town)` — weather_runtime.py:467
-- Chat tool: forecast of the asked window + deterministic clothing advice. `tool_weather_outfit(project, message, language, lat, lon, people, start, end, hours, mount, now, day, place)` — weather_runtime.py:566
-- A short plain question about the forecast or the clothes for it, clear without the model. `is_weather_question(msg)` — weather_runtime.py:671
-- Whether the rules know every word of the question, so that it surely names no other place. `is_plain_question(msg)` — weather_runtime.py:682
-- The places the model read in the message: [""] when it named none, HOME for the home. `asked_places(decisions)` — weather_runtime.py:702
-- True when the message is about what the agent itself said or sent, or about its own `is_answer_complaint(msg)` — weather_runtime.py:755
-- A message that asks for the forecast or for the clothing advice. `is_weather_request(msg)` — weather_runtime.py:788
-- `followup_records_path(project)` — weather_runtime.py:797
-- `load_followup_records(project)` — weather_runtime.py:805
-- Remember that this chat got a weather answer, so a bare follow-up can be gated, and the `note_weather_answer(project, session_id, user_id, cpath, ts, town)` — weather_runtime.py:816
-- `weather_was_just_told(project, session_id, user_id, cpath, now_ts)` — weather_runtime.py:840
-- A short message that names no weather, but names a day or a part of the day, and `is_weather_followup(msg, project, session_id, user_id, cpath, now_ts, max_age_seconds)` — weather_runtime.py:851
-- Answer a weather / what-to-wear question without the model. `handle_natural_weather_question()` — weather_runtime.py:871
+- The timezone the forecast is spoken in: the owner's setting, else the system zone. `timezone()` — weather_runtime.py:187
+- The place the forecast is taken for: the town said in the chat, else the settings; `home_place(project)` — weather_runtime.py:208
+- `place_path(project)` — weather_runtime.py:220
+- The home as the person named it in the chat, in full; empty when it was never said. `said_home(project)` — weather_runtime.py:224
+- Forget the home named in the chat; a place written into the settings stays. `forget_home(project)` — weather_runtime.py:233
+- The question for the town, in the language of the page or of the answer. `city_ask(language)` — weather_runtime.py:242
+- Whether this answer of Cepuk was the question for the town. `is_city_ask(text)` — weather_runtime.py:247
+- The town a person named: (place, error). `find_place(name, language)` — weather_runtime.py:252
+- The skill ``home_city``: remember the town of the home and answer with its weather. `handle_home_city(slots, project, language)` — weather_runtime.py:322
+- `cache_path(project)` — weather_runtime.py:342
+- `cache_key(lat, lon, hours)` — weather_runtime.py:346
+- `load_cache(project, key, now_ts)` — weather_runtime.py:350
+- `save_cache(project, key, data, now_ts)` — weather_runtime.py:372
+- Forecast for a place: parsed hourly/daily values, cached per key for 1800 s. `forecast(lat, lon, hours, project, window, town)` — weather_runtime.py:491
+- Chat tool: forecast of the asked window + deterministic clothing advice. `tool_weather_outfit(project, message, language, lat, lon, people, start, end, hours, mount, now, day, place)` — weather_runtime.py:590
+- A short plain question about the forecast or the clothes for it, clear without the model. `is_weather_question(msg)` — weather_runtime.py:695
+- Whether the rules know every word of the question, so that it surely names no other place. `is_plain_question(msg)` — weather_runtime.py:706
+- The places the model read in the message: [""] when it named none, HOME for the home. `asked_places(decisions)` — weather_runtime.py:726
+- True when the message is about what the agent itself said or sent, or about its own `is_answer_complaint(msg)` — weather_runtime.py:779
+- A message that asks for the forecast or for the clothing advice. `is_weather_request(msg)` — weather_runtime.py:812
+- `followup_records_path(project)` — weather_runtime.py:821
+- `load_followup_records(project)` — weather_runtime.py:829
+- Remember that this chat got a weather answer, so a bare follow-up can be gated, and the `note_weather_answer(project, session_id, user_id, cpath, ts, town)` — weather_runtime.py:840
+- `weather_was_just_told(project, session_id, user_id, cpath, now_ts)` — weather_runtime.py:864
+- A short message that names no weather, but names a day or a part of the day, and `is_weather_followup(msg, project, session_id, user_id, cpath, now_ts, max_age_seconds)` — weather_runtime.py:875
+- Answer a weather / what-to-wear question without the model. `handle_natural_weather_question()` — weather_runtime.py:895

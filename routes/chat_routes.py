@@ -7,6 +7,7 @@ import contextlib
 import io
 import logging
 import time
+from typing import NamedTuple
 
 from fastapi import APIRouter
 
@@ -32,6 +33,7 @@ import memory_request_runtime
 import mission_runtime
 import notes_runtime
 import shopping_list_runtime
+import small_model_runtime
 import mesh_chat_runtime
 from weather_runtime import handle_natural_weather_question
 from memory_runtime import add_episode, summary_update_needed, update_session_summary_if_needed
@@ -56,11 +58,17 @@ UNDERSTAND_UNAVAILABLE_SECONDS = 30.0
 # A single model exception gets exactly one retry in the same request after this short pause.
 UNDERSTAND_RETRY_PAUSE_SECONDS = 1.0
 _UNDERSTAND_UNTIL: list = [0.0]
-# Said by the understanding step when the message is the model's to carry out with its file
-# tools: no word gate below may read it any more.
-FOR_THE_MODEL = "for the model"
-# The same, for a request to do something with files or the computer: words alone are not an answer to it.
-WORK_FOR_THE_MODEL = "work, for the model"
+
+
+class PartlyDone(NamedTuple):
+    """The rest of the message is for the model, and no word gate below may read it any more.
+    `said`: what the program answered to the part it did itself. `work`: what is to be done with
+    "files", the "computer" or both ("files and computer"); words alone are no answer to that."""
+    said: str = ""
+    work: str = ""
+
+
+FOR_THE_MODEL = PartlyDone()
 
 # The registry words of the skills that are understood by the model and of the skills the plugins
 # gave, as short prefixes. A message that names none of them (a joke request, «почини файл», a
@@ -345,9 +353,10 @@ def _note_reply(key, language, **values) -> str:
 
 
 def _understood_notes(slots, decision_text, project, user_id, session_id, cpath,
-                      language="ru") -> dict:
+                      language="ru", others=()) -> dict:
     """Do what the person actually asked of their notes: write, show, change, or delete — the
-    delete is a pending card, never a silent write, and an unclear request asks instead of guessing."""
+    delete is a pending card, never a silent write, and an unclear request asks instead of guessing.
+    `others`: the goods the same message put on the list, which are no part of the note."""
     slots = slots if isinstance(slots, dict) else {}
     action = _notes_action(slots.get("action"))
     title = str(slots.get("title") or "").strip()
@@ -394,6 +403,11 @@ def _understood_notes(slots, decision_text, project, user_id, session_id, cpath,
                               - set(notes_runtime.note_words(items[0]))):
         # «завтра в 9» and «позвонить врачу» heard apart are still one note
         items = [f"{title}: {items[0]}"]
+    if len(items) == 1 and small_model_runtime.active() and (
+            action == "remind" or not notes_runtime.said_so(items[0], decision_text)):
+        # a small model made «an den Arzt» into «Ernennung zum Arzt», and of «tomorrow at 8 to the doctor»
+        # it kept the doctor alone: then the person's own words are the note
+        items = [notes_runtime.without_the_rest(decision_text, list(others))]
     stored = [notes_runtime.add_note(project, user_id, item, decision_text) for item in items]
     if not stored:
         return {"reply": "", "pending": False, "action_set_id": None}
@@ -670,7 +684,7 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
     `left_to_us`: the answering model has read the message and left it to the program, so the
     rules, which had let it pass, are not asked again.
 
-    Returns FOR_THE_MODEL or WORK_FOR_THE_MODEL when the model itself must answer, and None to
+    Returns PartlyDone when the model itself must answer the message or the rest of it, and None to
     leave the message to the old path: an unavailable model, a message
     the deterministic layer settles, a decision naming a skill this chunk has not moved
     (the multi-request path answers those part by part), or no skill at all.
@@ -711,10 +725,15 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
     if others:
         return None
     named = {str(d.get("skill")) for d in mine}
-    if "files" in named or ("computer" in named and computer_control_runtime.allowed()):
-        return WORK_FOR_THE_MODEL
-    if "computer" in named:
-        return FOR_THE_MODEL  # switched off: the model says so, there is nothing it could do
+    work = " and ".join(name for name in ("files", "computer") if name in named and (
+        name == "files" or computer_control_runtime.allowed()))
+    ours = named - {"files", "computer"}
+    if ours != named and (not ours or ours & {"thinking_loop", "reflection"}):
+        # Switched off, the computer is still for the model: it says so, there is nothing it could do.
+        return PartlyDone(work=work)
+    # «Put tea on the list and tell me a joke»: the program does its part, the model answers the rest.
+    a_rest = ours != named or any(str(d.get("skill")) == "conversation" for d in decisions)
+    mine = [d for d in mine if str(d.get("skill")) in ours]
     # The model read a task it cannot answer with a ready reflex and routed it to the
     # thinking loop: the loop does it with tools and answers here, source thinking_loop.
     if any(str(d.get("skill")) == "thinking_loop" for d in mine):
@@ -730,16 +749,22 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
     asked = {str(d.get("skill")) for d in mine if not d.get("need_clarify")}
     if asked & {"weather", "clothing"}:
         if asked - {"weather", "clothing"}:
-            return None  # several requests at once are answered part by part below
+            # Several requests at once are answered part by part below.
+            return PartlyDone(work=work) if work else None
         import weather_runtime
 
-        return handle_natural_weather_question(
+        told = handle_natural_weather_question(
             raw_msg=decision_text, project=project, user_id=user_id, session_id=session_id,
             cpath=cpath, now_time_context=now_time_context, chat_response=chat_response,
-            add_episode=_with_the_question(stored_msg),
+            add_episode=(lambda *a, **k: None) if a_rest else _with_the_question(stored_msg),
             update_session_summary_if_needed=update_session_summary_if_needed, understood=True,
             places=weather_runtime.asked_places(
                 [d for d in mine if str(d.get("skill")) in ("weather", "clothing")]))
+        if not a_rest:
+            return told
+        if told is None:
+            return PartlyDone(work=work)
+        return PartlyDone(str(told.reply or ""), work)
 
     replies, skills = [], []
     pending_notes = None
@@ -750,12 +775,14 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
         slots = decision.get("slots") if isinstance(decision.get("slots"), dict) else {}
         if decision.get("need_clarify") and not mesh_chat_runtime.hedge_is_resolved(
                 skill, slots, decision_text, project):
+            a_rest = False  # first the person answers this question
             replies.append(str(decision.get("question") or "").strip())
             skills.append(skill)
             continue
         if skill == "notes":
-            nres = _understood_notes(slots, decision_text, project, user_id, session_id, cpath,
-                                     language)
+            nres = _understood_notes(slots, decision_text, project, user_id, session_id, cpath, language,
+                                     others=[str(good) for d in mine if str(d.get("skill")) == "shopping"
+                                             for good in ((d.get("slots") or {}).get("items") or [])])
             reply = str(nres.get("reply") or "")
             if nres.get("pending"):
                 pending_notes = nres
@@ -805,7 +832,13 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
             replies.append(reply)
             skills.append(skill)
     if not replies:
-        return FOR_THE_MODEL if for_the_model else None
+        if work:
+            return PartlyDone(work=work)
+        return FOR_THE_MODEL if for_the_model or ours != named else None
+    if a_rest and pending_notes is None and pending_memory is None and "mesh_card" not in skills:
+        for fact in remembered:
+            semantic_writeback_runtime.defer_owner_facts(project, user_id, cpath, fact)
+        return PartlyDone("\n".join(replies), work)
 
     _keep_question(project, stored_msg, session_id, user_id, cpath)
     question_id = (pending_notes or {}).get("action_set_id")
@@ -880,7 +913,7 @@ def _learning_from_corrections(message, project, user_id, session_id):
 
 
 def model_conversation(raw_msg, project, user_id, session_id, cpath, app_obj, semantic_writeback, req_debug,
-                       ui_language=None, asked_to_act=False):
+                       ui_language=None, asked_to_act="", done_already=""):
     """The non-command path of the conversation router: a message that is not a
     command run and not a question about the past is talked through by the model."""
     from chat_llm_runtime import handle_llm_chat_phase
@@ -900,6 +933,7 @@ def model_conversation(raw_msg, project, user_id, session_id, cpath, app_obj, se
             defer_memory_writes=True,
             ui_language=ui_language,
             asked_to_act=asked_to_act,
+            done_already=done_already,
         )
 
 
@@ -1054,11 +1088,11 @@ def register_chat_routes(app_obj, stats_for, semantic_writeback):
                 decision_text, project, user_id, session_id, cpath, _spoken,
                 parse_chat_command_context(decision_text, _command_runtime),
                 ctx["stored_msg"])
-            if _understood in (FOR_THE_MODEL, WORK_FOR_THE_MODEL):
+            if isinstance(_understood, PartlyDone):
                 return record_and_answer("conversation", model_conversation(
                     decision_text, project, user_id, session_id, cpath,
                     app_obj, semantic_writeback, bool(req.debug), ctx.get("ui_language"),
-                    asked_to_act=_understood == WORK_FOR_THE_MODEL))
+                    asked_to_act=_understood.work, done_already=_understood.said))
             if _understood is not None:
                 return record_and_answer("understanding", _understood)
 
@@ -1174,15 +1208,15 @@ def register_chat_routes(app_obj, stats_for, semantic_writeback):
 
             def hand_over():
                 """The model left the message to the program: (the answer, or None when no skill took
-                it; whether it is work with files)."""
+                it; the kind of work it is; what the program has done of it already)."""
                 done = understanding_answer(
                     decision_text, project, user_id, session_id, cpath,
                     context_runtime.conversation_language(
                         project, decision_text, user_id, session_id, cpath, ui_language=ctx.get("ui_language")),
                     None, None, left_to_us=True)
-                if done in (FOR_THE_MODEL, WORK_FOR_THE_MODEL):
-                    return None, done == WORK_FOR_THE_MODEL
-                return done, False
+                if isinstance(done, PartlyDone):
+                    return None, done.work, done.said
+                return done, "", ""
 
             learning = (contextlib.nullcontext() if cmd else
                         _learning_from_corrections(ctx["stored_msg"], project, user_id, session_id))

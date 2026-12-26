@@ -20,9 +20,12 @@ import notes_runtime
 
 # The cancel answer in the language of the person, not in the machine's English.
 _CANCEL_WORDS = {
-    "ru": {"canceled": "Отменено отложенных планов: {count}.", "none": "Нечего отменять: отложенных планов нет."},
-    "de": {"canceled": "Abgesagt: {count} ausstehende Pläne.", "none": "Kein ausstehender Plan zum Absagen."},
-    "en": {"canceled": "Canceled {count} pending plan(s).", "none": "No pending plan to cancel."},
+    "ru": {"one": "Хорошо, не делаю.", "canceled": "Отменено отложенных планов: {count}.",
+           "none": "Нечего отменять: отложенных планов нет."},
+    "de": {"one": "Gut, dann lasse ich es.", "canceled": "Abgesagt: {count} ausstehende Pläne.",
+           "none": "Kein ausstehender Plan zum Absagen."},
+    "en": {"one": "All right, I won't do it.", "canceled": "Canceled {count} pending plans.",
+           "none": "No pending plan to cancel."},
 }
 
 
@@ -190,8 +193,8 @@ def handle_deterministic_chat_command(
 
         language = _context_runtime.conversation_language(project, raw_msg, user_id, session_id, cpath)
         words = _CANCEL_WORDS.get(language, _CANCEL_WORDS["en"])
-        reply = (words["canceled"].format(count=canceled_count)
-                 if canceled_count else words["none"])
+        reply = (words["one"] if canceled_count == 1 else
+                 words["canceled"].format(count=canceled_count) if canceled_count else words["none"])
         add_episode(project, "assistant", reply, session_id, user_id, cpath)
         defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, cpath)
         return chat_response(reply=reply, mode="chat", needs_approval=False, actions=[], tool_calls=[], memory_writes={}, context_path=cpath)

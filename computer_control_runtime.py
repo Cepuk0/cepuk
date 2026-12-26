@@ -34,7 +34,7 @@ DEFAULT_MINUTES = 1  # long enough for the answer to reach the person
 MAX_MINUTES = 7 * 24 * 60
 LATE_SECONDS = 120  # later than this the computer was asleep or off: the wish is out of date
 LOOK_EVERY_SECONDS = 5
-_NAMES_SAID = 40
+_NAMES_SAID = 150
 
 _LOOP: Dict[str, Any] = {"thread": None, "stop": None}
 
@@ -152,6 +152,10 @@ def _program(wanted: str) -> Dict[str, Any]:
         if name == word:
             return program
     partly = {program["name"]: program for name, program in names if word and word in name}
+    if not partly:
+        # «Taschenrechner» for «Rechner», «Google Chrome Browser» for «Google Chrome»
+        partly = {program["name"]: program for name, program in names
+                  if len(name) >= 5 and (word.endswith(name) or word.startswith(name + " "))}
     if len(partly) == 1:
         return next(iter(partly.values()))
     alike = difflib.get_close_matches(word, [name for name, _program in names], n=5, cutoff=0.7)

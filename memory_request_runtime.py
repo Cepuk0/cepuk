@@ -17,7 +17,9 @@ import consent_runtime
 import infra.db as dbi
 import main_parsing_runtime
 import memory_typed_runtime as typed
+import small_model_runtime
 import speed_journal_runtime
+import weather_runtime
 from foundation_runtime import _cpath, _sid, _uid
 from infra import tool_runtime
 from memory.commands import add_semantic_note, clear_session_summary, delete_semantic_notes_by_ids
@@ -29,6 +31,9 @@ SOURCE = "memory_forget"
 SHOWN_TO_MODEL = 80   # how many memories the model reads at once
 SHOWN_TO_PERSON = 8
 ITEM_CHARS = 200
+# A small model wrote the text of the memory instead of its number; the form holds it to numbers.
+_IDS_FORM = {"type": "object", "properties": {"ids": {"type": "array", "items": {"type": "integer"}}},
+             "required": ["ids"]}
 CORRECTED_AT_ONCE = 3   # one thing is often kept twice, as a note and as a fact; more needs a yes
 
 _TEXTS: Dict[str, Dict[str, str]] = {
@@ -52,6 +57,7 @@ _TEXTS: Dict[str, Dict[str, str]] = {
         "partly": "Забыл {count} из {asked}. Остальное удалить не получилось.",
         "failed": "Удалить не получилось. Всё осталось как было.",
         "kept": "Хорошо, ничего не забываю.",
+        "home": "Где вы живёте: {place}",
     },
     "de": {
         "remembered": "Gemerkt: {text}",
@@ -62,10 +68,10 @@ _TEXTS: Dict[str, Dict[str, str]] = {
         "what_to_forget": "Was soll ich vergessen?",
         "what_to_keep": "Was soll bleiben?",
         "nothing_found": "In meinem Gedächtnis steht nichts dazu.",
-        "empty": "Mein Gedächtnis über Sie ist schon leer.",
+        "empty": "Mein Gedächtnis über dich ist schon leer.",
         "cannot": "Ich konnte gerade nicht herausfinden, was genau gemeint ist. Gelöscht habe ich nichts.",
         "ask_some": "Soll ich das vergessen?\n{list}\n\nBitte „ja“ oder „nein“.",
-        "ask_all": "Soll ich alles vergessen, was ich über Sie weiß ({count})?\n{list}\n\n"
+        "ask_all": "Soll ich alles vergessen, was ich über dich weiß ({count})?\n{list}\n\n"
                    "Chatnachrichten, Notizen und die Einkaufsliste bleiben. Bitte „ja“ oder „nein“.",
         "ask_except": "Das bleibt:\n{kept}\n\nUnd den Rest vergessen ({count})?\n{list}\n\n"
                       "Bitte „ja“ oder „nein“.",
@@ -74,6 +80,7 @@ _TEXTS: Dict[str, Dict[str, str]] = {
         "partly": "{count} von {asked} vergessen. Der Rest ließ sich nicht löschen.",
         "failed": "Das Löschen hat nicht geklappt. Alles ist noch da.",
         "kept": "Gut, ich vergesse nichts.",
+        "home": "Wo ihr wohnt: {place}",
     },
     "en": {
         "remembered": "Remembered: {text}",
@@ -96,6 +103,7 @@ _TEXTS: Dict[str, Dict[str, str]] = {
         "partly": "Forgot {count} of {asked}. The rest could not be deleted.",
         "failed": "Deleting did not work. Everything is still there.",
         "kept": "All right, I am not forgetting anything.",
+        "home": "Where you live: {place}",
     },
 }
 
@@ -141,6 +149,12 @@ def _memories(project: str, user_id: str) -> List[Dict[str, Any]]:
     return sorted(found, key=lambda item: item["ts"])
 
 
+def _home(project: str, language: str) -> List[Dict[str, Any]]:
+    """The town of the home is kept beside the memory, for the weather; it can be forgotten like the rest."""
+    place = weather_runtime.said_home(project)
+    return [{"kind": "home", "id": 0, "ts": 0, "text": _say(language, "home", place=place)}] if place else []
+
+
 def _stems(text: str) -> set:
     return {word[:4] for word in re.findall(r"\w{3,}", str(text or "").lower())}
 
@@ -182,7 +196,8 @@ def _ask_which(task: str, wanted: str, message: str, items: List[Dict[str, Any]]
     try:
         raw = tool_runtime.ollama_chat(
             [{"role": "system", "content": system}, {"role": "user", "content": asked}],
-            num_predict=600, temperature=0)
+            num_predict=600, temperature=0,
+            form=_IDS_FORM if small_model_runtime.active() else None)
     except Exception:
         return None
     finally:
@@ -246,6 +261,8 @@ def handle_memory_request(action: str, text: str, message: str, project: str, us
     if action != "forget_all" and not text:
         return said("what_to_forget" if action == "forget" else "what_to_keep")
     items = _memories(project, user_id)
+    if action != "forget_except":
+        items = _home(project, language) + items
     if not items:
         return said("empty")
     if action == "forget_all":
@@ -327,7 +344,9 @@ def _delete(project: str, user_id: str, items: List[Dict[str, Any]]) -> int:
     gone = 0
     by_path: Dict[str, List[int]] = {}
     for item in items:
-        if item["kind"] == "note":
+        if item["kind"] == "home":
+            gone += int(weather_runtime.forget_home(project))
+        elif item["kind"] == "note":
             by_path.setdefault(item.get("path") or "base", []).append(int(item["id"]))
         else:
             gone += int(typed.forget_typed_memory_by_id(
