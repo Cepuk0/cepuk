@@ -92,6 +92,7 @@ def handle_chat_exec_command(
         approval_context={
             "confirmed": True,
             "source": "chat_exec_command",
+            "user_id": user_id,
         },
     )
 

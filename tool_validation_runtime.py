@@ -12,6 +12,7 @@ from computer_control_runtime import validate_computer_action
 from foundation_runtime import ALLOWED_TOOLS
 from home_assistant_runtime import validate_home_action
 from tool_validation_weather_runtime import validate_weather_action
+from trash_runtime import validate_trash
 
 READ_ONLY_MOUNTS = ("app", "project")
 _WRITING_TOOLS = ("write_file", "delete_file", "mkdir", "delete_dir", "move_file")
@@ -85,6 +86,8 @@ def validate_action(action: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
 
     if name in _PATH_TOOLS or name in ("write_file", "move_file", "copy_file"):
         return name, _validate_file_action(name, args)
+    if name == "trash_file":
+        return name, validate_trash(args)
     if name in ("home_state", "home_action"):
         return name, validate_home_action(name, args)
     if name in ("computer_state", "computer_action"):

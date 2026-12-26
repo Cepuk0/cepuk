@@ -387,6 +387,7 @@ ALLOWED_TOOLS = {
     "delete_dir",
     "move_file",
     "copy_file",
+    "trash_file",
     "home_state",
     "home_action",
     "computer_state",

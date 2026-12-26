@@ -10,6 +10,7 @@ The classes:
   * ``domestic``: notes, lists and other single entries of the home;
   * ``own_work``: moving and renaming within the own files of Cepuk;
   * ``deletion``;
+  * ``trash``: a file of the person goes to the trash of the computer;
   * ``system_change``: programs and settings of the system, foreign code included;
   * ``outward``: the internet, sending, money;
   * ``device`` and ``strong_device``: things of the home, and the harmless part of the computer;
@@ -36,9 +37,10 @@ from typing import Any, Dict, List
 
 import research_fetch_runtime as rf
 
-CLASSES: tuple = ("domestic", "own_work", "device", "deletion", "system_change", "outward", "strong_device",
-                  "power", "website")
-DANGEROUS_CLASSES: frozenset = frozenset({"deletion", "system_change", "outward", "strong_device", "power", "website"})
+CLASSES: tuple = ("domestic", "own_work", "device", "deletion", "trash", "system_change", "outward",
+                  "strong_device", "power", "website")
+DANGEROUS_CLASSES: frozenset = frozenset({"deletion", "trash", "system_change", "outward", "strong_device", "power",
+                                         "website"})
 
 READ_CLASS = "read"
 UNKNOWN_CLASS = "system_change"  # an action nobody knows gets the strictest class
@@ -50,6 +52,7 @@ ACTION_CLASSES: Dict[str, str] = {
     "move_file": "own_work",
     "delete_file": "deletion",
     "delete_dir": "deletion",
+    "trash_file": "trash",
     "install_program": "system_change",
     "remove_program": "system_change",
     "system_setting": "system_change",
@@ -98,6 +101,7 @@ _RISK: Dict[str, Dict[str, str]] = {
         "domestic": "меняется только своя рабочая папка",
         "own_work": "меняется только своя рабочая папка, и сразу несколько файлов",
         "deletion": "удалённое не вернуть",
+        "trash": "файла не будет на прежнем месте; из корзины его можно вернуть, пока её не очистили",
         "system_change": "можно сломать систему или программу",
         "outward": "данные уходят наружу, обратно их не вернуть",
     },
@@ -110,6 +114,7 @@ _RISK: Dict[str, Dict[str, str]] = {
         "domestic": "nur mein eigener Arbeitsordner ändert sich",
         "own_work": "nur mein eigener Arbeitsordner ändert sich, und mehrere Dateien zugleich",
         "deletion": "Gelöschtes ist nicht zurückzuholen",
+        "trash": "die Datei fehlt an ihrem Platz; aus dem Papierkorb lässt sie sich holen, bis er geleert wird",
         "system_change": "ein Programm oder die Systemeinstellungen können kaputtgehen",
         "outward": "Daten gehen nach draußen",
     },
@@ -122,6 +127,7 @@ _RISK: Dict[str, Dict[str, str]] = {
         "domestic": "only my own working folder changes",
         "own_work": "only my own working folder changes, several files at once",
         "deletion": "deleted data cannot be brought back",
+        "trash": "the file is gone from its place; it can be put back from the trash until that is emptied",
         "system_change": "a program or a system setting can break",
         "outward": "data leaves this machine",
     },
@@ -134,6 +140,7 @@ _WHAT_VERBS: Dict[str, Dict[str, str]] = {
         "mkdir": "создам папку",
         "move_file": "перемещу файл",
         "delete_file": "удалю файл", "delete_dir": "удалю папку",
+        "trash_file": "уберу в корзину файл",
         "install_program": "установлю программу",
         "remove_program": "удалю программу", "system_setting": "изменю настройку системы",
         "run_program": "запущу программу", "http_request": "отправлю запрос наружу на",
@@ -147,6 +154,7 @@ _WHAT_VERBS: Dict[str, Dict[str, str]] = {
         "mkdir": "erstelle den Ordner",
         "move_file": "verschiebe die Datei",
         "delete_file": "lösche die Datei", "delete_dir": "lösche den Ordner",
+        "trash_file": "lege in den Papierkorb die Datei",
         "install_program": "installiere das Programm",
         "remove_program": "deinstalliere das Programm", "system_setting": "ändere die Systemeinstellung",
         "run_program": "starte das Programm", "http_request": "schicke eine Anfrage nach draußen an",
@@ -160,6 +168,7 @@ _WHAT_VERBS: Dict[str, Dict[str, str]] = {
         "mkdir": "create the folder",
         "move_file": "move the file",
         "delete_file": "delete the file", "delete_dir": "delete the folder",
+        "trash_file": "move to the trash the file",
         "install_program": "install the program",
         "remove_program": "remove the program", "system_setting": "change the system setting",
         "run_program": "run the program", "http_request": "send a request outward to",
@@ -173,17 +182,19 @@ _WHAT_VERBS: Dict[str, Dict[str, str]] = {
 _WHAT_BY_CLASS: Dict[str, Dict[str, str]] = {
     "ru": {"device": "переключу устройство", "strong_device": "переключу устройство",
            "read": "только посмотрю", "domestic": "запишу в свою рабочую папку",
-           "own_work": "сделаю пакетную работу в своей папке", "deletion": "удалю",
+           "own_work": "сделаю пакетную работу в своей папке", "deletion": "удалю", "trash": "уберу в корзину",
            "system_change": "изменю что-то в системе", "outward": "отправлю данные наружу",
            "power": "выключу компьютер", "website": "открою в браузере"},
     "de": {"device": "ich schalte ein Gerät", "strong_device": "ich schalte ein Gerät",
            "read": "ich schaue nur nach", "domestic": "schreibe in meinen eigenen Ordner",
            "own_work": "Stapelarbeit in meinem eigenen Ordner", "deletion": "ich lösche etwas",
+           "trash": "ich lege etwas in den Papierkorb",
            "system_change": "ich ändere etwas im System", "outward": "ich schicke Daten nach draußen",
            "power": "ich schalte den Computer aus", "website": "ich öffne im Browser"},
     "en": {"device": "I switch a device", "strong_device": "I switch a device",
            "read": "I only look", "domestic": "write into my own folder",
            "own_work": "batch work inside my own folder", "deletion": "I delete something",
+           "trash": "I move something to the trash",
            "system_change": "I change something in the system", "outward": "I send data outward",
            "power": "I switch the computer off", "website": "I open in the browser"},
 }

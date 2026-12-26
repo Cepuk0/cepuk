@@ -43,6 +43,19 @@ def get_last_executable_action_set_id(project: str, session_id: Optional[str], u
         conn.close()
 
 
+def file_was_changed(project: str, name: str) -> bool:
+    """Whether a plan that was carried out deleted or moved a file of this name; "": any file at all."""
+    conn = dbi.db_conn(project)
+    try:
+        rows = conn.execute("SELECT actions_json FROM action_sets WHERE status='done' "
+                            "ORDER BY id DESC LIMIT 1000").fetchall()
+    finally:
+        conn.close()
+    return any(action.get("name") in ("trash_file", "delete_file", "delete_dir", "move_file")
+               and name.casefold() in json.dumps(action, ensure_ascii=False).casefold()
+               for row in rows for action in json.loads(row["actions_json"] or "[]"))
+
+
 def has_open_action_set(project: str, session_id: Optional[str], user_id: Optional[str], context_path: Optional[str]) -> bool:
     """Whether a plan of this talk was never answered, however long ago it was offered."""
     conn = dbi.db_conn(project)

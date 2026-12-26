@@ -8,10 +8,11 @@ at once and is answered with what it found.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import chat_honesty_runtime as honesty
 import sandbox_policy_runtime as policy
+import trash_runtime
 from action_execution_runtime import run_action_set
 from action_format_runtime import format_human_reply, format_shown_reply
 from action_runtime import save_action_set
@@ -77,14 +78,23 @@ def answer_plan(
     meta: Optional[Dict[str, Any]] = None,
     source: str,
     debug: Optional[Dict[str, Any]] = None,
+    left: Sequence[str] = (),
 ) -> Tuple[ChatAutoResponse, Any]:
-    """The answer to a plan and the id of the episode it was written to."""
+    """The answer to a plan and the id of the episode it was written to. `left`: files that were
+    meant too and need a question of their own."""
     language = conversation_language(project, raw_msg, user_id, session_id, cpath)
+    actions, more_left, refused = trash_runtime.instead_of_deleting(project, user_id, actions)
+    why_not = format_shown_reply(refused, language) if refused else ""
+    if why_not and not actions:
+        episode_id = add_episode(project, "assistant", why_not, session_id, user_id, cpath)
+        defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, cpath)
+        return chat_response(reply=why_not, tool_calls=refused, context_path=cpath, debug=debug), episode_id
     waits = policy.plan_needs_approval(actions, project)
     # A plan that waits has changed nothing: the words must not say it is already running.
     question = format_human_reply(
         None, honesty.sanitize_unexecuted_claim(reply, language), actions, cpath, language,
-        replaced=_written_over(project, actions))
+        replaced=_written_over(project, actions), left=[*left, *more_left])
+    question = "\n".join(part for part in (why_not, question) if part)
     action_set_id = save_action_set(
         project, session_id, user_id, cpath, raw_msg, question, waits, actions,
         status="pending", meta=dict(meta or {}, source=source))

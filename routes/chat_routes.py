@@ -557,7 +557,8 @@ def _thinking_loop_answer(decision_text, project, user_id, session_id, cpath, st
         result = tlr.run_thinking_loop(
             decision_text, project=project, user_id=user_id, tools=tools, call_model=call_model,
             record_lesson_fn=_record_live_lesson,
-            language=context_runtime.conversation_language(project, stored_msg, user_id, session_id, cpath))
+            language=context_runtime.conversation_language(project, stored_msg, user_id, session_id, cpath),
+            before=tlr.talk_before(project, session_id, user_id, cpath, decision_text))
     result = result if isinstance(result, dict) else {}
     progress = [str(line).strip() for line in (result.get("progress") or []) if str(line).strip()]
     answer = str(result.get("answer") or "").strip()
@@ -579,7 +580,8 @@ def _thinking_loop_answer(decision_text, project, user_id, session_id, cpath, st
         named = all(change["args"]["path"] in answer for change in changes)
         response, _episode = answer_plan(
             project=project, user_id=user_id, session_id=session_id, cpath=cpath, raw_msg=stored_msg,
-            reply=answer if named else "", actions=changes, source="thinking_loop")
+            reply=answer if named else "", actions=changes, source="thinking_loop",
+            left=tlr.left_for_later(steps))
         memory_writes["human_confirmation_required"] = response.needs_approval
         response.memory_writes = memory_writes
         return response
@@ -754,6 +756,12 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
         return None
     if others:
         return None
+    to_delete = small_model_runtime.files_to_delete(decisions, decision_text)
+    if to_delete:
+        _keep_question(project, stored_msg, session_id, user_id, cpath)
+        return answer_plan(
+            project=project, user_id=user_id, session_id=session_id, cpath=cpath, raw_msg=decision_text,
+            reply="", actions=to_delete, source="understanding")[0]
     named = {str(d.get("skill")) for d in mine}
     work = " and ".join(name for name in ("files", "computer") if name in named and (
         name == "files" or computer_control_runtime.allowed()))

@@ -232,6 +232,26 @@
       border-radius: 8px;
       overflow-wrap: anywhere;
     }
+
+    /* a long command wraps like the rest of the answer instead of widening it past the phone screen */
+    .message-content pre { white-space: pre-wrap; margin: 8px 0; }
+    .message-content pre.with-copy { position: relative; padding-right: 48px; min-height: 36px; }
+
+    /* the sign is drawn by the style, so it never gets into the copied text */
+    .copy-code {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 40px;
+      height: 36px;
+      border: 0;
+      background: none;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 18px;
+    }
+    .copy-code::before { content: "⧉"; }
+    .copy-code.done::before { content: "✓"; }
     
     .message-attachments {
       margin-top: 4px;
@@ -442,8 +462,16 @@
       gap: 6px;
     }
 
-    .tts-button {
+    .message-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
       margin-top: 6px;
+    }
+    .message.user .message-buttons { justify-content: flex-end; }
+
+    .message-buttons button {
       padding: 6px 10px;
       border-radius: 8px;
       border: 1px solid #2a2a2a;
@@ -727,6 +755,12 @@
         "mic_error": "Микрофон недоступен",
         "no_speech": "Не расслышал, скажи ещё раз",
         "tts_button": "Озвучить",
+        "tts_wait": "Готовлю голос…",
+        "tts_stop": "Стоп",
+        "copy_button": "Копировать",
+        "copy_done": "Скопировано",
+        "copy_error": "Не получилось скопировать",
+        "edit_button": "Изменить",
         "tts_error": "Не получилось озвучить, попробуй ещё раз",
         "placeholder": "Напишите сообщение...",
         "user_id": "Вы",
@@ -818,6 +852,12 @@
         "mic_error": "Mikrofon nicht verfügbar",
         "no_speech": "Ich habe dich nicht gehört, bitte sag es noch einmal",
         "tts_button": "Vorlesen",
+        "tts_wait": "Stimme kommt…",
+        "tts_stop": "Stopp",
+        "copy_button": "Kopieren",
+        "copy_done": "Kopiert",
+        "copy_error": "Kopieren hat nicht geklappt",
+        "edit_button": "Ändern",
         "tts_error": "Ich konnte das nicht vorsprechen, versuch nochmal",
         "placeholder": "Nachricht schreiben...",
         "user_id": "Du",
@@ -912,6 +952,12 @@
         "mic_error": "Microphone not available",
         "no_speech": "I did not hear you, please say it again",
         "tts_button": "Speak",
+        "tts_wait": "Getting the voice…",
+        "tts_stop": "Stop",
+        "copy_button": "Copy",
+        "copy_done": "Copied",
+        "copy_error": "Could not copy",
+        "edit_button": "Edit",
         "tts_error": "I couldn't say that out loud, try again",
         "placeholder": "Write a message...",
         "user_id": "You",
@@ -1104,6 +1150,7 @@
       });
       document.querySelectorAll('.actions-toggle').forEach(renderToggleText);
       document.querySelectorAll('.message-time').forEach(renderMessageTimeLine);
+      document.querySelectorAll('.message-buttons button').forEach(b => labelButton(b, b.dataset.label));
       document.querySelectorAll('.message-duration').forEach(el => el.textContent = formatDuration(Number(el.dataset.dur)));
       
       // Update header and static text elements: the lamp and the sign are live brand files
@@ -1571,6 +1618,73 @@ function storedMessageTranscript(content) {
   return text.slice(at + marker.length).trim();
 }
 
+// What can be done with a message, the person's own as well as the answer: hear it, copy it, and
+// take one's own words back into the input line to correct them.
+function addMessageButtons(messageDiv, text) {
+  if (!text.trim()) return;
+  const own = messageDiv.classList.contains("user");
+  const row = document.createElement("div");
+  row.className = "message-buttons";
+  const add = (className, label, press) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    labelButton(button, label);
+    button.addEventListener("click", () => press(button));
+    row.appendChild(button);
+  };
+  if (voiceReady("speak")) add("tts-button", "tts_button", button => speakMessage(text, button));
+  add("copy-button", "copy_button", async button => {
+    // an answer is copied as it is read, without the signs of its markup
+    const shown = own ? text : messageDiv.querySelector(".message-content").innerText;
+    labelButton(button, await copyText(shown) ? "copy_done" : "copy_error");
+    setTimeout(() => labelButton(button, "copy_button"), 2000);
+  });
+  if (own) add("edit-button", "edit_button", () => {
+    const box = document.getElementById("messageInput");
+    box.value = box.value.trim() ? box.value + "\n" + text : text;
+    autosizeInput();
+    box.focus();
+  });
+  messageDiv.appendChild(row);
+  messageDiv.querySelectorAll(".message-content pre").forEach(pre => {
+    const command = pre.textContent.trim();
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy-code";
+    button.setAttribute("aria-label", T().copy_button);
+    button.addEventListener("click", async () => {
+      button.classList.toggle("done", await copyText(command));
+      setTimeout(() => button.classList.remove("done"), 2000);
+    });
+    pre.classList.add("with-copy");
+    pre.appendChild(button);
+  });
+}
+
+function labelButton(button, key) {
+  button.dataset.label = key;
+  button.textContent = T()[key];
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    // at home the page is often opened by plain http, where the browser has no clipboard object
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.readOnly = true;
+    box.style.cssText = "position:fixed;top:0;opacity:0";
+    document.body.appendChild(box);
+    box.select();
+    const copied = document.execCommand("copy");
+    box.remove();
+    return copied;
+  }
+}
+
 function addMessageToChat(role, content, actions, durationSeconds, attachments, transcript) {
   const chatContainer = document.getElementById("chatContainer");
   
@@ -1666,17 +1780,12 @@ function addMessageToChat(role, content, actions, durationSeconds, attachments, 
     messageDiv.appendChild(actionsListContainer);
   }
   
-  if (role === "agent" && voiceReady("speak")) {
-    // Speaker button for every assistant answer
-    const speakButton = document.createElement("button");
-    speakButton.className = "tts-button";
-    speakButton.textContent = T().tts_button;
-    speakButton.addEventListener("click", () => speakMessage(content, speakButton));
-    messageDiv.appendChild(speakButton);
-    if (localStorage.getItem("auto_speak") === "1" && !talkActive) {
-      // in talk mode the answer is spoken by the talk path only, never twice
-      speakMessage(content, speakButton);
-    }
+  const spoken = role === "user" ? (transcript || storedMessageTranscript(content) || "").trim() : "";
+  addMessageButtons(messageDiv, spoken || content);
+  const speakButton = messageDiv.querySelector(".tts-button");
+  if (role === "agent" && speakButton && localStorage.getItem("auto_speak") === "1" && !talkActive) {
+    // in talk mode the answer is spoken by the talk path only, never twice
+    speakMessage(content, speakButton);
   }
   
   chatContainer.appendChild(messageDiv);
@@ -2171,12 +2280,24 @@ function resetTalkWindow() {
   speechActiveMs = 0;
 }
 
+// The button of the message that is being read aloud: it says "stop" for as long as the voice sounds.
+let readingButton = null;
+
+function setReadingButton(button) {
+  if (readingButton) labelButton(readingButton, "tts_button");
+  readingButton = button;
+}
+
 function speakMessage(text, button) {
   if (isPlaying()) {
-    // A second click stops the playback
+    // A second click stops the playback; a click under another message goes on with that one
+    const same = readingButton === button;
     stopAudio();
-    return;
+    if (same) return;
   }
+  setReadingButton(button);
+  labelButton(button, "tts_wait");
+  button.disabled = true;
 
   const errorLine = button.closest(".message").querySelector(".tts-error");
   if (errorLine) {
@@ -2195,9 +2316,14 @@ function speakMessage(text, button) {
       return ttsParts(response);
     })
     .then(parts => {
+      button.disabled = false;
+      if (readingButton !== button) return;        // meanwhile something else began to speak
+      labelButton(button, "tts_button");
       playAudio(parts.shift(), "answer", parts);   // the first file sounds at once, the rest wait in line
     })
     .catch(() => {
+      button.disabled = false;
+      labelButton(button, "tts_button");
       const bubble = button.closest(".message");
       if (!bubble || bubble.querySelector(".tts-error")) {
         return;   // one plate per answer, no matter how many attempts failed
@@ -2250,6 +2376,7 @@ function speechPlaying() {
 
 function markUiSpeaking(on) {
   uiSpeaking = Boolean(on);
+  if (readingButton) labelButton(readingButton, uiSpeaking ? "tts_stop" : "tts_button");
 }
 
 function uiChannel(name) {
@@ -2702,6 +2829,7 @@ function playTalkFiller(group) {
     })
     .then(blob => {
       if (!blob || !talkActive) return;
+      setReadingButton(null);
       playAudio(blob, "filler");
     })
     .catch(() => {});
@@ -2761,6 +2889,7 @@ function talkBargeIn() {
 }
 
 function speakTalkAnswer(text, queueKey) {
+  setReadingButton(null);
   setTalkState("speaking");
   fetch("/v1/tts", {
     method: "POST",
@@ -3629,15 +3758,15 @@ new MutationObserver((records) => {
       if (m.role === "user" && typeof storedMessageTranscript === "function") {
         words = storedMessageTranscript(words) || words;
       }
-      var key = words.trim();
-      if (seen[key]) return;
-      seen[key] = true;
       var div = document.createElement("div");
       var own = m.role === "user";
       div.className = "message " + (own ? "user" : "agent") + " message-resume";
       var content = document.createElement("div");
       content.className = "message-content";
-      content.textContent = words;
+      content.innerHTML = renderAnswerHtml(words);
+      var key = content.textContent.trim();
+      if (seen[key]) return;
+      seen[key] = true;
       div.appendChild(content);
       if (m.unread) {
         var badge = document.createElement("div");
@@ -3645,6 +3774,7 @@ new MutationObserver((records) => {
         badge.textContent = "\u2014 " + note;
         div.appendChild(badge);
       }
+      addMessageButtons(div, words);
       container.appendChild(div);
     });
     writePointer(current(), newest);

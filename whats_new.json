@@ -1,5 +1,30 @@
 [
  {
+  "version": "1.1.8",
+  "date": "26.12.2026",
+  "ru": [
+   "Попросите убрать файл: «Убери старый.zip из загрузок в корзину». Cepuk найдёт его, покажет размер и дату и спросит; в корзину файл уйдёт только после вашего «да». За один раз — один файл, место освободится, когда вы очистите корзину.",
+   "Спросите «Что занимает место на диске?», и Cepuk назовёт самые большие папки и файлы вашей домашней папки. Сам он при этом ничего не удаляет.",
+   "Под каждым сообщением, и вашим тоже, есть кнопка «Копировать», а своё можно ещё и «Изменить» и отправить снова. Если подключён голос, любое сообщение можно прослушать.",
+   "На телефоне длинные строки больше не вылезают за край экрана.",
+   "Маленькая модель на слабых компьютерах больше не говорит «удалил», если ничего не удаляла."
+  ],
+  "de": [
+   "Bitte Cepuk, eine Datei wegzuräumen: „Leg alt.zip aus den Downloads in den Papierkorb“. Er sucht sie, zeigt Größe und Datum und fragt; erst nach deinem „Ja“ kommt sie in den Papierkorb. Jedes Mal eine Datei, und der Platz wird frei, wenn du den Papierkorb leerst.",
+   "Frag „Was belegt meine Festplatte?“, und Cepuk nennt die größten Ordner und Dateien in deinem persönlichen Ordner. Er selbst löscht dabei nichts.",
+   "Unter jeder Nachricht, auch unter deiner eigenen, steht jetzt „Kopieren“; deine eigene kannst du auch „Ändern“ und noch einmal senden. Ist die Stimme eingerichtet, lässt sich jede Nachricht anhören.",
+   "Auf dem Handy ragen lange Zeilen nicht mehr über den Rand.",
+   "Das kleine Modell auf schwachen Computern sagt nicht mehr „gelöscht“, wenn es nichts gelöscht hat."
+  ],
+  "en": [
+   "Ask Cepuk to clear a file away: “Put old.zip from my downloads into the trash”. It finds the file, shows its size and date and asks; the file goes to the trash only after your “yes”. One file at a time, and the space is free once you empty the trash.",
+   "Ask “What is filling my disk?” and Cepuk names the biggest folders and files in your home folder. It deletes nothing by itself.",
+   "Every message, your own too, now has a “Copy” button, and your own you can also “Edit” and send again. If voice is set up, you can listen to any message.",
+   "On a phone, long lines no longer run past the edge of the screen.",
+   "The small model on weak computers no longer says “deleted” when it has deleted nothing."
+  ]
+ },
+ {
   "version": "1.1.7",
   "date": "26.12.2026",
   "ru": [

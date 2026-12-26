@@ -40,6 +40,13 @@ that folder, the memory is there; an update never touches it. If Cepuk suddenly 
 it was probably started from another folder. To keep a copy, stop Cepuk and copy the folder
 `projects` to another disk.
 
+## Moving a file to the trash
+
+Ask “what is filling my disk?” and then name the file: “delete the old installer from my downloads”. Cepuk
+shows which file it found, its size and its date, and moves it to the trash only after your “yes”. One file
+at a time, no folders, and only the owner can ask for it. It does not delete your files for good: the space
+is free once you empty the trash yourself, and until then the file can be put back.
+
 ## Controlling the computer
 
 Tell Cepuk what you want in your own words: “switch the computer off at 23:00”, “restart in ten minutes”,

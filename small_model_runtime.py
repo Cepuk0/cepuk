@@ -13,6 +13,7 @@ follows it best. What stays the same for every message stands first, so that it 
 from __future__ import annotations
 
 import json
+import unicodedata
 from typing import Any, Dict, List, Tuple
 
 import model_profile_runtime
@@ -39,21 +40,21 @@ SKILLS: Dict[str, str] = {
     "notes": (
         'keep notes. action: write | show | edit | append | delete | remind (told at a certain time). title: which '
         'note, only for edit, append, delete (empty: all notes). items: list of what to write. '
-        '"notiere: Fahrrad in die Werkstatt" is write; "покажи мои заметки" is show'),
+        '"покажи мои заметки" is show'),
     "shopping": (
         'the shopping list. action: add | remove | show | clear. items: list of goods, only for add and remove. '
         '"setz Milch auf die Liste" is add; "was steht auf der Einkaufsliste?", "напиши, что в списке покупок" and '
         '"write down what is on the list" are show'),
     "files": (
-        'the person names a file or a folder. action: create | read | change | move | delete | list. name: the file'),
+        'they name a file or folder, also on the desktop or in downloads. action: create | read | change | move | delete (also into the trash) | list. name: the file'),
     "computer": (
         'do something on this computer: switch it off, open a program or website, volume, lock. No slots. '
         '"öffne den Browser", "выключи компьютер в 23:00"'),
     "memory": (
         'what Cepuk knows about the person and the family. action: remember (they ask to keep something in mind) | '
         'ask (they ask about something told before) | correct | forget | forget_all | forget_except. text: the whole '
-        'fact as a sentence, empty for ask. "merk dir: montags ist Chor" is remember; "wann ist Chor?" is ask'),
-    "weather": f'the weather now or on some day. {_PLACE}. "wie wird das Wetter morgen in Rom?"',
+        'fact as a sentence, empty for ask'),
+    "weather": f'the weather now or on some day. {_PLACE}',
     "home_city": (
         'they say or ask in which town they live. city: its name, empty if they ask. "мы живём в Лейпциге", '
         '"wo wohne ich?"'),
@@ -66,15 +67,17 @@ SKILLS: Dict[str, str] = {
     "mesh_report": 'Mesh, the exchange of cards with other Cepuks. action: on | off | explain, else empty',
     "conversation": (
         'everything else: a greeting, a question about the world, news, explaining, translating, inventing or '
-        'writing a text and changing it afterwards, and questions about this computer (free disk space, memory). '
-        'No slots. "warum ist der Himmel blau?", "напиши тост", "make it shorter"'),
-    "install": 'how to install Cepuk on another computer. No slots',
+        'writing a text, changing it afterwards, how much disk space or memory is free. '
+        'No slots. "напиши тост", "make it shorter"'),
+    "install": 'how to install Cepuk itself on another computer; never about a file. No slots',
     "voice_library": 'their stored voice messages. action: status | delete_mine. who: another person, if named',
     "core_update": (
         'the version of Cepuk. action: check (they ask) | install (they tell Cepuk to update, or say yes to the '
         'offered update) | rollback | auto_on | auto_off. "gibt es eine neue Version von dir?" is check; '
         '"aktualisiere dich", "обновись" are install'),
-    "thinking_loop": 'only if they ask to work something out in the workshop or sandbox. task',
+    "thinking_loop": (
+        'what fills the disk, big folders or files; '
+        'work for the workshop or sandbox. task'),
     "reflection": 'what Cepuk thinks about by itself. intent: stop | deeper | list. topic',
 }
 
@@ -102,16 +105,38 @@ SLOTS: Dict[str, Dict[str, Any]] = {
 # Whole answers to learn from; a small model follows a sample better than a rule.
 _SAMPLES = (
     ("merk dir: montags ist Chor", [("memory", {"action": "remember", "text": "montags ist Chor"})]),
-    ("wann ist Chor?", [("memory", {"action": "ask", "text": ""})]),
+    ("wann kommt Oma?", [("memory", {"action": "ask", "text": ""})]),
     ("notiere: Zahnarzt anrufen", [("notes", {"action": "write", "title": "", "items": ["Zahnarzt anrufen"]})]),
     ("что в списке покупок? и добавь туда сыр и рис", [
         ("shopping", {"action": "show", "items": []}), ("shopping", {"action": "add", "items": ["сыр", "рис"]})]),
     ("put rice on the list, and what should I wear?", [
         ("shopping", {"action": "add", "items": ["rice"]}), ("clothing", {"place": ""})]),
     ("wie wird das Wetter in Rom?", [("weather", {"place": "Rom"})]),
+    ("что забило диск?", [("thinking_loop", {"task": "что забило диск?"})]),
+    ("wirf a.zip vom Desktop weg", [("files", {"action": "delete", "name": "Desktop/a.zip"})]),
     ("warum ist der Himmel blau?", [("conversation", {})]),
     ("schreib mir einen Brief an die Nachbarn", [("conversation", {})]),
 )
+
+
+def files_to_delete(decisions: List[Dict[str, Any]], message: str) -> List[Dict[str, Any]]:
+    """The plan for «throw a.zip away», when the message is nothing but that and names every file.
+
+    The small model understands such a message, but asked for the plan as well it makes one up or
+    says that the folder is empty. The name is all the program needs to look and to ask."""
+    if not active() or not decisions:
+        return []
+    said, names = unicodedata.normalize("NFC", message).casefold(), []
+    for decision in decisions:
+        slots = decision.get("slots") if isinstance(decision.get("slots"), dict) else {}
+        path = str(slots.get("name") or "").strip().replace("\\", "/")
+        name = unicodedata.normalize("NFC", path.rsplit("/", 1)[-1]).casefold()
+        if (decision.get("skill") != "files" or slots.get("action") != "delete" or decision.get("need_clarify")
+                or "." not in name.strip(".") or name not in said):
+            return []
+        names.append(path)
+    return [{"name": "delete_file", "args": {"path": path, "mount": "files"}} for path in dict.fromkeys(names)]
+
 
 _PLUGIN_CHARS = 160
 
@@ -197,7 +222,7 @@ Rules:
 
 Only if the person names a file or a folder, or asks to save a text as a file, answer with a plan:
 {"mode": "plan", "reply": "what will happen", "needs_approval": true, "actions": [{"tool": "write_file", "args": {"path": "ideas.txt", "content": "the whole text"}}]}
-The program asks the person for a yes and does it. Tools: list_dir(path), read_file(path), write_file(path, content), delete_file(path), mkdir(path), delete_dir(path), move_file(src, dst), copy_file(src, dst). Paths are relative to your folder. list_dir and read_file only look and run at once.
+The program asks the person for a yes and does it. Tools: list_dir(path), read_file(path), write_file(path, content), delete_file(path), mkdir(path), delete_dir(path), move_file(src, dst), copy_file(src, dst). Paths are relative to your folder; delete_file also takes a file of the person, "Downloads/a.zip" or "Desktop/a.zip", and the program puts it into the trash: never move_file for that. list_dir and read_file only look and run at once.
 """
 
 COMPUTER = (

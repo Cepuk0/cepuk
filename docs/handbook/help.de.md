@@ -39,6 +39,14 @@ Ordner nicht löscht, ist es da; ein Update rührt es nie an. Weiß Cepuk plötz
 wurde er wahrscheinlich aus einem anderen Ordner gestartet. Für eine Kopie Cepuk beenden und den
 Ordner `projects` auf eine andere Festplatte kopieren.
 
+## Eine Datei in den Papierkorb legen
+
+Fragt „Was belegt meine Festplatte?“ und nennt dann die Datei: „Lösche das alte Installationsprogramm aus
+den Downloads“. Cepuk zeigt, welche Datei er gefunden hat, wie groß und wie alt sie ist, und legt sie erst
+nach eurem „Ja“ in den Papierkorb. Jedes Mal nur eine Datei, keine Ordner, und nur der Besitzer kann darum
+bitten. Endgültig löscht er eure Dateien nicht: Der Platz wird frei, wenn ihr den Papierkorb selbst leert,
+und bis dahin lässt sich die Datei zurückholen.
+
 ## Den Computer steuern
 
 Sagt Cepuk mit euren eigenen Worten, was ihr möchtet: „Schalte den Computer um 23 Uhr aus“, „starte in

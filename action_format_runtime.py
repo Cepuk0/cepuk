@@ -6,6 +6,7 @@ import chat_honesty_runtime as honesty
 import computer_control_runtime as _computer
 import computer_system_runtime as _system
 import home_assistant_runtime as _home
+import trash_runtime as _trash
 import trust_policy_runtime as _trust
 
 
@@ -38,6 +39,8 @@ def _plain_word(action: dict, language: str) -> str:
         return _home.will_do(args, language)
     if name == "computer_action":
         return _computer.will_do(args, language)
+    if name == "trash_file":
+        return _trash.will_do(args, language)
     path = str(args.get("path") or args.get("dst") or args.get("src") or "").strip()
     path = path.split("/")[-1]
     content = str(args.get("content") or "").strip()
@@ -86,11 +89,26 @@ _REPLACES = {
     "en": "Already there, the old text will be replaced: {names}.",
 }
 
+# One yes puts one file into the trash; what else was meant is not left out in silence.
+_NOT_THIS_TIME = {
+    "ru": "Спрашиваю только про один файл за раз. Не забыл и про остальное, попроси потом отдельно: {names}.",
+    "de": "Ich frage immer nur nach einer Datei. Den Rest habe ich nicht vergessen, bitte mich danach einzeln darum: {names}.",
+    "en": "I ask about one file at a time. I have not forgotten the rest, ask me for it afterwards: {names}.",
+}
 
-def format_human_reply(action_set_id, base, actions, context_path, language, replaced=()) -> str:
+
+def asks_for_a_yes(text) -> bool:
+    """Whether these words end with the question that only the program asks, below a plan."""
+    return any(words["confirm"] in str(text or "") for words in _PLAIN_WORDS.values())
+
+
+_TOLD_BY_THE_PROGRAM = ("computer_action", "trash_file", "delete_file", "delete_dir")
+
+
+def format_human_reply(action_set_id, base, actions, context_path, language, replaced=(), left=()) -> str:
     """Plain human words for a pending confirmation: what will be done + yes/no in the user's language.
 
-    `replaced`: the files the plan would write over."""
+    `replaced`: the files the plan would write over. `left`: files that need a question of their own."""
     lang = (language or "ru").strip().lower()
     words = _PLAIN_WORDS.get(lang, _PLAIN_WORDS["ru"])
     actions = [a for a in (actions or []) if isinstance(a, dict)]
@@ -98,9 +116,10 @@ def format_human_reply(action_set_id, base, actions, context_path, language, rep
     what = str(base or "").strip()
     serious = [a for a in actions if _trust.action_class(a) in _trust.DANGEROUS_CLASSES]
     # What cannot be taken back is named by the program itself, every single thing of it: the
-    # model's words may leave one out, or name another lamp than the one in the plan.
+    # model's words may leave one out, name another lamp than the one in the plan, or promise the
+    # trash for a file that will be gone for good.
     named = serious + [a for a in actions if a.get("name") == "home_action"]
-    unnamed = any(a.get("name") == "computer_action" for a in actions) or any(
+    unnamed = any(a.get("name") in _TOLD_BY_THE_PROGRAM for a in actions) or any(
         _call_parts({"action": a})[1] not in what for a in named)
     if unnamed or not _is_plain(what, actions, lang):
         told = actions if serious else actions[:3]
@@ -117,6 +136,8 @@ def format_human_reply(action_set_id, base, actions, context_path, language, rep
     if replaced:
         lines.append(_REPLACES.get(lang, _REPLACES["en"]).format(names=", ".join(replaced)))
     lines.extend(_risk_card_lines(actions, lang))
+    if left:
+        lines.append(_NOT_THIS_TIME.get(lang, _NOT_THIS_TIME["en"]).format(names=", ".join(left)))
     lines.append(words["confirm"])
     return "\n".join(lines)
 
@@ -128,7 +149,7 @@ _DONE_WORDS: dict = {
            "delete_dir": ("папка", "удалена"), "list_dir": ("папка", "показана"),
            "move_file": ("файл", "перемещён"), "copy_file": ("файл", "скопирован"),
            "home_state": ("устройство", ""), "home_action": ("устройство", "переключено"),
-           "computer_state": ("", ""), "computer_action": ("", ""),
+           "computer_state": ("", ""), "computer_action": ("", ""), "trash_file": ("файл", ""),
            "other": ("действие", "выполнено")},
     "de": {"done": "Fertig", "error": "Fehlgeschlagen", "none": "Nichts ausgeführt",
            "write_file": ("Datei", "geschrieben"), "delete_file": ("Datei", "gelöscht"),
@@ -136,7 +157,7 @@ _DONE_WORDS: dict = {
            "delete_dir": ("Ordner", "gelöscht"), "list_dir": ("Ordner", "gezeigt"),
            "move_file": ("Datei", "verschoben"), "copy_file": ("Datei", "kopiert"),
            "home_state": ("Gerät", ""), "home_action": ("Gerät", "geschaltet"),
-           "computer_state": ("", ""), "computer_action": ("", ""),
+           "computer_state": ("", ""), "computer_action": ("", ""), "trash_file": ("Datei", ""),
            "other": ("Aktion", "ausgeführt")},
     "en": {"done": "Done", "error": "Failed", "none": "Nothing was done",
            "write_file": ("file", "written"), "delete_file": ("file", "deleted"),
@@ -144,7 +165,7 @@ _DONE_WORDS: dict = {
            "delete_dir": ("folder", "deleted"), "list_dir": ("folder", "listed"),
            "move_file": ("file", "moved"), "copy_file": ("file", "copied"),
            "home_state": ("device", ""), "home_action": ("device", "switched"),
-           "computer_state": ("", ""), "computer_action": ("", ""),
+           "computer_state": ("", ""), "computer_action": ("", ""), "trash_file": ("file", ""),
            "other": ("action", "done")},
 }
 
@@ -165,6 +186,16 @@ _REFUSALS: dict = {
            "ha_unreachable": "Home Assistant сейчас не видит это устройство.",
            "ha_not_allowed": "Замки, сигнализацию и подобное я не переключаю.",
            "no_file": "Такого файла нет.", "no_folder": "Такой папки нет.",
+           "tr_owner": "Убирать файлы в корзину я могу только по просьбе хозяина.",
+           "tr_nowhere": "Я его не нашёл: ни в моей папке, ни на рабочем столе, ни в загрузках, ни рядом. Скажи точное имя и папку.",
+           "tr_move": "Переносить и переименовывать я могу только файлы из своей папки, а этого там нет. Файл с этого компьютера могу убрать в корзину: попроси его удалить.",
+           "tr_gone": "Такого файла в домашней папке уже нет.",
+           "tr_not_yours": "Я убираю в корзину только обычные файлы человека из домашней папки.",
+           "tr_folder": "Это папка, а я убираю только отдельные файлы.",
+           "tr_parts": "Это одна часть из нескольких файлов, нужных только вместе.",
+           "tr_in_use": "С этим файлом сейчас работает программа, я его не тронул.",
+           "tr_changed": "Файл изменился после моего вопроса, я его не тронул. Попроси ещё раз, и я спрошу заново.",
+           "tr_none": "Положить этот файл в корзину не получается, поэтому он остался на месте. Насовсем я не удаляю.",
            "not_empty": "Папка не пустая.", "outside": "Это место вне моих папок, туда мне нельзя.",
            "kept": "Здесь лежат мои собственные записи, как файл я их не трогаю."},
     "de": {"pc_off": "Die Steuerung des Computers ist ausgeschaltet: computer: control: true in config/cepuk.yaml schaltet sie ein.",
@@ -180,6 +211,16 @@ _REFUSALS: dict = {
            "ha_unreachable": "Home Assistant erreicht dieses Gerät gerade nicht.",
            "ha_not_allowed": "Schlösser, Alarmanlagen und Ähnliches schalte ich nicht.",
            "no_file": "Diese Datei gibt es nicht.", "no_folder": "Diesen Ordner gibt es nicht.",
+           "tr_owner": "Dateien in den Papierkorb legen kann ich nur, wenn der Besitzer darum bittet.",
+           "tr_nowhere": "Ich finde sie nicht: weder in meinem Ordner noch auf dem Desktop, in den Downloads oder daneben. Sag mir den genauen Namen und den Ordner.",
+           "tr_move": "Verschieben und umbenennen kann ich nur Dateien in meinem Ordner, und diese liegt dort nicht. Eine Datei von diesem Computer kann ich in den Papierkorb legen: Bitte mich, sie zu löschen.",
+           "tr_gone": "Diese Datei gibt es im persönlichen Ordner nicht mehr.",
+           "tr_not_yours": "In den Papierkorb lege ich nur gewöhnliche Dateien aus dem persönlichen Ordner.",
+           "tr_folder": "Das ist ein Ordner, ich lege nur einzelne Dateien weg.",
+           "tr_parts": "Das ist ein Teil von mehreren Dateien, die nur zusammen etwas nützen.",
+           "tr_in_use": "Ein Programm arbeitet gerade mit dieser Datei, ich habe sie nicht angerührt.",
+           "tr_changed": "Die Datei hat sich nach meiner Frage geändert, ich habe sie nicht angerührt. Bitte mich noch einmal, dann frage ich neu.",
+           "tr_none": "Diese Datei lässt sich nicht in den Papierkorb legen, sie liegt noch an ihrem Platz. Endgültig lösche ich nicht.",
            "not_empty": "Der Ordner ist nicht leer.",
            "outside": "Das liegt außerhalb meiner Ordner, dorthin darf ich nicht.",
            "kept": "Das sind meine eigenen Aufzeichnungen, als Datei fasse ich sie nicht an."},
@@ -196,6 +237,16 @@ _REFUSALS: dict = {
            "ha_unreachable": "Home Assistant cannot reach this device right now.",
            "ha_not_allowed": "I do not switch locks, alarm systems and the like.",
            "no_file": "There is no such file.", "no_folder": "There is no such folder.",
+           "tr_owner": "I put files into the trash only when the owner asks.",
+           "tr_nowhere": "I cannot find it: not in my folder, on the desktop, in downloads or beside them. Tell me the exact name and the folder.",
+           "tr_move": "I can move and rename only files in my own folder, and this one is not there. A file of this computer I can put into the trash: ask me to delete it.",
+           "tr_gone": "This file is no longer in the home folder.",
+           "tr_not_yours": "I put only ordinary files of the person from the home folder into the trash.",
+           "tr_folder": "This is a folder, I move only single files.",
+           "tr_parts": "This is one part of several files that are of use only together.",
+           "tr_in_use": "A program is working with this file right now, I did not touch it.",
+           "tr_changed": "The file has changed since my question, I did not touch it. Ask me once more and I will ask you again.",
+           "tr_none": "This file cannot be put into the trash, so it stays where it is. I never delete for good.",
            "not_empty": "The folder is not empty.",
            "outside": "That is outside my folders, I may not go there.",
            "kept": "These are my own records, I do not touch them as files."},
@@ -208,6 +259,10 @@ _REFUSAL_OF = {
     _home.NOT_CONNECTED: "ha_off", _home.NO_ANSWER: "ha_silent", _home.TOKEN_REFUSED: "ha_token",
     _home.NO_DEVICE: "ha_no_device", _home.NOT_REACHABLE: "ha_unreachable", _home.NOT_ALLOWED: "ha_not_allowed",
     _computer.NOT_ALLOWED: "pc_off", _computer.TIME_PASSED: "pc_late", _system.NO_DESKTOP: "pc_nobody",
+    _trash.NOT_OWNER: "tr_owner", _trash.NOT_THERE: "tr_gone", _trash.NOT_THE_PERSONS: "tr_not_yours",
+    _trash.A_FOLDER: "tr_folder", _trash.NOT_FOUND: "tr_nowhere",
+    _trash.ONLY_MY_OWN: "tr_move", _trash.IN_PARTS: "tr_parts", _trash.IN_USE: "tr_in_use",
+    _trash.CHANGED: "tr_changed", _trash.NO_TRASH: "tr_none",
     _system.NO_PERMISSION: "pc_forbidden", _system.NO_SOUND: "pc_silent", _system.NOT_DONE: "pc_not_done",
 }
 
@@ -242,6 +297,8 @@ def _call_parts(call: dict) -> tuple:
         return name, _home.device_name(args)
     if name in ("computer_state", "computer_action"):
         return name, str(args.get("program") or args.get("url") or "")
+    if name == "trash_file":
+        return name, _trash.shown_path(args)
     path = str(args.get("path") or args.get("dst") or args.get("src") or "").strip().rstrip("/")
     return name, path.split("/")[-1]
 
@@ -314,6 +371,9 @@ def format_human_exec_reply(tool_calls, language) -> str:
             continue
         if name == "computer_action":
             done.append(_computer.was_done(tc["action"].get("args") or {}, lang))
+            continue
+        if name == "trash_file":
+            done.append(_trash.was_done(tc["action"].get("args") or {}, lang))
             continue
         part = f"{noun} {path} {verb}" if path else f"{noun} {verb}"
         done.append(part)

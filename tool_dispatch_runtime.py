@@ -11,9 +11,9 @@ from tool_registry_runtime import tool_function
 from tool_validation_runtime import normalize_action_schema, validate_action
 
 
-def _call(fn: Callable, project: str, name: str, args: Dict[str, Any]) -> str:
+def _call(fn: Callable, project: str, name: str, args: Dict[str, Any], user_id: str = "") -> str:
     """Call the tool with the arguments it knows; an unknown argument is ignored."""
-    given = {**args, "project": project}
+    given = {**args, "project": project, "user_id": user_id}
     kwargs: Dict[str, Any] = {}
     for key, param in inspect.signature(fn).parameters.items():
         if key in given:
@@ -23,8 +23,10 @@ def _call(fn: Callable, project: str, name: str, args: Dict[str, Any]) -> str:
     return str(fn(**kwargs))[:MAX_TOOL_OUTPUT_CHARS]
 
 
-def execute_action(project: str, action: Dict[str, Any]) -> str:
-    """The tool's answer as text. Any failure is journaled and raised to the caller."""
+def execute_action(project: str, action: Dict[str, Any], user_id: str = "") -> str:
+    """The tool's answer as text. Any failure is journaled and raised to the caller.
+
+    `user_id`: the person who said yes, "" when nobody was asked."""
     started = time.perf_counter()
     seen = normalize_action_schema(action) if isinstance(action, dict) else {}
     event: Dict[str, Any] = {
@@ -33,7 +35,7 @@ def execute_action(project: str, action: Dict[str, Any]) -> str:
     }
     try:
         name, args = validate_action(action)
-        result = _call(tool_function(name), project, name, args)
+        result = _call(tool_function(name), project, name, args, user_id)
     except Exception as exc:
         emit_execution_event(
             **event, status="error", duration_ms=int((time.perf_counter() - started) * 1000),

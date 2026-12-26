@@ -69,7 +69,9 @@ again; a cut-off action is never run.
 A task without a ready skill can go through a longer loop of plan, tool, look and correction:
 `thinking_loop_runtime.py:run_thinking_loop`.
 It writes nothing itself: `thinking_loop_runtime.py:propose_change` only notes what should be written, and the
-result becomes a plan that waits for a yes like any other.
+result becomes a plan that waits for a yes like any other. `thinking_loop_runtime.py:propose_trash` does the same for
+one file of the computer itself: `trash_runtime.py:tool_trash_file` moves it to the trash of the system, only for the
+owner, only the very file the question was about, and never deletes anything.
 
 ## Doing something
 
@@ -80,7 +82,7 @@ result becomes a plan that waits for a yes like any other.
    `infra/tool_runtime.py:kept_from_people`.
 3. `trust_policy_runtime.py:plan_needs_card` decides from the *class* of the action, never from words, whether to
    ask. The owner chooses how much happens without a question (`trust_mode_runtime.py:trust_mode`); deleting,
-   changing the system and sending something out are always asked about.
+   putting a file into the trash, changing the system and sending something out are always asked about.
 4. `plan_answer_runtime.py:answer_plan` shows the card or runs the plan. `action_execution_runtime.py:run_action_set` runs
    it step by step, `tool_dispatch_runtime.py:execute_action` calls the tool and writes the journal
    (`execution_observability_runtime.py:emit_execution_event`).

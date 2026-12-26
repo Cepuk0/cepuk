@@ -12,6 +12,7 @@ import home_assistant_runtime
 import skills_registry_runtime
 import small_model_runtime
 import speed_journal_runtime
+from action_format_runtime import asks_for_a_yes
 from foundation_runtime import AUTO_PROTOCOL
 from infra.tools import what_is_there
 from main_parsing_runtime import parse_model_json
@@ -21,6 +22,7 @@ from tool_validation_runtime import validate_action
 
 ANSWER_KEYS = ('"mode"', '"reply"', '"actions"')
 EMPTY_PLAN = "mode is plan, but there are no actions"
+ASKED_FOR_NOTHING = "reply asks the person for a yes, but there are no actions, so a yes would do nothing"
 CLAIMED = "it says that something was changed in the lists or notes, but words change nothing there"
 
 # How often the model may look into folders, files and the home before it has to answer.
@@ -70,7 +72,9 @@ def _what_is_wrong(raw: str, asked_to_act: str = "", own_skills: str = "", looke
     `looked`: something was found already, and mode "show" puts it before the person."""
     obj = _answer(raw)
     if not obj:
-        return "it is not valid JSON" if sum(key in raw for key in ANSWER_KEYS) > 1 else ""
+        if sum(key in raw for key in ANSWER_KEYS) > 1:
+            return "it is not valid JSON"
+        return ASKED_FOR_NOTHING if asks_for_a_yes(raw) else ""
     mode = str(obj.get("mode") or "").strip().lower()
     if (mode == "skill" and own_skills) or (mode == "show" and looked):
         return ""
@@ -78,6 +82,8 @@ def _what_is_wrong(raw: str, asked_to_act: str = "", own_skills: str = "", looke
         ours = any(key.strip('"') in obj for key in ANSWER_KEYS)
         if ours and not str(obj.get("reply") or "").strip():
             return "reply is empty"
+        if asks_for_a_yes(obj.get("reply")):
+            return ASKED_FOR_NOTHING
         if asked_to_act:
             return f"the person wants something done with {WORK[asked_to_act]}, and there are no actions"
         return CLAIMED if own_skills and _honesty.claims_a_kept_change(str(obj.get("reply") or "")) else ""
@@ -120,7 +126,7 @@ def _asked_again(ask, messages: List[Dict[str, str]], raw: str, asked_to_act: st
     wrong = _what_is_wrong(raw, asked_to_act, own_skills, looked)
     if not wrong:
         return raw
-    about_files = asked_to_act or wrong == EMPTY_PLAN
+    about_files = asked_to_act or wrong in (EMPTY_PLAN, ASKED_FOR_NOTHING)
     way_out = _COMPUTER_HOW if asked_to_act == "computer" else _FILES_HOW if about_files else _CLAIM_HOW if wrong == CLAIMED else (
         "If no allowed tool can do it or something is missing, use mode chat and say that honestly.")
     correction = (

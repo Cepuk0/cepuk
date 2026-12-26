@@ -17,7 +17,7 @@ foundation_runtime.ALLOWED_TOOLS is the tool registry source of tool names.
 """
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 import tts_runtime
 from foundation_runtime import ALLOWED_TOOLS
@@ -390,6 +390,61 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 
 def _is_claimed_change(sentence: str) -> bool:
     return bool(_KEPT_PLACE.search(sentence) and _DEED_DONE.search(sentence) and not _NOT_DONE.search(sentence))
+
+
+# The thinking loop has no hands for the files of the person either: it can only offer a change.
+_FILE_DEED = re.compile(
+    r"(?<!ты )(?<!вы )\b(?:удалил|убрал|переместил|перен[её]с|стёр|стер|очистил)(?:а|ла)?\b"
+    r"|\b(?:удал[её]н|убран|перемещ[её]н|перенес[её]н|ст[её]рт|очищен)[аоы]?\b"
+    r"|\b(?:habe|wurden?|ist|sind)\b.*\b(?:gelöscht|entfernt|verschoben|geleert)\b|^\W*(?:gelöscht|entfernt)\b"
+    r"|(?<!you )(?<!you have )(?<!you've )\b(?:i|i've|have|has|was|were|is|are)\b.*\b(?:deleted|removed|moved|emptied)\b"
+    r"|^\W*(?:deleted|removed)\b"
+    # Words that tell of a deed with a file only when the trash stands beside them.
+    r"|(?=.*\bкорзин)(?<!ты )(?<!вы )\b(?:положил|отправил|выбросил|выкинул|кинул)(?:а|ла)?\b"
+    r"|(?=.*papierkorb)\bhabe\b.*\b(?:versetzt|gelegt|geworfen|getan|gepackt|befördert)\b"
+    r"|(?=.*\b(?:trash|bin)\b)(?<!you )\b(?:i|i've)\b.*\b(?:put|thrown|threw|sent|placed)\b", re.I)
+_ONLY_THOUGHT_OF = re.compile(
+    r"\b(?:если|когда|после|прежде|возможно|наверное|может быть|vielleicht|möglicherweise|perhaps|maybe|possibly|можно|можете|можешь|нужно|надо|будет|будут|был[аио]? бы|wenn|falls|sobald|nachdem|"
+    r"können|könnte\w*|kannst|sollte\w*|muss|müssen|werden|du|sie haben|if|when|once|after|before|should|could|must|may|"
+    r"will|would)\b", re.I)
+
+
+def _is_claimed_deed(sentence: str) -> bool:
+    return bool(_FILE_DEED.search(sentence) and not _NOT_DONE.search(sentence) and not _ONLY_THOUGHT_OF.search(sentence))
+
+
+def claims_a_deed(text: str) -> bool:
+    """True when an answer tells that a file was deleted or moved."""
+    return any(_is_claimed_deed(s) for s in _SENTENCE_END.split(str(text or "")))
+
+
+def without_claimed_deed(text: str, language: Optional[str] = None) -> str:
+    """The answer without the sentences that tell of a deed nobody did, and the truth instead."""
+    kept = [s.strip() for s in _SENTENCE_END.split(str(text or "")) if s.strip() and not _is_claimed_deed(s)]
+    return " ".join([NOTHING_DONE[template_language(language)], *kept])
+
+
+_A_FILE_NAME = re.compile(r"[\w()\-+]+(?:\.[\w()\-+]+)*\.[A-Za-z]\w{1,4}\b")
+_INTO_THE_TRASH = re.compile(r"\b(?:корзин\w*|papierkorb\w*|trash|bin)\b", re.I)
+_I_DID = re.compile(r"\b(?:я|ich|i|i've)\b|\b(?:удалил|убрал|переместил|положил|отправил)а?\b", re.I)
+
+
+def without_invented_file_deed(text: str, language: Optional[str], really_done: Callable[[str], bool]) -> str:
+    """The words of the talk without «I have put a.zip into the trash» when the program did no such thing.
+    `really_done` gets the name of the file, "" when none was told. Other sentences stay as they are."""
+    def invented(sentence: str) -> bool:
+        if not _is_claimed_deed(sentence):
+            return False
+        names = _A_FILE_NAME.findall(sentence)
+        # «old.zip is deleted» may repeat what the person said; «I have» and the trash speak of the program.
+        told = [bool(_I_DID.search(sentence)), bool(_INTO_THE_TRASH.search(sentence))]
+        if not (any(told) if names else all(told)):
+            return False
+        return not any(really_done(name) for name in names or [""])
+
+    sentences = [s.strip() for s in _SENTENCE_END.split(str(text or "")) if s.strip()]
+    kept = [s for s in sentences if not invented(s)]
+    return text if len(kept) == len(sentences) else " ".join([NOTHING_DONE[template_language(language)], *kept])
 
 
 def claims_a_kept_change(text: str) -> bool:

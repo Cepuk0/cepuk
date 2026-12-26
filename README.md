@@ -28,6 +28,7 @@ what matters to you — and says so when its understanding ends.**
   knows, tell it to forget; it shows what would go and waits for your yes.
 - **Work with files.** Look into a folder, answer from a document (text, PDF, Word, Excel), write,
   translate, tidy up. It looks first and then finishes the task.
+- **Find out what fills the disk**, and move a file you name into the trash after your yes.
 - **Everyday help.** Notes, shopping list, weather with a hint what to wear.
 - **Control the computer it runs on.** “Switch the computer off at 23:00”, “open Firefox”, “quieter”,
   “lock the screen”: on Windows, Mac and Linux. Before it switches anything off it asks you.

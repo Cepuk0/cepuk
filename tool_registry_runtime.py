@@ -17,6 +17,7 @@ TOOLS: Dict[str, Tuple[str, str]] = {
     "delete_dir": ("infra.tools", "tool_delete_dir"),
     "move_file": ("infra.tools", "tool_move_file"),
     "copy_file": ("infra.tools", "tool_copy_file"),
+    "trash_file": ("trash_runtime", "tool_trash_file"),
     "home_state": ("home_assistant_runtime", "tool_home_state"),
     "home_action": ("home_assistant_runtime", "tool_home_action"),
     "computer_state": ("computer_control_runtime", "tool_computer_state"),

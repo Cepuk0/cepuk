@@ -85,10 +85,11 @@ def run_action_set(
 
     tool_calls = []
     status = "done"
+    agreed = str((approval_context or {}).get("user_id") or "")
     for index, action in enumerate(actions, 1):
         _report_action(action)
         try:
-            tool_calls.append({"i": index, "action": action, "output": execute_action(project, action)})
+            tool_calls.append({"i": index, "action": action, "output": execute_action(project, action, agreed)})
         except Exception as exc:
             tool_calls.append({"i": index, "action": action, "error": str(exc)})
             status = "failed"

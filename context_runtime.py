@@ -785,12 +785,12 @@ def format_messages_for_llm(ctx: Dict[str, Any], user_message: str) -> List[Dict
     # which silently dropped the whole memory context.
     return [
         {"role": "system", "content": sys + "\n\n" + context_blob},
-        *_talk_so_far(ctx.get("last_episodes"), user_message),
+        *talk_so_far(ctx.get("last_episodes"), user_message),
         {"role": "user", "content": voice_user_turn(user_message, spoken)},
     ]
 
 
-def _talk_so_far(episodes: Optional[List[Dict[str, Any]]], user_message: str) -> List[Dict[str, str]]:
+def talk_so_far(episodes: Optional[List[Dict[str, Any]]], user_message: str) -> List[Dict[str, str]]:
     """The conversation before this message as real turns, so that «and now funnier» is heard as going on
     with the last answer. The message itself is stored already and is not said twice."""
     turns = [{"role": e["role"], "content": str(e.get("content") or "")} for e in episodes or []

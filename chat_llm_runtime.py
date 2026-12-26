@@ -3,12 +3,15 @@
 
 from typing import Any, Dict, Optional
 
+import action_status_runtime
+import small_model_runtime
 from chat_response_runtime import chat_response
 from chat_honesty_runtime import (
     language_of,
     service_command_names,
     strip_model_text,
     strip_service_command_names,
+    without_invented_file_deed,
 )
 from main_time_runtime import defer_session_summary_update
 from memory_runtime import add_episode, update_session_summary_if_needed
@@ -123,6 +126,11 @@ def handle_llm_chat_phase(
         if debug_obj is not None:
             debug_obj["unsupported_actions"] = unsupported
         mode, needs = "chat", False
+
+    if mode == "chat" and not looked and small_model_runtime.active():
+        # After a «yes» to nothing a small model told of a file that it had put into the trash.
+        reply = without_invented_file_deed(
+            reply, language_of(raw_msg), lambda name: action_status_runtime.file_was_changed(project, name))
 
     # The right to disagree: when the model itself returns a «disagree» object, that
     # is a voice, not an action — the disagreement is written to the thinking journal and
