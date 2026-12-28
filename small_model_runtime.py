@@ -17,7 +17,10 @@ import unicodedata
 from typing import Any, Dict, List, Tuple
 
 import model_profile_runtime
+import program_book_runtime
+import window_look_runtime
 from foundation_runtime import ABOUT_CEPUK
+from table_tool_runtime import MODEL_RULE
 
 
 # What Cepuk does after an answer (keeping facts, a summary) takes a processor minutes, and a
@@ -46,15 +49,18 @@ SKILLS: Dict[str, str] = {
         '"setz Milch auf die Liste" is add; "was steht auf der Einkaufsliste?", "напиши, что в списке покупок" and '
         '"write down what is on the list" are show'),
     "files": (
-        'they name a file or folder, also on the desktop or in downloads. action: create | read | change | move | delete (also into the trash) | list. name: the file'),
+        'they name a file or folder, also on the desktop or in downloads, or want a table, an Excel file, or that Cepuk writes a program, a script or an app. action: create | read | change | move | delete (also into the trash) | list. name: the file'),
     "computer": (
         'do something on this computer: switch it off, open a program or website, volume, lock. No slots. '
         '"öffne den Browser", "выключи компьютер в 23:00"'),
+    "screen": (
+        'they ask about the window or program they have open right now: what stands there, what it means, what to press '
+        'or write there. No slots. "что тут написано?", "wo muss ich klicken?", "what does this error mean?"'),
     "memory": (
         'what Cepuk knows about the person and the family. action: remember (they ask to keep something in mind) | '
         'ask (they ask about something told before) | correct | forget | forget_all | forget_except. text: the whole '
         'fact as a sentence, empty for ask'),
-    "weather": f'the weather now or on some day. {_PLACE}',
+    "weather": f'the weather now or on some day: rain, snow, cold, whether to take an umbrella. {_PLACE}',
     "home_city": (
         'they say or ask in which town they live. city: its name, empty if they ask. "мы живём в Лейпциге", '
         '"wo wohne ich?"'),
@@ -75,9 +81,15 @@ SKILLS: Dict[str, str] = {
         'the version of Cepuk. action: check (they ask) | install (they tell Cepuk to update, or say yes to the '
         'offered update) | rollback | auto_on | auto_off. "gibt es eine neue Version von dir?" is check; '
         '"aktualisiere dich", "обновись" are install'),
+    "program_book": (
+        'the manuals of programs, which Cepuk reads from the internet as a whole; never for opening, installing or writing a '
+        'program and never for a fact about the person. action: learn (they want Cepuk to read a manual or to learn a '
+        'program that is there already) | list (which manuals Cepuk has read, how far the reading is) | forget | answer (how something is '
+        'done in a program whose manual it has read). program: its name. address: only if they name one. question: '
+        'for answer, the whole question'),
     "thinking_loop": (
         'what fills the disk, big folders or files; '
-        'work for the workshop or sandbox. task'),
+        'work they want done in the sandbox by that word; never to write a script or a program. task'),
     "reflection": 'what Cepuk thinks about by itself. intent: stop | deeper | list. topic',
 }
 
@@ -98,9 +110,21 @@ SLOTS: Dict[str, Dict[str, Any]] = {
     "mesh_report": {"action": ("on", "off", "explain", "")},
     "voice_library": {"action": ("status", "delete_mine"), "who": str},
     "core_update": {"action": ("check", "install", "rollback", "auto_on", "auto_off")},
+    "program_book": {"action": ("answer", "learn", "list", "forget"), "program": str, "address": str, "question": str},
     "thinking_loop": {"task": str},
     "reflection": {"intent": ("stop", "deeper", "list"), "topic": str},
 }
+
+# What a skill may do when the person only asks. The small model took «can I return books on Monday?»
+# for something to remember and kept it: a question never writes, adds or deletes anything.
+_LOOKS_ONLY: Dict[str, tuple] = {
+    "notes": ("show",), "shopping": ("show",), "files": ("read", "list"), "memory": ("ask",), "mesh_card": ("show", ""),
+    "mesh_report": ("explain", ""), "voice_library": ("status",), "core_update": ("check",), "reflection": ("list",),
+    "program_book": ("answer", "list"),
+}
+_KEPT = ("notes", "shopping", "files", "memory")  # what they look into was written or told here
+_DEEDS = ("computer", "lab_mission")  # these have no words for looking only
+_WANTS = ("to know what was kept here", "to know something else", "a deed")
 
 # Whole answers to learn from; a small model follows a sample better than a rule.
 _SAMPLES = (
@@ -113,9 +137,28 @@ _SAMPLES = (
         ("shopping", {"action": "add", "items": ["rice"]}), ("clothing", {"place": ""})]),
     ("wie wird das Wetter in Rom?", [("weather", {"place": "Rom"})]),
     ("что забило диск?", [("thinking_loop", {"task": "что забило диск?"})]),
+    ("mach eine Tabelle: Tee 3, Brot 2, unten die Summe", [("files", {"action": "create", "name": ""})]),
     ("wirf a.zip vom Desktop weg", [("files", {"action": "delete", "name": "Desktop/a.zip"})]),
     ("warum ist der Himmel blau?", [("conversation", {})]),
+    ("how long do I boil potatoes?", [("conversation", {})]),
     ("schreib mir einen Brief an die Nachbarn", [("conversation", {})]),
+    ("starte Excel", [("computer", {})]),
+    ("ein Programm, das Euro in Dollar umrechnet", [("conversation", {})]),
+    ("изучи программу GIMP", [("program_book", {"action": "learn", "program": "GIMP", "address": "", "question": ""})]),
+)
+
+# Only while a window is open: told in words alone, «translate this» stayed a talk about nothing.
+_SAMPLES_AT_A_WINDOW = (
+    ("translate this", [("screen", {})]),
+    ("was soll ich da eintragen?", [("screen", {})]),
+    ("super, danke", [("conversation", {})]),
+    ("wie hoch ist der Eiffelturm?", [("conversation", {})]),
+)
+
+# Only when the manual of a program was read; the program in the last one is one of those.
+_SAMPLES_WITH_BOOKS = (
+    ("what manuals do you know by now?", {"action": "list", "program": "", "address": "", "question": ""}),
+    ("ты уже дочитал?", {"action": "list", "program": "", "address": "", "question": ""}),
 )
 
 
@@ -160,15 +203,27 @@ def understanding_rules(skills: Dict[str, Dict[str, Any]]) -> str:
         "A person writes to Cepuk, the assistant of their home. Choose from this list what they want now. Several "
         "wishes in one message are several decisions.\n\n"
         + "\n".join(_skill_line(name, rec) for name, rec in skills.items())
+        + "\n\nFor every wish say first what they want: \"to know what was kept here\" when they ask what stands in their "
+        "notes, list or files or what they told before, \"to know something else\" for every other question, \"a deed\" when "
+        "you are to do, write or remember something, also when they ask for it politely "
+        "(\"kannst du Milch auf die Liste setzen?\")."
         + "\n\nAnswer with JSON only. Samples:\n"
         + "\n".join(f'"{said}" {_sample(chosen)}' for said, chosen in _SAMPLES)
         + "\n\nWrite the word for action exactly as in the list and never leave it out. All other slots take the "
         "person's own words, in their language, never translated and never from the samples.\n\n")
 
 
+def _wants(name: str, slots: Dict[str, Any]) -> str:
+    """What a person wants who is served by this skill in this way."""
+    looks = _LOOKS_ONLY.get(name)
+    if (slots.get("action", slots.get("intent")) not in looks) if looks else name in _DEEDS:
+        return _WANTS[2]
+    return _WANTS[0 if name in _KEPT else 1]
+
+
 def _sample(chosen: List[Tuple[str, Dict[str, Any]]]) -> str:
-    return json.dumps({"decisions": [{"skill": name, "slots": slots} for name, slots in chosen]},
-                      ensure_ascii=False, separators=(",", ":"))
+    return json.dumps({"decisions": [{"wants": _wants(name, slots), "skill": name, "slots": slots}
+                                     for name, slots in chosen]}, ensure_ascii=False, separators=(",", ":"))
 
 
 def _slot_form(kind: Any) -> Dict[str, Any]:
@@ -189,8 +244,13 @@ def answer_form(skills: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     one_of = []
     for name, rec in skills.items():
         slots = SLOTS.get(name, {}) if name in SKILLS else dict.fromkeys(rec.get("slots") or [], str)
-        one_of.append(_object({"skill": _slot_form((name,)),
-                               "slots": _object({slot: _slot_form(kind) for slot, kind in slots.items()})}))
+        for wants in (_WANTS[0 if name in _KEPT else 1], _WANTS[2]):
+            allowed = dict(slots)
+            if wants != _WANTS[2] and name in _LOOKS_ONLY:
+                key = "action" if "action" in slots else "answer" if "answer" in slots else "intent"
+                allowed[key] = _LOOKS_ONLY[name]
+            one_of.append(_object({"wants": _slot_form((wants,)), "skill": _slot_form((name,)),
+                                   "slots": _object({slot: _slot_form(kind) for slot, kind in allowed.items()})}))
     return _object({"decisions": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"anyOf": one_of}}})
 
 
@@ -202,6 +262,19 @@ def understanding_message(text: str, context: str, file_came_along: bool) -> str
     if file_came_along:
         parts.append("A file came with the message, its name is in square brackets. It has been read already: a "
                      "question about it is conversation.")
+    if window_look_runtime.lent():
+        parts.append(f"The person writes this over a window they have open, its name is «{window_look_runtime.title()}». "
+                     "What they ask about it or want done with what stands in it, translating too, is screen. Thanks, a "
+                     "greeting and all that has nothing to do with it are not. Samples:\n"
+                     + "\n".join(f'"{said}" {_sample(chosen)}' for said, chosen in _SAMPLES_AT_A_WINDOW))
+    books = program_book_runtime.names()
+    if books:
+        parts.append(f"The manuals Cepuk has read: {', '.join(books)}. How something is done in one of these programs is "
+                     "program_book, action answer. The same about any other program is conversation. Samples:\n"
+                     + "\n".join(f'"{said}" {_sample([("program_book", slots)])}' for said, slots in (
+                         *_SAMPLES_WITH_BOOKS,
+                         (f"how do I print in {books[0]}?", {"action": "answer", "program": books[0], "address": "",
+                                                            "question": f"how do I print in {books[0]}?"}))))
     parts.append(f"The message: {text}")
     return "\n\n".join(parts)
 
@@ -220,9 +293,12 @@ Rules:
 - Never show names of tools, commands or error texts.
 - Notes, the shopping list, the weather and what is remembered are kept by the program, not by you.
 
-Only if the person names a file or a folder, or asks to save a text as a file, answer with a plan:
+Only if the person names a file or folder, asks to save a text, or wants a table, Excel, a program or an app, answer with a plan:
 {"mode": "plan", "reply": "what will happen", "needs_approval": true, "actions": [{"tool": "write_file", "args": {"path": "ideas.txt", "content": "the whole text"}}]}
+A table or an Excel file, for example "mach eine Tabelle: Tee 3, Brot 2, unten die Summe":
+{"mode": "plan", "reply": "", "needs_approval": true, "actions": [{"tool": "make_table", "args": {"path": "Einkauf.xlsx", "rows": [["Was", "Euro"], ["Tee", 3], ["Brot", 2], ["Summe", "=SUM(B2:B3)"]]}}]}
 The program asks the person for a yes and does it. Tools: list_dir(path), read_file(path), write_file(path, content), delete_file(path), mkdir(path), delete_dir(path), move_file(src, dst), copy_file(src, dst). Paths are relative to your folder; delete_file also takes a file of the person, "Downloads/a.zip" or "Desktop/a.zip", and the program puts it into the trash: never move_file for that. list_dir and read_file only look and run at once.
+""" + MODEL_RULE + """
 """
 
 COMPUTER = (
@@ -236,12 +312,21 @@ LEFT_TO_THE_PROGRAM = (
     'answer {"mode": "skill", "reply": ""}: the program then does it.')
 
 
+def _workshop() -> str:
+    import workshop_tool_runtime
+
+    rule = workshop_tool_runtime.model_rule()
+    return ("A plan for the workshop, for what it is there for:\n"
+            '{"mode": "plan", "reply": "", "needs_approval": true, "actions": [{"tool": "workshop", "args": {"task": "the whole wish", "files": ["a.csv"], "makes": ["b.xlsx"]}}]}\n'
+            f"{rule}\n\n") if rule else ""
+
+
 def talk_start() -> str:
     """What stands first in every conversation, the same for every message."""
     import computer_control_runtime
 
     return PROTOCOL + "\n\n" + (COMPUTER if computer_control_runtime.allowed()
-                               else computer_control_runtime.model_rule()) + "\n\n"
+                               else computer_control_runtime.model_rule()) + "\n\n" + _workshop() + window_look_runtime.model_rule() + "\n\n"
 
 
 def model_line() -> str:

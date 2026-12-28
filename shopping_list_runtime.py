@@ -13,6 +13,7 @@ without technical tokens (no id, Context:, Actions:, tool names, /exec).
 
 from __future__ import annotations
 
+import itertools
 import os
 import pathlib
 import re
@@ -512,7 +513,7 @@ CLASSIFIER_INSTRUCTION = (
     'store). Reply one JSON object {"action":"add|list|remove|clear|none","items":[...]}. '
     "add when goods are named for that list, even if the list is not mentioned. "
     "list when it asks what is on the list. "
-    "none when no goods are named, the thing named is not a store good, or the message only asks "
+    "none when no store goods are named, another list, a program or a text is meant, or it only asks "
     "what to buy. Items in the message language. Nothing else."
 )
 
@@ -535,6 +536,30 @@ def _about_the_list(clauses: List[List[str]], v: Dict[str, set],
 _ANY_LIST_STEMS = ("списо", "списк", "list", "liste")
 
 
+# what stands before the list when something goes onto it or comes off it
+_ONTO_OR_OFF = frozenset("в во на к из с со in into to onto on from off auf zu zur an von vom aus".split())
+
+
+def _another_list(clauses: List[List[str]], v: Dict[str, set], current_items: Optional[Any]) -> bool:
+    """Only the plain word «list» is said, and the message can well be about another one: «a script that sorts a list
+    of names», «убери дубликаты из списка адресов», «запиши список гостей: Оля, Пётр». Such a list has a word of its own behind
+    it, and nothing goes onto it or comes off it, or it is spoken of on both sides."""
+    words = [w.lower() for clause in clauses for w in clause]
+    if any(_match(w, v["buy"] | v["bought"], 5, v) or (_match(w, v["context"] | v["names"], 5, v) and not w.startswith(_ANY_LIST_STEMS)) for w in words):
+        return False
+    known = _known_core(v)
+    current = _current_words(current_items)
+    if any(w in current for w in words):
+        return False
+    lists = [at for at, w in enumerate(words) if w.startswith(_ANY_LIST_STEMS)]
+    goods = [at for at, w in enumerate(words) if w not in _ONTO_OR_OFF and not _explained(w, v, known)]
+    if not lists or not goods:
+        return False
+    end = next(at for at in itertools.accumulate(map(len, clauses)) if at > lists[0])  # of the clause with the list
+    its_own = any(lists[0] < at < end for at in goods)
+    return (its_own and not _ONTO_OR_OFF & set(words[max(0, lists[0] - 2):lists[0]])) or goods[0] < lists[0] < goods[-1]
+
+
 def _rules_may_answer(clauses: List[List[str]], v: Dict[str, set], action: str,
                       current_items: Optional[Any] = None) -> bool:
     """A verb alone says nothing about WHAT is meant: «удали файл notes.txt», «Lösche die Datei»,
@@ -542,9 +567,9 @@ def _rules_may_answer(clauses: List[List[str]], v: Dict[str, set], action: str,
     when the words are about buying, and a look or a clearing only when every word is explained."""
     if not _about_the_list(clauses, v, current_items):
         return False
-    if action in ("add", "remove"):
-        return True
     words = [w.lower() for clause in clauses for w in clause]
+    if action in ("add", "remove"):
+        return not _another_list(clauses, v, current_items)
     if any(_match(w, v["context"] | v["names"], 5, v) and not w.startswith(_ANY_LIST_STEMS) for w in words):
         return True
     known = _known_core(v) | _current_words(current_items)
@@ -866,6 +891,8 @@ def _decide_shopping_intent(message: str, language: str = "ru",
         if answer is None:
             # a silent model: only what is said about buying in so many words is done without it
             return rules if may_answer else {"action": "none", "items": []}
+        if answer["action"] == "none" and not may_answer:
+            return answer
         if answer["action"] == "list":
             return {"action": "list", "items": []}
         if answer["action"] == "none":

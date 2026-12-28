@@ -1,5 +1,36 @@
 [
  {
+  "version": "1.1.11",
+  "date": "28.12.2026",
+  "ru": [
+   "Мастерская: скажите, что вам нужно, — таймер, расчёт, анализ таблицы. Cepuk напишет программу, запустит её в закрытом месте, сам исправит ошибки и отдаст готовый файл. Программа видит только копии ваших файлов и не выходит в интернет.",
+   "Сделанную программу можно запустить прямо в разговоре кнопкой «Запустить», даже с телефона: ставить для этого ничего не нужно. На слабом компьютере работа занимает несколько минут, важные числа и даты лучше проверить.",
+   "Excel: читает таблицы вместе с формулами и делает настоящие файлы с диаграммами. Под ответом есть кнопка «Скачать» и написано, в какой папке лежит файл. Если файла нет, Cepuk так и скажет.",
+   "Долгую работу можно остановить кнопкой «Стоп». Видно, чем Cepuk сейчас занят.",
+   "Расскажите, какой программой пользуетесь: с вашего разрешения Cepuk прочитает её руководство, в том числе PDF, и будет отвечать по нему.",
+   "На Windows можно держать маленький значок поверх экрана и говорить с Cepuk прямо там. Если разрешите, он по просьбе прочитает открытое окно и подскажет.",
+   "Исправлено: второе «да» или те же слова ещё раз на открытой странице раньше молча пропадали. Теперь они доходят."
+  ],
+  "de": [
+   "Werkstatt: Sag, was du brauchst – einen Timer, eine Rechnung, die Auswertung einer Tabelle. Cepuk schreibt das Programm, startet es an einem abgeschlossenen Ort, verbessert seine Fehler selbst und gibt dir die fertige Datei. Das Programm sieht nur Kopien deiner Dateien und kommt nicht ins Internet.",
+   "Ein fertiges Programm startest du direkt im Gespräch mit „Starten“, auch am Handy; installieren musst du dafür nichts. Auf einem schwachen Computer dauert die Arbeit einige Minuten, wichtige Zahlen und Daten prüfst du besser nach.",
+   "Excel: Cepuk liest Tabellen mit ihren Formeln und macht echte Dateien mit Diagrammen. Unter der Antwort steht „Herunterladen“ und der Ordner, in dem die Datei liegt. Gibt es keine Datei, sagt Cepuk das auch.",
+   "Eine lange Arbeit lässt sich mit „Stopp“ beenden. Du siehst, was Cepuk gerade macht.",
+   "Erzähl, welches Programm du benutzt: Mit deiner Erlaubnis liest Cepuk die Anleitung, auch als PDF, und antwortet danach.",
+   "Unter Windows kann ein kleines Symbol über dem Bildschirm schweben, an dem du mit Cepuk sprichst. Wenn du es erlaubst, liest er auf Wunsch das offene Fenster und hilft.",
+   "Behoben: Ein zweites „ja“ oder dieselben Worte noch einmal gingen auf der offenen Seite bisher still verloren. Jetzt kommen sie an."
+  ],
+  "en": [
+   "Workshop: say what you need – a timer, a calculation, a look into a table. Cepuk writes the program, runs it in a closed place, corrects its own mistakes and hands you the finished file. The program sees only copies of your files and has no internet.",
+   "A finished program starts right in the talk with “Run”, on the phone too; nothing has to be installed for it. On a weak computer the work takes several minutes, and important numbers and dates are better checked.",
+   "Excel: Cepuk reads tables with their formulas and makes real files with charts. Below the answer there is a “Download” button and the folder the file is in. If there is no file, Cepuk says so.",
+   "Long work can be ended with “Stop”. You see what Cepuk is doing.",
+   "Tell Cepuk which program you use: with your permission it reads the manual, PDF too, and answers from it.",
+   "On Windows a small icon can float above the screen where you talk to Cepuk. If you allow it, it reads the open window when asked and helps.",
+   "Fixed: a second “yes”, or the same words once more on an open page, used to vanish silently. Now they arrive."
+  ]
+ },
+ {
   "version": "1.1.10",
   "date": "26.12.2026",
   "ru": [

@@ -2,13 +2,14 @@
 """Where files live (the mounts and the paths allowed in them) and the call to the local model."""
 import contextlib
 import json
+import logging
 import os
 import pathlib
 from typing import Any, Dict, List, Optional
 
 import requests
 
-from core_context import APP_ROOT, PROJECTS_ROOT, project_dir
+from core_context import APP_ROOT, PROJECTS_ROOT, project_dir, within_files
 
 
 def _owner_mount_roots(project: str) -> Dict[str, pathlib.Path]:
@@ -157,8 +158,10 @@ def _get_root(project: str, mount: str) -> pathlib.Path:
 
 
 def safe_join(root: pathlib.Path, rel_path: str) -> pathlib.Path:
-    rp = _reject_relpath(rel_path)
     root_res = root.resolve()
+    if root_res.name == "files":
+        rel_path = within_files(rel_path)
+    rp = _reject_relpath(rel_path)
     p = (root_res / rp).resolve()
     try:
         p.relative_to(root_res)
@@ -213,6 +216,12 @@ def kept_from_people(project: str, path: pathlib.Path) -> bool:
 def tool_read_file(project: str, path: str, mount: str = "files", max_bytes: int = 20000) -> str:
     root = _get_root(project, mount)
     p = safe_join(root, path)
+    if mount == "files" and not p.exists():
+        import made_files_runtime  # lazy: it imports this module
+
+        # People and models name a file without its folder.
+        path = made_files_runtime.place_of(project, path)
+        p = safe_join(root, path)
     if kept_from_people(project, p):
         raise ValueError(KEPT_BY_THE_PROGRAM)
     if not p.exists() or not p.is_file():
@@ -220,17 +229,18 @@ def tool_read_file(project: str, path: str, mount: str = "files", max_bytes: int
 
     # lazy import: attachments_runtime imports infra.tools, which imports this module
     import attachments_runtime
+    from plain_text_runtime import decoded
 
     kind = attachments_runtime._get_file_type(path)
     if kind == "text":
-        return p.read_bytes()[:max_bytes].decode("utf-8", errors="replace")
+        return decoded(p.read_bytes()[:max_bytes])[0]
     if kind == "unsupported":
         head = p.read_bytes()[:max(8192, max_bytes)]
         if not attachments_runtime.looks_binary(path, head):
             # An unknown extension is not a binary: a settings or code file without
             # a known suffix still has to read as text. Known containers and magic
             # signatures stay binary even when their head has no zero bytes.
-            return head[:max_bytes].decode("utf-8", errors="replace")
+            return decoded(head[:max_bytes])[0]
     if mount == "files":
         out = attachments_runtime.read_attachment(project, path, max_chars=max_bytes)
         if out.get("ok"):
@@ -250,13 +260,16 @@ def merge_system_messages(messages: List[Dict[str, str]]) -> List[Dict[str, str]
 
 
 def ollama_chat(messages: List[Dict[str, str]], model: Optional[str] = None, num_predict: Optional[int] = None,
-                temperature: Optional[float] = None, form: Optional[Dict[str, Any]] = None) -> str:
-    """One answer of the model. `form` is a JSON schema the answer has to fit."""
+                temperature: Optional[float] = None, form: Optional[Dict[str, Any]] = None, patience: int = 180,
+                step: str = "think") -> str:
+    """One answer of the model. `form` is a JSON schema the answer has to fit, `patience` how many seconds it may take,
+    `step` what the person reads meanwhile."""
     import game_mode_runtime
 
     game_mode_runtime.refuse_while_playing()
-    from progress_runtime import report_step
-    report_step("think")
+    from progress_runtime import break_off, report_step
+    report_step(step)
+    given_up = break_off()
     model = resolve_chat_model(model)
     # Reflect mode (answer_provenance_runtime.REFLECT_TEMPERATURE) samples hotter than an
     # ordinary answer; without an explicit temperature nothing changes: the usual 0.3.
@@ -277,11 +290,37 @@ def ollama_chat(messages: List[Dict[str, str]], model: Optional[str] = None, num
         payload["think"] = False
     if family != "own_server":
         payload["keep_alive"] = "30m"
-    timeout = 600 if family == "cpu" else 180
+    timeout = max(patience, 600) if family == "cpu" else patience
     url = ollama_base_url()
     import prompt_start_runtime
     with prompt_start_runtime.around(url, payload) if family == "cpu" else contextlib.nullcontext():
+        if given_up:
+            return _chat_until(given_up, url, payload, timeout)
         r = requests.post(f"{url}/api/chat", json=payload, timeout=timeout)
     r.raise_for_status()
     data = r.json()
     return data["message"]["content"]
+
+
+def _chat_until(given_up, url: str, payload: Dict[str, Any], timeout: float) -> str:
+    """The answer word by word. When it is not wanted any more the line is cut, and the computer stops working on it."""
+    said = []
+    with requests.post(f"{url}/api/chat", json=dict(payload, stream=True), timeout=timeout, stream=True) as r:
+        r.raise_for_status()
+        for line in r.iter_lines():
+            if given_up.is_set():
+                break
+            part = json.loads(line) if line else {}
+            if part.get("error"):
+                raise requests.RequestException(str(part["error"]))
+            said.append(str((part.get("message") or {}).get("content") or ""))
+            if len(said) % 100 == 0 and _goes_in_circles("".join(said)):
+                logging.getLogger(__name__).warning("the model said the same again and again, the answer was cut")
+                break
+    return "".join(said)
+
+
+def _goes_in_circles(text: str) -> bool:
+    """A small model sometimes writes the same lines over and over until there is no more room."""
+    end = text[-200:]
+    return len(set(end)) > 15 and text.count(end) >= 4

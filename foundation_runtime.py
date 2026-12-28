@@ -87,7 +87,8 @@ Hard rules:
 - If mode="chat" or mode="reflect": actions must be [] and needs_approval=false.
 - If mode="plan": actions may be non-empty and needs_approval must be true if actions is non-empty.
 - Each action is an object: {"tool": "write_file", "args": {"path": "ideas.txt", "content": "the whole text"}}
-- Allowed tools and their args: list_dir(path), read_file(path), write_file(path, content), delete_file(path), mkdir(path), delete_dir(path), move_file(src, dst), copy_file(src, dst, src_mount). "mount" is files unless you name another.
+- Allowed tools and their args: list_dir(path), read_file(path), write_file(path, content), make_table(path, source, rows, cells, sheet, chart), delete_file(path), mkdir(path), delete_dir(path), move_file(src, dst), copy_file(src, dst, src_mount). "mount" is files unless you name another.
+- write_file writes plain text only.
 - Paths must be relative. Never use absolute paths. Never escape sandbox. Never use symlinks.
 - write/delete/mkdir/move allowed only in mount=files; mount=app/project are read-only.
 - copy_file: only allowed from mount=app or mount=project INTO mount=files.
@@ -382,12 +383,15 @@ ALLOWED_TOOLS = {
     "list_dir",
     "read_file",
     "write_file",
+    "make_table",
+    "workshop",
     "delete_file",
     "mkdir",
     "delete_dir",
     "move_file",
     "copy_file",
     "trash_file",
+    "read_manual",
     "home_state",
     "home_action",
     "computer_state",

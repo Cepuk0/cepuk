@@ -23,7 +23,7 @@ READ_ONLY_ACTIONS = frozenset({"list_dir", "read_file", "home_state", "computer_
 
 # Steps that change the file system; each of them needs the owner's «да».
 MUTATING_ACTIONS = frozenset({
-    "write_file", "delete_file", "delete_dir", "mkdir", "move_file", "copy_file",
+    "write_file", "make_table", "delete_file", "delete_dir", "mkdir", "move_file", "copy_file",
 })
 
 # Sandbox mounts the owner's settings can never rename or replace.
@@ -52,6 +52,12 @@ def owner_mount_names(project: str = "agent_core") -> List[str]:
     except Exception:
         configured = set()
     return sorted(OWNER_POINT_NAMES | configured)
+
+
+def only_looks(action: Any) -> bool:
+    """A step after which everything is as before: it can run at once, and the model goes on from what it found."""
+    name, _args = _action_parts(action)
+    return name in READ_ONLY_ACTIONS or (name == "workshop" and trust_policy_runtime.action_class(action) == trust_policy_runtime.READ_CLASS)
 
 
 def plan_needs_approval(actions: Optional[List[Dict[str, Any]]],

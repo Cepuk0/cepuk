@@ -3,7 +3,7 @@
 **A home AI that lives on your own computer, understands you through its language model, remembers
 what matters to you — and says so when its understanding ends.**
 
-<img src="web/brand/icon_app_192.png" alt="The Cepuk logo: a drop inside a ring" width="96">
+<img src="web/brand/icon_clear_192.png" alt="The Cepuk logo: a drop inside a ring" width="96">
 
 *Cepuk* is the sound of a single drop falling onto metal.
 
@@ -28,6 +28,11 @@ what matters to you — and says so when its understanding ends.**
   knows, tell it to forget; it shows what would go and waits for your yes.
 - **Work with files.** Look into a folder, answer from a document (text, PDF, Word, Excel), write,
   translate, tidy up. It looks first and then finishes the task.
+- **Excel.** It looks at the formulas of your table and names what is odd, and makes a real Excel file with
+  formulas and a chart, with a download button right below the answer.
+- **Workshop.** For what it has no tool for, it writes a small program, runs it in a closed place on your computer,
+  reads the errors and corrects itself: evaluate a big table, convert files, a page that works as an app. You get
+  the files with a download button. The closed place sees only copies of the files you talk about and has no internet.
 - **Find out what fills the disk**, and move a file you name into the trash after your yes.
 - **Everyday help.** Notes, shopping list, weather with a hint what to wear.
 - **Control the computer it runs on.** “Switch the computer off at 23:00”, “open Firefox”, “quieter”,

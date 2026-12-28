@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Brings the actions a model wrote to the one shape the tools accept."""
-
+from core_context import within_files
 
 
 def _normalize_plan_path(path: str) -> str:
-    path = str(path or "").strip().replace("\\\\", "/")
+    path = str(within_files(path) or "").strip().replace("\\\\", "/")
     while path.startswith("../"):
         path = path[3:]
 
@@ -99,6 +99,9 @@ def _normalize_plan_actions(raw_actions, user_message: str = "", explicit_mount:
 
         if "path" in args:
             args["path"] = _normalize_plan_path(args.get("path", ""))
+
+        if name == "make_table" and args.get("source"):
+            args["source"] = _normalize_plan_path(args["source"])
 
         # Apply explicit mount if provided
         if explicit_mount and explicit_mount in ("files", "app", "project"):

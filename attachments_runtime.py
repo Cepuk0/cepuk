@@ -104,10 +104,9 @@ def _get_file_type(path: str) -> str:
 
 def _read_text_file(path: Path) -> str:
     """Read text file content."""
-    try:
-        return path.read_text(encoding='utf-8', errors='replace')
-    except Exception:
-        return path.read_text(encoding='utf-8', errors='ignore')
+    import plain_text_runtime
+
+    return plain_text_runtime.decoded(path.read_bytes())[0].replace("\r\n", "\n")
 
 
 def _read_pdf_file(path: Path) -> str:
@@ -147,26 +146,10 @@ def _read_docx_file(path: Path) -> str:
 
 
 def _read_xlsx_file(path: Path) -> str:
-    """Read XLSX file content."""
-    from openpyxl import load_workbook
-    wb = load_workbook(filename=path, read_only=True, data_only=True)
-    text = []
-    
-    for sheet_name in wb.sheetnames:
-        text.append(f"## {sheet_name}")
-        sheet = wb[sheet_name]
-        
-        for row in sheet.iter_rows(values_only=True):
-            row_text = []
-            for cell in row:
-                cell_str = str(cell) if cell is not None else ''
-                row_text.append(cell_str)
-            
-            if any(row_text):
-                text.append('\t'.join(row_text))
-    
-    wb.close()
-    return '\n'.join(text)
+    """Read XLSX file content: its formulas and its cells."""
+    from table_runtime import read_table
+
+    return read_table(path)
 
 
 _READERS = {"text": "_read_text_file", "pdf": "_read_pdf_file", "docx": "_read_docx_file", "xlsx": "_read_xlsx_file"}
@@ -265,6 +248,19 @@ def picture_seen(project: str, path: str) -> str:
         return _SEEN_PICTURES.get(_picture_key(Path(safe_join(_get_root(project, "files"), path))), "")
     except Exception:  # noqa: BLE001  the file is gone or lies outside the files folder
         return ""
+
+
+def text_of(full: Path) -> str | None:
+    """A document of any place as text; None for what holds none, such as a picture."""
+    kind = _get_file_type(full.name)
+    if kind in ("image", "audio"):
+        return None
+    if kind == "unsupported":
+        with open(full, "rb") as file:
+            if looks_binary(full.name, file.read(8192)):
+                return None
+        return _read_text_file(full)
+    return globals()[_READERS[kind]](full)
 
 
 def read_attachment(project: str, path: str, max_chars: int = 20000, language: str | None = None,

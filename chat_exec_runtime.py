@@ -6,10 +6,12 @@ from typing import Any, Dict, Optional
 
 import action_status_runtime
 from action_execution_runtime import run_action_set
+import made_files_runtime
 from action_format_runtime import format_human_exec_reply
 from chat_response_runtime import chat_response
 import consent_runtime
 from context_runtime import conversation_language
+from main_time_runtime import defer_session_summary_update
 from memory_runtime import add_episode, update_session_summary_if_needed
 
 # A plain «да» with no plan behind it: the person said a short word of consent, not a slash
@@ -75,7 +77,7 @@ def handle_chat_exec_command(
     if not exec_id:
         reply = _no_pending_reply(raw_msg, conversation_language(project, raw_msg or "", user_id, session_id, cpath))
         add_episode(project, "assistant", reply, session_id, user_id, cpath)
-        update_session_summary_if_needed(project, session_id, user_id, cpath)
+        defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, cpath)
         return chat_response(
             reply=reply,
             mode="chat",
@@ -98,11 +100,12 @@ def handle_chat_exec_command(
 
     language_hint = (payload or "") if any(ch.isalpha() for ch in (payload or "")) else ""
     language = conversation_language(project, language_hint, user_id, session_id, cpath)
-    human_reply = format_human_exec_reply(tool_calls, language)
+    human_reply = made_files_runtime.with_the_place(
+        project, tool_calls, format_human_exec_reply(tool_calls, language), language)
 
     add_episode(project, "assistant", human_reply, session_id, user_id, cpath)
 
-    update_session_summary_if_needed(project, session_id, user_id, cpath)
+    defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, cpath)
 
     return chat_response(
         reply=human_reply,

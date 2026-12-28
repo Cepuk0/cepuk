@@ -48,6 +48,7 @@ UNKNOWN_CLASS = "system_change"  # an action nobody knows gets the strictest cla
 # The class by the name of the action. What is missing here counts as system_change.
 ACTION_CLASSES: Dict[str, str] = {
     "write_file": "domestic",
+    "make_table": "domestic",
     "mkdir": "domestic",
     "move_file": "own_work",
     "delete_file": "deletion",
@@ -62,6 +63,7 @@ ACTION_CLASSES: Dict[str, str] = {
     "send_message": "outward",
     "send_email": "outward",
     "transfer_money": "outward",
+    "read_manual": "website",
 }
 
 READ_ACTIONS: frozenset = frozenset({"read_file", "list_dir", "home_state", "computer_state"})
@@ -136,7 +138,7 @@ _RISK: Dict[str, Dict[str, str]] = {
 # What will be done, by the name of the action; without a name the neutral phrase of the class.
 _WHAT_VERBS: Dict[str, Dict[str, str]] = {
     "ru": {
-        "write_file": "запишу файл",
+        "write_file": "запишу файл", "make_table": "сделаю таблицу Excel", "workshop": "сделаю в мастерской",
         "mkdir": "создам папку",
         "move_file": "перемещу файл",
         "delete_file": "удалю файл", "delete_dir": "удалю папку",
@@ -147,10 +149,10 @@ _WHAT_VERBS: Dict[str, Dict[str, str]] = {
         "web_fetch": "скачаю из интернета", "send_message": "отправлю сообщение наружу",
         "send_email": "отправлю письмо наружу", "transfer_money": "переведу деньги",
         "read_file": "прочитаю файл", "list_dir": "покажу содержимое папки",
-        "copy_file": "скопирую файл",
+        "copy_file": "скопирую файл", "read_manual": "прочитаю в интернете инструкцию к программе",
     },
     "de": {
-        "write_file": "schreibe die Datei",
+        "write_file": "schreibe die Datei", "make_table": "erstelle die Excel-Tabelle", "workshop": "mache in der Werkstatt",
         "mkdir": "erstelle den Ordner",
         "move_file": "verschiebe die Datei",
         "delete_file": "lösche die Datei", "delete_dir": "lösche den Ordner",
@@ -161,10 +163,10 @@ _WHAT_VERBS: Dict[str, Dict[str, str]] = {
         "web_fetch": "hole etwas aus dem Internet", "send_message": "schicke die Nachricht nach draußen",
         "send_email": "schicke die E-Mail nach draußen", "transfer_money": "überweise Geld",
         "read_file": "lese die Datei", "list_dir": "zeige den Ordnerinhalt",
-        "copy_file": "kopiere die Datei",
+        "copy_file": "kopiere die Datei", "read_manual": "lese im Internet die Anleitung des Programms",
     },
     "en": {
-        "write_file": "write the file",
+        "write_file": "write the file", "make_table": "make the Excel table", "workshop": "make in the workshop",
         "mkdir": "create the folder",
         "move_file": "move the file",
         "delete_file": "delete the file", "delete_dir": "delete the folder",
@@ -175,7 +177,7 @@ _WHAT_VERBS: Dict[str, Dict[str, str]] = {
         "web_fetch": "fetch from the internet", "send_message": "send the message outward",
         "send_email": "send the e-mail outward", "transfer_money": "transfer money",
         "read_file": "read the file", "list_dir": "show the folder content",
-        "copy_file": "copy the file",
+        "copy_file": "copy the file", "read_manual": "read on the internet the manual of the program",
     },
 }
 
@@ -247,6 +249,11 @@ def action_class(action: Any) -> str:
         # Taking back a planned switch-off is free: the minutes until then are running.
         return {"cancel": READ_CLASS, "open_website": "website", "shut_down": "power", "restart": "power",
                 "sleep": "power"}.get(what, "device")
+    if name == "workshop":
+        # The program runs closed in and only copies go in. Until the closed Python is there, a site has to be asked for it.
+        import closed_python_runtime
+
+        return "website" if not closed_python_runtime.ready() else "domestic" if args.get("makes") else READ_CLASS
     return ACTION_CLASSES.get(name, UNKNOWN_CLASS)
 
 

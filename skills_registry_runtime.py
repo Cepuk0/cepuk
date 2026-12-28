@@ -16,8 +16,10 @@ import time
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 import main_parsing_runtime
+import program_book_runtime
 import small_model_runtime
 import speed_journal_runtime
+import window_look_runtime
 
 # Understanding must fit the fast answer budget: one model call, its seconds
 # visible in the /speed journal through model_call_started/model_call_done.
@@ -77,7 +79,7 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
             " «удалить» — удалить/очистить/вычистить/стереть/убрать заметки"
             " (при «удалить» items пустые, в title — какую именно заметку, а если просят удалить все —"
             " title пустой). title и items — только из слов человека."
-            " Просьба о файле с именем или о папке — это files, а не заметка."
+            " Просьба о файле с именем или о папке и просьба сделать таблицу — это files, а не заметка."
             " Просьба придумать и написать текст за человека — это conversation, а не заметка."
         ),
         "hint_label": "заметки",
@@ -120,7 +122,8 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
     },
     "files": {
         "description": (
-            "Обычные файлы в папке Cepuk: создать файл и записать в него текст, прочитать, "
+            "Обычные файлы в папке Cepuk: создать файл и записать в него текст, сделать таблицу или файл Excel с "
+            "формулами и диаграммой, прочитать, "
             "показать, какие файлы есть, переименовать, переместить или удалить файл или папку. "
             "Сюда относится любая просьба, где человек называет файл или папку: «запиши в файл "
             "…» — это файл, а не заметка. Не про файлы в мастерской или песочнице и не про файлы самого "
@@ -137,6 +140,7 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
             "удали файл старое.md",
             "schreib das in die Datei liste.txt",
             "welche Dateien hast du?",
+            "сделай из этого экселевский файл с диаграммой",
             "create a file called ideas.md with a short plan",
             "what is in the file ideas.md?",
         ],
@@ -162,6 +166,27 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
             "restart the computer",
         ],
         "executor": "chat_llm_runtime.handle_llm_chat_phase",
+    },
+    "screen": {
+        "description": (
+            "Посмотреть на окно программы, в которой человек сейчас работает, и помочь по тому, что в нём видно: "
+            "что там написано и что это значит, какая это ошибка, куда нажать, что куда вписать, как ответить на "
+            "открытое письмо или сообщение. Человек пишет поверх этого окна, поэтому «тут», «здесь», «это», «эта "
+            "кнопка», а также вопрос, который без окна непонятен, — почти всегда про него. Не про то, о чём "
+            "говорили раньше, и не про вопрос, которому окно не нужно."
+        ),
+        "hint_label": "посмотреть на открытое окно и подсказать",
+        "hint_labels": {"de": "auf das offene Fenster schauen und helfen", "en": "looking at the open window and helping there"},
+        "needs": "window_look_runtime.lent",
+        "slots": [],
+        "examples": [
+            "что тут написано?",
+            "куда здесь нажать, чтобы сохранить как PDF?",
+            "was bedeutet diese Fehlermeldung?",
+            "wie ändere ich hier die Schriftgröße?",
+            "what should I answer to this email?",
+        ],
+        "executor": "window_look_runtime.look",
     },
     "memory": {
         "description": (
@@ -419,27 +444,48 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
         ],
         "executor": "update_runtime.handle_core_update",
     },
+    "program_book": {
+        "description": (
+            "Инструкции к программам, которые Cepuk читает в интернете целиком, хранит и по которым отвечает. Слот "
+            "action: learn — просят прочитать инструкцию (руководство, справку) к программе или изучить программу; "
+            "list — спрашивают, какие инструкции прочитаны или далеко ли дошло чтение; forget — просят забыть "
+            "инструкцию; answer — спрашивают, как что-то сделать в программе, инструкция к которой уже прочитана. "
+            "program — название программы; address — адрес инструкции, только если его назвали; question — при "
+            "answer весь вопрос целым предложением, понятным без разговора. Инструкцию могут и прислать файлом: "
+            "просят изучить по ней программу — тоже learn, а вопрос о присланном файле — нет. Не про вопросы о самом "
+            "Cepuk."
+        ),
+        "hint_label": "инструкции к программам",
+        "hint_labels": {"de": "Anleitungen von Programmen", "en": "manuals of programs"},
+        "slots": ["action", "program", "address", "question"],
+        "examples": [
+            "прочитай инструкцию к QGIS",
+            "изучи программу Blender целиком",
+            "какие руководства ты прочитал?",
+            "lies das Handbuch von GIMP",
+            "vergiss die Anleitung von Inkscape",
+            "read the manual of LibreOffice",
+        ],
+        "executor": "program_book_chat_runtime.handle_program_book",
+    },
     "thinking_loop": {
         "description": (
-            "Думать и делать самому, шаг за шагом, с инструментами: посчитать или "
-            "проверить что-то в песочнице, прочитать или создать файл в мастерской, "
-            "найти/сравнить/изучить файл, посмотреть, что с этим компьютером (место на диске, "
-            "память, видеокарта) и какие папки и файлы занимают на нём больше всего места, "
-            "убрать в корзину файл с самого компьютера (загрузки, рабочий стол, домашняя папка), "
-            "разобраться с задачей, которую нельзя ответить "
-            "сразу: «разберись…», «посчитай…», «проверь…», «есть ли в мастерской файл…». "
-            "Агент сам планирует, пробует, смотрит на результат и исправляется, а изменение "
-            "файла предлагает только карточкой «Да/Нет». Это НЕ заметка (notes — сохранить "
-            "или напомнить слова человека), НЕ список покупок (shopping), НЕ погода и не "
-            "пустой разговор. «добавь в мастерской файл note.txt» и «запомни приём: проверяй "
-            "арифметику в песочнице» — это этот цикл, а не notes и не shopping."
+            "Посмотреть, что с этим компьютером (место на диске, память, видеокарта) и какие папки и "
+            "файлы занимают на нём больше всего места, убрать в корзину файл с самого компьютера "
+            "(загрузки, рабочий стол, домашняя папка), попробовать команду, если человек просит именно "
+            "песочницу, прочитать или создать файл в самой мастерской. Агент смотрит инструментами, "
+            "шаг за шагом, а изменение файла предлагает только карточкой «Да/Нет». Это НЕ работа с "
+            "данными и файлами человека: посчитать или сравнить по файлу, сделать таблицу, программу, "
+            "приложение или страницу — это conversation; там же ответят, где лежит сделанный файл и что "
+            "в нём. Это НЕ заметка (notes — сохранить или напомнить слова человека), НЕ список покупок "
+            "(shopping), НЕ погода и не пустой разговор. «добавь в мастерской файл note.txt» и «запомни "
+            "приём: проверяй арифметику в песочнице» — это этот цикл, а не notes и не shopping."
         ),
         "hint_label": "самому шаг за шагом разобраться с задачей",
         "hint_labels": {"de": "eine Aufgabe selbst Schritt für Schritt lösen", "en": "working a task out step by step"},
         "slots": ["task"],
         "examples": [
             "разберись и посчитай в песочнице 17 плюс 45",
-            "разберись с этим долгим делом",
             "wie viel Platz ist noch auf der Festplatte?",
             "чем забит мой диск?",
             "what is filling my disk?",
@@ -728,6 +774,16 @@ def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
     if file_came_along:
         lines.append(_FILE_CAME_ALONG)
         lines.append("")
+    if window_look_runtime.lent():
+        lines.append(f"Человек пишет поверх открытого окна, оно называется «{window_look_runtime.title()}». Вопрос о нём и "
+                     "всё, что надо сделать с написанным в нём («переведи это», «что им ответить?»), — это screen, даже если "
+                     "об этом окне уже говорили; приветствие, спасибо и всё, что с окном не связано, — нет.")
+        lines.append("")
+    books = program_book_runtime.names()
+    if books:
+        lines.append(f"Прочитаны инструкции к программам: {', '.join(books)}. Вопрос, как что-то сделать в одной из них, — "
+                     "это program_book, action answer.")
+        lines.append("")
     lines.append(f"Сообщение: {text}")
     return understanding_rules() + "\n".join(lines)
 
@@ -782,6 +838,27 @@ def _decisions_of(raw: Any, language: str = "ru") -> List[Dict[str, Any]]:
     return decisions
 
 
+def _about_the_file(decisions: List[Dict[str, Any]], message: str) -> None:
+    """To read the file that came with the message is no deed: it has been read, and the answer speaks of it."""
+    import context_runtime
+
+    came = {path.rsplit("/", 1)[-1] for path in context_runtime._attachment_paths(message)}
+    for d in decisions:
+        if d["skill"] == "files" and d["slots"].get("action") == "read" \
+                and str(d["slots"].get("name") or "").rsplit("/", 1)[-1] in came:
+            d.update(skill="conversation", slots={})
+
+
+LONGEST_NAME = 6  # words; no program is called by more
+
+
+def _a_wish_is_no_name(decisions: List[Dict[str, Any]]) -> None:
+    """«A program that tells me how much paint I need» is no manual to read: a whole sentence is the name of nothing."""
+    for d in decisions:
+        if d["skill"] == "program_book" and len(str(d["slots"].get("program") or "").split()) > LONGEST_NAME:
+            d.update(skill="conversation", slots={})
+
+
 def understand(
     text: str,
     context: str = "",
@@ -832,6 +909,8 @@ def understand(
             hint = _retry_hint(named)
             decisions = ask(f"{hint} {context}" if str(context or "").strip() else hint)
     _goods_as_said(decisions, message)
+    _about_the_file(decisions, message)
+    _a_wish_is_no_name(decisions)
     if _translated(decisions, message):
         again = ask(f"{_TRANSLATED_HINT} {context}".strip())
         if again and not _translated(again, message):

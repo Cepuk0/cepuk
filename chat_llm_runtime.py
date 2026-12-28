@@ -182,6 +182,8 @@ def handle_llm_chat_phase(
 
     # Nothing but the part that is done and told already: the person reads that part alone.
     reply = reply or ("" if done_already else "(no reply)")
+    if (meta or {}).get("plan_waits"):
+        action_status_runtime.wait_on(project, session_id, user_id, cpath)
     episode_id = add_episode(project, "assistant", reply or done_already, session_id, user_id, cpath)
     _link_mesh_usage(project, meta, episode_id)
 

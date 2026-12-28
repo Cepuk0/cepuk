@@ -5,6 +5,7 @@ from typing import Any, Dict, Optional
 
 import planner_runtime
 from chat_response_runtime import chat_response
+from main_time_runtime import defer_session_summary_update
 from memory_runtime import add_episode, update_session_summary_if_needed
 from plan_answer_runtime import answer_plan
 
@@ -33,5 +34,5 @@ def handle_explicit_chat_plan_command(
             reply=reply, actions=actions, meta=meta, source="slash_plan", debug=debug)[0]
 
     add_episode(project, "assistant", reply, session_id, user_id, cpath)
-    update_session_summary_if_needed(project, session_id, user_id, cpath)
+    defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, cpath)
     return chat_response(reply=reply, context_path=cpath, debug=debug)

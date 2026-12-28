@@ -117,7 +117,9 @@ def _talk_to_think_about(project: str, uid: str, now: int) -> List[Dict[str, Any
     midnight = int(_dt.datetime.combine(_dt.date.fromtimestamp(now), _dt.time()).timestamp())
     seen = _run(project, "SELECT MAX(ts) AS newest, SUM(ts>=?) AS today FROM reflections WHERE user_id=?",
                 (midnight, uid))[0]
-    if int(seen["newest"] or 0) > last or int(seen["today"] or 0) >= MAX_PER_DAY:
+    # What Cepuk wrote by himself since then is no new talk.
+    heard = max(int(row["ts"]) for row in talk if row["role"] == "user")
+    if int(seen["newest"] or 0) > heard or int(seen["today"] or 0) >= MAX_PER_DAY:
         return []
     return talk
 
@@ -183,13 +185,18 @@ def think_once(project: str, user_id: str, *, now: Optional[int] = None, ask=Non
 
     import chat_honesty_runtime
     import main_parsing_runtime
+    import program_book_chat_runtime
 
     if ask is None:
         from infra.tool_runtime import ollama_chat as ask
     said = next(row["content"] for row in reversed(talk) if row["role"] == "user")
+    language = chat_honesty_runtime.language_of(said)
+    if program_book_chat_runtime.offer_after(talk, project, uid, language, ask):
+        _save(project, uid, now)
+        return None
     before = [row["thought"] for row in thoughts(project, uid)[:LISTED]]
     messages = _prompt(talk, _remembered(project, uid, talk), before, closed_topics(project, uid),
-                       chat_honesty_runtime.language_of(said))
+                       language)
     answer = main_parsing_runtime.parse_model_json(ask(messages, num_predict=300, temperature=0.3))
     answer = answer if isinstance(answer, dict) else {}
     thought = str(answer.get("thought") or "").strip()

@@ -14,8 +14,10 @@ import chat_honesty_runtime as honesty
 import sandbox_policy_runtime as policy
 import trash_runtime
 from action_execution_runtime import run_action_set
+import made_files_runtime
 from action_format_runtime import format_human_reply, format_shown_reply
 from action_runtime import save_action_set
+from action_status_runtime import close_earlier_plans
 from api_models import ChatAutoResponse
 from chat_response_runtime import chat_response
 from context_runtime import conversation_language
@@ -100,9 +102,12 @@ def answer_plan(
         status="pending", meta=dict(meta or {}, source=source))
 
     tool_calls: List[Dict[str, Any]] = []
-    if not waits:
+    if waits:
+        close_earlier_plans(project, session_id, user_id, cpath, action_set_id)
+    else:
         tool_calls = run_action_set(project, action_set_id)
-    said = question if waits else format_shown_reply(tool_calls, language)
+    said = question if waits else made_files_runtime.with_the_place(
+        project, tool_calls, format_shown_reply(tool_calls, language), language)
 
     episode_id = add_episode(project, "assistant", said, session_id, user_id, cpath)
     defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, cpath)

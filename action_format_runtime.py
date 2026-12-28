@@ -6,8 +6,12 @@ import chat_honesty_runtime as honesty
 import computer_control_runtime as _computer
 import computer_system_runtime as _system
 import home_assistant_runtime as _home
+import program_book_chat_runtime as _manual
+import table_tool_runtime as _table
+import table_make_runtime as _table_make
 import trash_runtime as _trash
 import trust_policy_runtime as _trust
+import workshop_tool_runtime as _workshop
 
 
 _TECHNICAL_TOKENS = ("id=", "Context:", "Actions:", "/exec", "/plan", "/cancel", "mount", "files:", "Plan ready")
@@ -41,6 +45,12 @@ def _plain_word(action: dict, language: str) -> str:
         return _computer.will_do(args, language)
     if name == "trash_file":
         return _trash.will_do(args, language)
+    if name == "read_manual":
+        return _manual.will_do(args, language)
+    if name == "make_table":
+        return _table.will_do(args, language)
+    if name == "workshop":
+        return _workshop.will_do(args, language)
     path = str(args.get("path") or args.get("dst") or args.get("src") or "").strip()
     path = path.split("/")[-1]
     content = str(args.get("content") or "").strip()
@@ -102,7 +112,37 @@ def asks_for_a_yes(text) -> bool:
     return any(words["confirm"] in str(text or "") for words in _PLAIN_WORDS.values())
 
 
-_TOLD_BY_THE_PROGRAM = ("computer_action", "trash_file", "delete_file", "delete_dir")
+def own_words_and_plan(text) -> tuple:
+    """What the model said itself and the plan below it, which the program wrote. No plan: all of it is its own."""
+    text = str(text or "").strip()
+    ask = next((words["confirm"] for words in _PLAIN_WORDS.values() if text.endswith(words["confirm"])), "")
+    if not ask:
+        return text, ""
+    said, _, plan = text.removesuffix(ask).rstrip().rpartition("\n\n")
+    return said.strip(), " ".join(plan.split())
+
+
+_TOLD_BY_THE_PROGRAM = ("computer_action", "trash_file", "read_manual", "make_table", "workshop", "delete_file", "delete_dir")
+
+
+# Plans that make something new and cannot harm: here the model may say first what it found out.
+_MAY_EXPLAIN = {"make_table", "workshop"}
+
+
+def _explained(said: str, line: str, words: dict) -> str:
+    """What the model has to say before the plan, and below it the plan itself in the program's words.
+
+    One sentence only announces the plan, which the program's line does better. A question of its own at the end would
+    ask twice."""
+    said = said.strip().removesuffix(words["confirm"]).rstrip()
+    if said.endswith(line):  # asked once more: it is all there already
+        return said
+    sentences = [one for one in honesty._SENTENCE_END.split(said) if one.strip()]
+    if sentences and sentences[-1].rstrip(" *_").endswith("?"):
+        said = said[:said.rindex(sentences.pop())].rstrip()
+    if len(sentences) < 2 or any(token in said for token in _TECHNICAL_TOKENS):
+        return line
+    return f"{said}\n\n{line}"
 
 
 def format_human_reply(action_set_id, base, actions, context_path, language, replaced=(), left=()) -> str:
@@ -132,6 +172,9 @@ def format_human_reply(action_set_id, base, actions, context_path, language, rep
     if what.endswith(ask) and what != ask:
         what = what[:-len(ask)].rstrip()
 
+    if actions and all(a.get("name") in _MAY_EXPLAIN for a in actions):
+        what = _explained(str(base or ""), what, words)
+
     lines = [what]
     if replaced:
         lines.append(_REPLACES.get(lang, _REPLACES["en"]).format(names=", ".join(replaced)))
@@ -144,28 +187,28 @@ def format_human_reply(action_set_id, base, actions, context_path, language, rep
 
 _DONE_WORDS: dict = {
     "ru": {"done": "Готово", "error": "Не вышло", "none": "Ничего не выполнено",
-           "write_file": ("файл", "записан"), "delete_file": ("файл", "удалён"),
+           "write_file": ("файл", "записан"), "make_table": ("таблица", ""), "workshop": ("", ""), "delete_file": ("файл", "удалён"),
            "read_file": ("файл", "прочитан"), "mkdir": ("папка", "создана"),
            "delete_dir": ("папка", "удалена"), "list_dir": ("папка", "показана"),
            "move_file": ("файл", "перемещён"), "copy_file": ("файл", "скопирован"),
            "home_state": ("устройство", ""), "home_action": ("устройство", "переключено"),
-           "computer_state": ("", ""), "computer_action": ("", ""), "trash_file": ("файл", ""),
+           "computer_state": ("", ""), "computer_action": ("", ""), "trash_file": ("файл", ""), "read_manual": ("", ""),
            "other": ("действие", "выполнено")},
     "de": {"done": "Fertig", "error": "Fehlgeschlagen", "none": "Nichts ausgeführt",
-           "write_file": ("Datei", "geschrieben"), "delete_file": ("Datei", "gelöscht"),
+           "write_file": ("Datei", "geschrieben"), "make_table": ("Tabelle", ""), "workshop": ("", ""), "delete_file": ("Datei", "gelöscht"),
            "read_file": ("Datei", "gelesen"), "mkdir": ("Ordner", "erstellt"),
            "delete_dir": ("Ordner", "gelöscht"), "list_dir": ("Ordner", "gezeigt"),
            "move_file": ("Datei", "verschoben"), "copy_file": ("Datei", "kopiert"),
            "home_state": ("Gerät", ""), "home_action": ("Gerät", "geschaltet"),
-           "computer_state": ("", ""), "computer_action": ("", ""), "trash_file": ("Datei", ""),
+           "computer_state": ("", ""), "computer_action": ("", ""), "trash_file": ("Datei", ""), "read_manual": ("", ""),
            "other": ("Aktion", "ausgeführt")},
     "en": {"done": "Done", "error": "Failed", "none": "Nothing was done",
-           "write_file": ("file", "written"), "delete_file": ("file", "deleted"),
+           "write_file": ("file", "written"), "make_table": ("table", ""), "workshop": ("", ""), "delete_file": ("file", "deleted"),
            "read_file": ("file", "read"), "mkdir": ("folder", "created"),
            "delete_dir": ("folder", "deleted"), "list_dir": ("folder", "listed"),
            "move_file": ("file", "moved"), "copy_file": ("file", "copied"),
            "home_state": ("device", ""), "home_action": ("device", "switched"),
-           "computer_state": ("", ""), "computer_action": ("", ""), "trash_file": ("file", ""),
+           "computer_state": ("", ""), "computer_action": ("", ""), "trash_file": ("file", ""), "read_manual": ("", ""),
            "other": ("action", "done")},
 }
 
@@ -185,7 +228,11 @@ _REFUSALS: dict = {
            "ha_no_device": "Такого устройства в Home Assistant нет.",
            "ha_unreachable": "Home Assistant сейчас не видит это устройство.",
            "ha_not_allowed": "Замки, сигнализацию и подобное я не переключаю.",
-           "no_file": "Такого файла нет.", "no_folder": "Такой папки нет.",
+           "no_file": "Такого файла нет.", "tb_format": "Прочитать это как таблицу я не могу, мне нужен файл .xlsx или .csv. В Excel: «Сохранить как», тип «Книга Excel».",
+           "ws_cannot": "Мастерская на этом компьютере не работает: нужный ей закрытый Python здесь не запускается.",
+           "ws_disk": "Для мастерской мало места на диске: нужно 500 МБ свободных.",
+           "ws_load": "Мастерскую не удалось загрузить. Проверь интернет и попроси меня ещё раз.",
+           "tb_cannot": "Такую таблицу составить не удалось, файла нет. Опиши чуть подробнее, что должно стоять в столбцах.", "no_folder": "Такой папки нет.",
            "tr_owner": "Убирать файлы в корзину я могу только по просьбе хозяина.",
            "tr_nowhere": "Я его не нашёл: ни в моей папке, ни на рабочем столе, ни в загрузках, ни рядом. Скажи точное имя и папку.",
            "tr_move": "Переносить и переименовывать я могу только файлы из своей папки, а этого там нет. Файл с этого компьютера могу убрать в корзину: попроси его удалить.",
@@ -210,7 +257,11 @@ _REFUSALS: dict = {
            "ha_no_device": "Dieses Gerät gibt es in Home Assistant nicht.",
            "ha_unreachable": "Home Assistant erreicht dieses Gerät gerade nicht.",
            "ha_not_allowed": "Schlösser, Alarmanlagen und Ähnliches schalte ich nicht.",
-           "no_file": "Diese Datei gibt es nicht.", "no_folder": "Diesen Ordner gibt es nicht.",
+           "no_file": "Diese Datei gibt es nicht.", "tb_format": "Das kann ich nicht als Tabelle lesen, ich brauche eine Datei .xlsx oder .csv. In Excel: «Speichern unter», Typ «Excel-Arbeitsmappe».",
+           "ws_cannot": "Die Werkstatt läuft auf diesem Computer nicht: Das abgeschlossene Python, das sie braucht, startet hier nicht.",
+           "ws_disk": "Für die Werkstatt ist zu wenig Platz auf der Festplatte: Sie braucht 500 MB.",
+           "ws_load": "Die Werkstatt ließ sich nicht laden. Prüfe das Internet und bitte mich noch einmal.",
+           "tb_cannot": "Diese Tabelle ist mir nicht gelungen, es gibt keine Datei. Beschreib etwas genauer, was in den Spalten stehen soll.", "no_folder": "Diesen Ordner gibt es nicht.",
            "tr_owner": "Dateien in den Papierkorb legen kann ich nur, wenn der Besitzer darum bittet.",
            "tr_nowhere": "Ich finde sie nicht: weder in meinem Ordner noch auf dem Desktop, in den Downloads oder daneben. Sag mir den genauen Namen und den Ordner.",
            "tr_move": "Verschieben und umbenennen kann ich nur Dateien in meinem Ordner, und diese liegt dort nicht. Eine Datei von diesem Computer kann ich in den Papierkorb legen: Bitte mich, sie zu löschen.",
@@ -236,7 +287,11 @@ _REFUSALS: dict = {
            "ha_no_device": "There is no such device in Home Assistant.",
            "ha_unreachable": "Home Assistant cannot reach this device right now.",
            "ha_not_allowed": "I do not switch locks, alarm systems and the like.",
-           "no_file": "There is no such file.", "no_folder": "There is no such folder.",
+           "no_file": "There is no such file.", "tb_format": "I cannot read this as a table, I need a file .xlsx or .csv. In Excel: \"Save as\", type \"Excel workbook\".",
+           "ws_cannot": "The workshop does not work on this computer: the closed Python it needs does not start here.",
+           "ws_disk": "There is too little room on the disk for the workshop: it needs 500 MB.",
+           "ws_load": "The workshop could not be loaded. Check the internet and ask me once more.",
+           "tb_cannot": "I did not manage to make this table, there is no file. Tell me a little more about what belongs in the columns.", "no_folder": "There is no such folder.",
            "tr_owner": "I put files into the trash only when the owner asks.",
            "tr_nowhere": "I cannot find it: not in my folder, on the desktop, in downloads or beside them. Tell me the exact name and the folder.",
            "tr_move": "I can move and rename only files in my own folder, and this one is not there. A file of this computer I can put into the trash: ask me to delete it.",
@@ -256,6 +311,8 @@ _REFUSAL_OF = {
     "Directory not empty": "not_empty", "Path traversal not allowed": "outside",
     "Hidden paths not allowed": "outside", "Path escapes sandbox": "outside",
     "Symlinks not allowed in sandbox paths": "outside", "Kept by the program": "kept",
+    _table.NO_SOURCE: "no_file", _table_make.NOT_A_TABLE: "tb_format", _table.CANNOT: "tb_cannot",
+    _workshop.NO_FILE: "no_file", _workshop.closed.CANNOT: "ws_cannot", _workshop.closed.NO_DISK: "ws_disk", _workshop.closed.NOT_LOADED: "ws_load",
     _home.NOT_CONNECTED: "ha_off", _home.NO_ANSWER: "ha_silent", _home.TOKEN_REFUSED: "ha_token",
     _home.NO_DEVICE: "ha_no_device", _home.NOT_REACHABLE: "ha_unreachable", _home.NOT_ALLOWED: "ha_not_allowed",
     _computer.NOT_ALLOWED: "pc_off", _computer.TIME_PASSED: "pc_late", _system.NO_DESKTOP: "pc_nobody",
@@ -299,6 +356,8 @@ def _call_parts(call: dict) -> tuple:
         return name, str(args.get("program") or args.get("url") or "")
     if name == "trash_file":
         return name, _trash.shown_path(args)
+    if name == "read_manual":
+        return name, str(args.get("program") or "")
     path = str(args.get("path") or args.get("dst") or args.get("src") or "").strip().rstrip("/")
     return name, path.split("/")[-1]
 
@@ -355,8 +414,10 @@ def format_human_exec_reply(tool_calls, language) -> str:
     lang = (language or "ru").strip().lower()
     words = _DONE_WORDS.get(lang, _DONE_WORDS["ru"])
     calls = [tc for tc in (tool_calls or []) if isinstance(tc, dict)]
+    # A look into a folder on the way to a deed is nothing that the person has to know.
+    calls = [tc for tc in calls if "error" in tc or _call_parts(tc)[0] != "list_dir"] or calls
 
-    done = []
+    done, own_words = [], []
     failed = []
     for tc in calls[:3]:
         name, path = _call_parts(tc)
@@ -375,12 +436,21 @@ def format_human_exec_reply(tool_calls, language) -> str:
         if name == "trash_file":
             done.append(_trash.was_done(tc["action"].get("args") or {}, lang))
             continue
+        if name == "read_manual":
+            done.append(_manual.was_done(tc["action"].get("args") or {}, lang))
+            continue
+        if name == "make_table":
+            done.append(_table.was_done(tc.get("output"), lang))
+            continue
+        if name == "workshop":
+            own_words.append(_workshop.was_done(tc.get("output"), lang))
+            continue
         part = f"{noun} {path} {verb}" if path else f"{noun} {verb}"
         done.append(part)
 
-    if not done and not failed:
+    if not (done or failed or own_words):
         return words["none"]
 
     lines = [f"{words['done']}: " + ", ".join(done)] if done else []
     lines.extend(failed)
-    return "\n".join(lines)
+    return "\n\n".join(["\n".join(lines), *own_words] if lines else own_words)

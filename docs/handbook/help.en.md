@@ -40,6 +40,17 @@ that folder, the memory is there; an update never touches it. If Cepuk suddenly 
 it was probably started from another folder. To keep a copy, stop Cepuk and copy the folder
 `projects` to another disk.
 
+## Checking or making an Excel table
+
+Attach the `.xlsx` file with the paper clip and ask in your own words: “are the formulas right?” Cepuk names the
+cells whose formula does not fit its neighbours or leaves out a value. Then say “put it right and add a chart”,
+and after your “yes” it makes a new file with formulas and a chart. Your old file stays as it is. It also works
+without a file: “make a table with the points P1 to P5, target, actual and deviation”.
+
+The finished file stands right below the answer, with a “Download” button. If there is no button, there is no file
+either: ask once more. Always check important calculations yourself. Pictures, old charts and macros do not come
+along into the new file; Cepuk tells you when that happens.
+
 ## Moving a file to the trash
 
 Ask “what is filling my disk?” and then name the file: “delete the old installer from my downloads”. Cepuk
@@ -68,6 +79,48 @@ nothing happens later. Windows and macOS keep the computer on when a program sti
 - **“The system does not allow me to do that” on Linux.** Another person is still logged in, or the
   administrator has forbidden it.
 - **You mean a computer in another room.** Cepuk controls only the one it runs on.
+
+## The icon on top of the screen (Windows)
+
+Switch on “Icon on top of the screen” under ⚙ at the computer Cepuk runs on.
+
+- **Write without opening anything.** Rest the mouse on the icon: a speech bubble appears beside it with
+  Cepuk's last words and the line “Write a message”. Ctrl+Alt+Space opens it from any program. Enter
+  sends, Shift+Enter begins a new line, Esc closes the bubble.
+- **Listen to the answer.** The loudspeaker beside the line switches reading aloud on and off. It is the
+  voice of Windows, without the internet; words still to come are paler. You add other languages in the
+  Windows settings under “Speech”.
+- **The drop in the icon.** It shimmers while Cepuk thinks. Green: he wrote something by himself.
+  Orange: he waits for your yes or no. Red: something keeps him from working; rest the mouse on the icon
+  and he says what. If he can mend it himself, there is a button “Fix it”.
+- **Ask about the open window.** The eye beside the line opens the window you work in to Cepuk; the bubble
+  names it. Ask, for example, “where do I change the paper size here?”, and he reads the window and helps.
+  He looks only when your question is about that window. He takes no picture, reads no passwords and does
+  not keep what he read; only his answer stays in the chat. He presses nothing in the window himself. A
+  second click on the eye closes it; at first it is closed. Some programs do not tell Windows what is in
+  their window; then Cepuk says so.
+- **The chat window.** A click on the icon opens a small window beside it, a second click folds it away;
+  ⤢ in it opens the large one. The small one needs Edge, Chrome, Brave or Vivaldi.
+- **Move it and remove it.** You can drag the icon, and the right mouse button removes it. While another
+  program fills the whole screen, a film for example, it hides by itself. Cepuk does not look at your
+  screen for this.
+
+## Manuals of your programs
+
+Cepuk can read the manual of a program you use and then answer from it.
+
+- **Ask for it.** Write, for example, “learn the program QGIS”. Cepuk asks for a yes or no, looks for the
+  manual on the internet and reads it. A large one takes a long while; you can go on working, he writes in
+  the chat when he is done. If the computer restarts, he takes it up again by himself.
+- **Give the address.** Not every manual is easy to find. Then send its address: “read the manual of QGIS:
+  https://…”. It may be a PDF too. If the PDF is on your side, attach it in the chat and write which
+  program it belongs to.
+- **He offers it himself.** If you talked with him about a program whose manual he does not know, he asks
+  once, later on, whether he should read it. A yes or no is enough.
+- **Ask questions.** “How do I save the map as a PDF in QGIS?” He finds the right chapters and answers from
+  them. If something is not in the manual, he says so. The language your program speaks fits best.
+- **See and forget.** “Which manuals have you read?” and “forget the manual of QGIS”. Each one is kept
+  on your computer by itself; your questions are sent nowhere.
 
 ## Sharing experience with friends (Mesh)
 
@@ -99,3 +152,15 @@ Mesh off” stops it.
 Tell us on GitHub: https://github.com/Cepuk0/cepuk/issues. If the installation failed, there is a file
 `Cepuk-install-report.txt` on your desktop. Your name is taken out of it, but have a look yourself
 before you share it.
+
+## Giving it a bigger task: the workshop
+
+Where there is no ready tool, Cepuk writes a program itself, runs it, reads the errors and corrects them. For example:
+“work out the sales per month from this file and make an Excel file”, “write a program that names photos by their
+date”, “make a stopwatch page for the phone”. Say what should come out, and attach the file if one is needed.
+
+The program runs in a closed place: it sees only copies of the files it needs and has no internet, and your files stay
+as they are. It takes minutes, without a graphics card much longer; “Stop” ends the work. You can download the finished
+files below the answer, and beside it stands their folder. The first time, Cepuk loads the closed Python from the
+internet, 14 MB. Programs with windows and apps for the stores (`.apk`, `.exe`) it does not make yet: you get a page
+instead that runs in the browser of phone and computer. Please check important numbers yourself.

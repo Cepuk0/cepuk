@@ -4,8 +4,11 @@ import threading
 import time
 import uuid
 
-import chat_honesty_runtime
+import context_runtime
+import foundation_runtime
+import made_files_runtime
 import progress_runtime
+import window_look_runtime
 
 KEEP_DONE_SECONDS = 3600
 # The only failure wording the owner ever sees; the raw exception stays in the log.
@@ -34,15 +37,26 @@ def _cleanup(now):
             del _jobs[jid]
 
 
+def _files_of(result, payload):
+    """The files to download under the answer; without them the answer still goes out."""
+    try:
+        return made_files_runtime.files_of(foundation_runtime._p(payload.get("project")), result, payload.get("message") or "")
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("the files of an answer could not be looked up")
+        return []
+
+
 def _work(job, payload):
-    message = str(payload.get("message") or "")
-    language = chat_honesty_runtime.language_of(message) if message else payload.get("ui_language")
-    progress_runtime.bind(job["steps"], language)
+    said = context_runtime._language_words(payload.get("message"))  # the name of a file has no language
+    language = context_runtime.answer_language(said, ui_language=payload.get("ui_language"))
+    progress_runtime.bind(job["steps"], language, job["stop"])
+    window_look_runtime.lend(payload.pop("window", None))
     try:
         result = run_chat(payload)  # module global, looked up at call time so tests can replace it
         if hasattr(result, "model_dump"):
             result = result.model_dump()
-        job["result"] = result if isinstance(result, dict) else {"reply": str(result)}
+        result = result if isinstance(result, dict) else {"reply": str(result)}
+        job["result"] = {**result, "files": _files_of(result, payload)}
         job["status"] = "done"
     except Exception as exc:  # noqa: BLE001
         # The owner sees only the short phrase; the raw text and traceback go to the log.
@@ -51,13 +65,15 @@ def _work(job, payload):
         job["status"] = "error"
     finally:
         progress_runtime.unbind()
+        window_look_runtime.lend(None)
         job["done_at"] = time.time()
 
 
 def start_job(payload: dict) -> str:
     _cleanup(time.time())
     jid = uuid.uuid4().hex[:16]
-    job = {"job_id": jid, "status": "running", "steps": [], "result": None, "error": None, "done_at": None}
+    job = {"job_id": jid, "status": "running", "steps": [], "result": None, "error": None, "done_at": None,
+           "stop": progress_runtime.Stop()}
     with _lock:
         _jobs[jid] = job
     threading.Thread(target=_work, args=(job, payload), daemon=True).start()
@@ -70,7 +86,17 @@ def get_job(job_id: str, after: int = 0):
         return None
     result = job["result"]
     return {"job_id": job_id, "status": job["status"], "steps": [s for s in list(job["steps"]) if s["i"] > after],
-            "reply": (result or {}).get("reply"), "result": result, "error": job["error"]}
+            "reply": (result or {}).get("reply"), "result": result, "error": job["error"],
+            "can_stop": job["stop"].possible and not job["stop"].pressed.is_set()}
+
+
+def stop_job(job_id: str) -> bool:
+    """The person pressed stop. False when there is nothing to stop any more."""
+    job = _jobs.get(job_id)
+    if job is None or not job["stop"].possible:
+        return False
+    job["stop"].pressed.set()
+    return True
 
 
 def join_background_threads(timeout: float = 2.0) -> None:

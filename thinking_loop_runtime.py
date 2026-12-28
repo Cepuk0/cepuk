@@ -21,6 +21,9 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 import main_parsing_runtime
+import plain_text_runtime
+import program_book_chat_runtime
+import window_look_runtime
 from core_context import APP_ROOT, PROJECTS_ROOT
 
 # The folder of the workshop: the loop puts its working copies there and may read them.
@@ -48,6 +51,12 @@ TOOL_SPECS: List[Dict[str, Any]] = [
                     "нужна ли вещь: советуй, что проверить; не пиши команд (rm, очистка кэша) и слов «без риска», «смело». "
                     "Попросит удалить один файл — посмотри здесь точный путь и предложи его через propose_trash.",
      "args": {"path": "папка внутри домашней, пусто — вся домашняя папка"}},
+    {"name": "look_at_window",
+     "description": "Посмотреть на окно программы, в котором человек сейчас работает: что там написано, какие поля и "
+                    "кнопки и где они. Только смотрит: нажать или вписать ничего не может. Объясни человеку сам, просто "
+                    "и по шагам: что это, что нажать и где оно; кнопки называй точно так, как они подписаны в окне. "
+                    "Чего в окне не видно, то скажи как совет из общих знаний, а не как увиденное.",
+     "args": {}},
     {"name": "propose_change",
      "description": "Предложить изменение файла — ТОЛЬКО карточкой «Да/Нет», на диск ничего не пишется.",
      "args": {"path": "какой файл человека", "content": "что записать"}},
@@ -87,8 +96,7 @@ def read_file(path: str, allowed_roots: List[str]) -> Dict[str, Any]:
     if not _under_any(real_path, allowed_roots):
         return {"ok": False, "error": "вне разрешённых мест"}
     try:
-        with open(real_path, "r", encoding="utf-8", errors="replace") as handle:
-            return {"ok": True, "text": handle.read()}
+        return {"ok": True, "text": plain_text_runtime.decoded(Path(real_path).read_bytes())[0]}
     except OSError as exc:
         return {"ok": False, "error": f"не смог прочитать: {exc}"}
 
@@ -233,7 +241,7 @@ def _plugin_tools() -> Dict[str, Dict[str, Any]]:
 
 def tool_specs() -> List[Dict[str, Any]]:
     """What the model may choose from: the loop's own tools and those of the plugins."""
-    return TOOL_SPECS + [tool["spec"] for tool in _plugin_tools().values()]
+    return TOOL_SPECS + program_book_chat_runtime.tool_spec() + [tool["spec"] for tool in _plugin_tools().values()]
 
 
 def default_tools(project: str, user_id: str = "") -> Dict[str, Callable[..., Any]]:
@@ -247,6 +255,11 @@ def default_tools(project: str, user_id: str = "") -> Dict[str, Callable[..., An
         "propose_change": lambda **a: propose_change(project, str(a.get("path", "")), str(a.get("content", ""))),
         "propose_trash": lambda **a: propose_trash(project, user_id, str(a.get("path") or "")),
     }
+    if window_look_runtime.lent():
+        tools["look_at_window"] = lambda **a: window_look_runtime.look()
+    if program_book_chat_runtime.tool_spec():
+        tools["read_the_manual"] = lambda **a: program_book_chat_runtime.look_up(
+            str(a.get("program") or ""), str(a.get("question") or ""), str(a.get("language") or ""))
     for name, tool in _plugin_tools().items():
         tools[name] = lambda _run=tool["run"], **a: _run(project, user_id, a)
     return tools
@@ -356,7 +369,8 @@ def _draft_card(project: str, steps: List[Dict[str, Any]], answer: str) -> Dict[
 # --------------------------------------------------------------------------- the loop
 
 # How much of the talk before the task is shown: the last turns, and the beginning of each.
-_TURNS, _TURN = 4, 500
+_TURNS, _TURN = 4, 500  # the last ones; of as many before them only the beginning
+_EARLIER = 200
 
 _LAST_WORD = (
     "ШАГИ КОНЧИЛИСЬ, инструментов больше нет. Если ответ виден в наблюдениях — скажи его: "
@@ -370,7 +384,8 @@ _NOTHING_WAS_DONE = ("ты пишешь, что удалил или переме
                      "просит удалить файл, предложи его через propose_trash, иначе ответь done и скажи правду")
 
 # These only look or offer; every other tool may really have done what the answer tells.
-_LOOKS_OR_OFFERS = {"memory_search", "read_file", "look_at_computer", "what_takes_space", "propose_change", "propose_trash"}
+_LOOKS_OR_OFFERS = {"memory_search", "read_file", "look_at_computer", "what_takes_space", "look_at_window",
+                    "read_the_manual", "propose_change", "propose_trash"}
 
 
 def _invented_deed(answer: str, steps: List[Dict[str, Any]]) -> bool:
@@ -390,8 +405,15 @@ _ANSWER_LANGUAGE = {
 }
 
 
+# The road to this loop is chosen by one short look at the message, and that look errs now and then.
+_HAND_OVER = (
+    "Здесь видно только сам компьютер и мастерскую. Если на самом деле речь о другом — о файле или данных человека (посчитать, "
+    "сравнить, найти ошибку, где лежит сделанный файл), о новой программе, таблице или просто о разговоре, или из слов выше не ясно, что именно сделать, — ничего не ищи и "
+    'сразу ответь {"hand_over": true}: на это ответит обычный разговор, у него есть для этого свои средства.')
+
+
 def _build_prompt(task: str, memory_text: str, history: List[Dict[str, Any]], language: str = "ru",
-                  before: str = "") -> str:
+                  before: str = "", may_leave: bool = False) -> str:
     from datetime import datetime  # noqa: WPS433
 
     sections = [
@@ -404,7 +426,8 @@ def _build_prompt(task: str, memory_text: str, history: List[Dict[str, Any]], la
     if history:
         sections.append("ХОД — что пробовал и что ВЫШЛО (исправься по наблюдению):")
         for index, observation in enumerate(history, 1):
-            sections.append(f"шаг {index}: " + json.dumps(observation, ensure_ascii=False))
+            seen = {key: value for key, value in observation.items() if key != "source"}
+            sections.append(f"шаг {index}: " + json.dumps(seen, ensure_ascii=False))
     sections.append(
         "Думай шагами и исправляйся по наблюдению. Если задачу надо посчитать, проверить "
         "или изучить: сделай пробный запуск инструментом, посмотри наблюдение, затем "
@@ -413,10 +436,12 @@ def _build_prompt(task: str, memory_text: str, history: List[Dict[str, Any]], la
         "состояние компьютера) второй раз не проверяй: ответ уже виден в наблюдении — сразу done. Для приветствия, болтовни или вопроса, где "
         "действий не нужно, — сразу done без инструментов."
     )
+    if may_leave:
+        sections.append(_HAND_OVER)
     sections.append(
         'Ответь ОДНИМ JSON: либо {"done": true, "answer": "...", "repeatable": true/false}, '
         'либо {"tool": "<имя>", "args": { ... }} (один инструмент на шаг). '
-        "Названий инструментов в answer не пиши: человек их не знает. "
+        "Названий инструментов, шагов и наблюдений в answer не упоминай: человек их не видит. "
         + _ANSWER_LANGUAGE.get(language, _ANSWER_LANGUAGE["en"])
     )
     return "\n\n".join(sections)
@@ -450,6 +475,19 @@ def _tool_catalog(tool_names: List[str]) -> str:
     return "\n".join(lines)
 
 
+def _as_step(call: Dict[str, Any]) -> Dict[str, Any]:
+    """A call in the form a model was trained to, as a step of the loop. Between its marks everything is text, a list too."""
+    wanted = next((spec.get("args") or {} for spec in tool_specs() if spec.get("name") == call["tool"]), {})
+    args = dict(call["args"])
+    for key, value in args.items():
+        if isinstance(wanted.get(key), list) and isinstance(value, str) and value.lstrip().startswith("["):
+            try:
+                args[key] = json.loads(value)
+            except ValueError:
+                pass
+    return {"tool": call["tool"], "args": args}
+
+
 def make_ollama_call_model(project: str, user_id: str = "") -> Callable[[str, Dict[str, Any]], Dict[str, Any]]:
     """The real model of the loop: ``call_model(prompt, tools)`` for ``run_thinking_loop``.
 
@@ -458,7 +496,10 @@ def make_ollama_call_model(project: str, user_id: str = "") -> Callable[[str, Di
     """
     def call_model(prompt: str, tools: Dict[str, Any]) -> Dict[str, Any]:
         tool_names = list((tools or {}).keys()) or [str(s.get("name", "")) for s in tool_specs()]
-        full = prompt + "\n\nДОСТУПНЫЕ ИНСТРУМЕНТЫ (только эти имена):\n" + _tool_catalog(tool_names)
+        # How to answer and in which language stands last, where a small model still keeps it in mind.
+        rest, _, how = prompt.rpartition("\n\n")
+        full = "\n\n".join(part for part in (
+            rest, "ДОСТУПНЫЕ ИНСТРУМЕНТЫ (только эти имена):\n" + _tool_catalog(tool_names), how) if part)
         try:
             from infra.tool_runtime import ollama_chat  # noqa: WPS433 (lazy: brings the network along)
 
@@ -466,9 +507,12 @@ def make_ollama_call_model(project: str, user_id: str = "") -> Callable[[str, Di
         except Exception:  # noqa: BLE001 (the network or the model is down: the loop stops honestly)
             return {"done": True, "answer": ""}
         decision = main_parsing_runtime.parse_model_json(raw, whole=True) or {}
-        if any(key in decision for key in ("done", "tool", "answer")):
+        if any(key in decision for key in ("done", "tool", "answer", "hand_over")):
             return decision
-        if decision or raw.lstrip().startswith(("{", "```")):
+        calls = main_parsing_runtime.native_calls(raw)
+        if calls:  # the form of a call the model was trained to
+            return _as_step(calls[0])
+        if decision or raw.lstrip().startswith(("{", "```")) or "<tool_call>" in raw or "<function=" in raw:
             return {"broken": True}  # the step broke off in the middle: a person does not see it
         return {"done": True, "answer": raw.strip()}
 
@@ -482,7 +526,21 @@ def talk_before(project: str, session_id: str, user_id: str, context_path: str, 
 
     turns = context_runtime.talk_so_far(
         foundation_runtime.get_last_episodes(project, session_id, user_id, context_path), task)
-    return "\n".join(f"{'человек' if turn['role'] == 'user' else 'ты'}: {turn['content'][:_TURN]}" for turn in turns[-_TURNS:])
+    turns = turns[-2 * _TURNS:]
+    return "\n".join(f"{'человек' if turn['role'] == 'user' else 'ты'}: {turn['content'][:_TURN if left <= _TURNS else _EARLIER]}"
+                     for left, turn in zip(range(len(turns), 0, -1), turns))
+
+
+def _never_ran(project: str, args: Dict[str, Any], said: str) -> bool:
+    """Whether this is a new program that the model only wrote down."""
+    import workshop_tool_runtime  # noqa: WPS433
+
+    return isinstance(args, dict) and bool(workshop_tool_runtime.untried(project, [{"name": "write_file", "args": args}], said))
+
+
+def _answered(steps: List[Dict[str, Any]]) -> str:
+    """The words for the person, when the last look has them already: there is nothing left to think about."""
+    return str(steps[-1]["observation"].get("answer") or "") if steps else ""
 
 
 def run_thinking_loop(
@@ -499,11 +557,14 @@ def run_thinking_loop(
     propose_card_fn: Optional[Callable[..., Any]] = None,
     language: str = "ru",
     before: str = "",
+    first: str = "",
+    first_args: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Memory, then as often as needed a tool, a look and a correction, then the result.
 
     The model thinks and chooses the step; the code carries it out, returns the result and guards
-    the limits.
+    the limits. ``first`` is a look the message itself already asks for: it is taken before the model
+    thinks and is none of its steps.
     """
     tools = tools or {}
     progress: List[str] = []
@@ -527,10 +588,15 @@ def run_thinking_loop(
     needs_approval = False
     told = False
 
+    if first in tools:
+        observation = _invoke(tools, first, first_args or {})
+        steps.append({"tool": first, "args": first_args or {}, "ok": bool(observation.get("ok")), "observation": observation})
+        history.append({"tool": first, **observation})
+
     limit = max(int(max_steps), 0)
     tool_steps = 0
-    while tool_steps < limit:
-        prompt = _build_prompt(task, memory_text, history, language, before)
+    while tool_steps < limit and not _answered(steps):
+        prompt = _build_prompt(task, memory_text, history, language, before, may_leave=not first and not needs_approval)
         decision = call_model(prompt, tools)
         decision = decision if isinstance(decision, dict) else {}
 
@@ -544,6 +610,9 @@ def run_thinking_loop(
             answer = str(decision.get("answer") or "")
             cannot = bool(decision.get("cannot"))
             repeatable = bool(decision.get("repeatable"))
+            break
+
+        if decision.get("hand_over") and not first and not needs_approval:
             break
 
         if decision.get("broken"):
@@ -562,6 +631,9 @@ def run_thinking_loop(
             tool_steps += 1
             continue
 
+        if tool_name == "propose_change" and not first and not needs_approval and _never_ran(project, args, f"{before}\n{task}"):
+            break  # the ordinary talk has a workshop, where a new program is made and tried
+
         emit_line(f"пробую {tool_name}…")
         observation = _invoke(tools, str(tool_name), args)
         ok = bool(observation.get("ok"))
@@ -574,7 +646,9 @@ def run_thinking_loop(
         emit_line("вышло ok" if ok else "не вышло, поправляю")
 
     # The steps are used up, yet the answer often lies in what was seen: let the model say it.
-    if tool_steps and tool_steps >= limit and not needs_approval:
+    if _answered(steps):
+        finished, answer = True, _answered(steps)
+    elif tool_steps and tool_steps >= limit and not needs_approval:
         decision = call_model(_build_prompt(task, memory_text, history, language, before) + "\n\n" + _LAST_WORD, tools)
         decision = decision if isinstance(decision, dict) else {}
         if decision.get("done") and str(decision.get("answer") or "").strip() and not decision.get("unknown"):
@@ -598,8 +672,9 @@ def run_thinking_loop(
 
     # Only an approach that worked and can be repeated leaves a lesson: the answer to a single
     # question or an honest "not possible", kept as a rule, would get in the way later. What a
-    # private tool has seen (mail, the names in the home folder) is written down nowhere.
-    private_tools = {"what_takes_space", "propose_trash"} | {name for name, tool in _plugin_tools().items() if tool["private"]}
+    # private tool has seen (mail, an open window, the names in the home folder) is written down nowhere,
+    # and what stands in a manual is in its book already.
+    private_tools = {"what_takes_space", "propose_trash", "look_at_window", "read_the_manual"} | {name for name, tool in _plugin_tools().items() if tool["private"]}
     read_private = any(step["tool"] in private_tools for step in steps)
     if finished and repeatable and not cannot and not read_private:
         detection = {"error_class": "thinking_loop", "what_i_did": task,

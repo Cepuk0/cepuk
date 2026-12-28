@@ -446,8 +446,9 @@ def _question_kind(meta_json: Any) -> str:
     return _QUESTION_KINDS.get(source, "kind_other")
 
 
-def _stale_question_rows(project: str, cutoff: int) -> List[Any]:
+def _stale_question_rows(project: str, now: float) -> List[Any]:
     """The overdue confirmations as (ts, meta_json); [] when an older database has no such table."""
+    from action_status_runtime import IS_OPEN, since
     from infra.db import db_conn
     try:
         db = db_conn(project)
@@ -455,9 +456,8 @@ def _stale_question_rows(project: str, cutoff: int) -> List[Any]:
         return []
     try:
         return db.execute(
-            "SELECT ts, meta_json FROM action_sets"
-            " WHERE status IN ('pending','planned') AND ts<?",
-            (cutoff,)).fetchall()
+            f"SELECT ts, meta_json FROM action_sets WHERE status IN ('pending','planned') AND NOT {IS_OPEN}",
+            since(now)).fetchall()
     except sqlite3.Error:
         return []
     finally:
@@ -468,9 +468,7 @@ def check_pending_questions(project: str, now: Optional[float] = None) -> Dict[s
     """No question to a person and no plan hangs longer than the time to answer it: otherwise the
     talk silently stopped, and a late yes would carry out an old plan. The line names what hangs."""
     ts = _now_ts(now)
-    import shopping_list_runtime as sl
-    cutoff = ts - sl.PENDING_ANSWER_SECONDS
-    rows = _stale_question_rows(project, cutoff)
+    rows = _stale_question_rows(project, ts)
     if not rows:
         return _res(project, "pending_questions", True, [_say(project, "nothing_hangs")], ts)
     kinds: Dict[str, int] = {}

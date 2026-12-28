@@ -12,8 +12,10 @@ file `web/manifest.webmanifest` holds and that GET /manifest.webmanifest serves 
 The approved brand sign lives in `web/brand/` and is carried verbatim, never redrawn: the
 `monogram` (the splash-ring C-with-drop mark), the `wordmark` ("Cepuk" with that mark as its
 first letter) and the one-colour white-on-transparent `icon_mono` used as the Android 13+ themed
-icon. The install manifest offers the colour mark under `purpose` "any" and "maskable" and this
-`icon_mono` under "monochrome"; `apple-touch-icon` gives iOS the 180px mark.
+icon. A phone shows the sign without a dark square around it (owner, 26.12): the install manifest
+offers the `icon_clear` circle with transparent corners under `purpose` "any", the `icon_full`
+picture whose colour reaches every edge under "maskable" (the phone cuts its own shape out of it)
+and this `icon_mono` under "monochrome"; `apple-touch-icon` gives iOS the 180px `icon_full`.
 
 This module does not draw any page or any sign: each page owner passes the name it already uses
 for its own page. The brand files themselves and their HTTP types belong to `routes.brand_routes`.
@@ -39,7 +41,7 @@ CHAT_PAGE = ""
 
 FAVICON_URL = "/brand/favicon.ico"
 MANIFEST_URL = "/manifest.webmanifest"
-APPLE_TOUCH_ICON_URL = "/brand/icon_app_180.png"
+APPLE_TOUCH_ICON_URL = "/brand/icon_full_180.png"
 ICON_SMALL = "/brand/icon_app_32.png"
 
 # The client half of the update banner: it reads this page's version and polls the server. The
@@ -55,18 +57,21 @@ START_URL = "/"
 # The install icons, keyed by the standard fields src/sizes/type/purpose: a browser that cannot
 # read the icon list ignores it, and the installed app then keeps its old launcher sign, so the
 # dimensions are written the way the specification wants them ("<width>x<height>") next to the
-# media type. The colour mark is drawn inside the 80 % safe circle, so the same two files serve
-# "any" and "maskable"; the one-colour white-on-transparent icon_mono is the Android 13+ themed
-# icon ("monochrome"). Every `sizes` here equals the pixels of that file under web/brand/.
+# media type. "any" is shown as it is, so its corners are transparent; "maskable" is cut by the
+# phone, so its colour fills the square and the sign stays inside the 80 % safe circle; the
+# one-colour white-on-transparent icon_mono is the Android 13+ themed icon ("monochrome").
+# Every `sizes` here equals the pixels of that file under web/brand/.
 PNG_TYPE = "image/png"
-ICON_ANY = {"src": "/brand/icon_app.png", "sizes": "512x512", "type": PNG_TYPE}
-ICON_ANY_192 = {"src": "/brand/icon_app_192.png", "sizes": "192x192", "type": PNG_TYPE}
+ICON_ANY = {"src": "/brand/icon_clear.png", "sizes": "512x512", "type": PNG_TYPE}
+ICON_ANY_192 = {"src": "/brand/icon_clear_192.png", "sizes": "192x192", "type": PNG_TYPE}
+ICON_FULL = {"src": "/brand/icon_full.png", "sizes": "512x512", "type": PNG_TYPE}
+ICON_FULL_192 = {"src": "/brand/icon_full_192.png", "sizes": "192x192", "type": PNG_TYPE}
 ICON_MONO = {"src": "/brand/icon_mono.png", "sizes": "512x512", "type": PNG_TYPE}
 MANIFEST_ICONS = (
     {**ICON_ANY_192, "purpose": "any"},
     {**ICON_ANY, "purpose": "any"},
-    {**ICON_ANY_192, "purpose": "maskable"},
-    {**ICON_ANY, "purpose": "maskable"},
+    {**ICON_FULL_192, "purpose": "maskable"},
+    {**ICON_FULL, "purpose": "maskable"},
     {**ICON_MONO, "purpose": "monochrome"},
 )
 

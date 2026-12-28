@@ -37,6 +37,30 @@ def _with_right_brackets(text: str, whole: bool = False) -> str:
     return "" if broken_off else said + "".join(reversed(open_ones))
 
 
+_AFTER_A_STRING = re.compile(r'\s*(?:$|[}\]:]|,\s*["{\[\d\-tfn])')
+
+
+def _with_inner_quotes(text: str) -> str:
+    """The text with the quotation marks inside its strings told apart from those that end them.
+
+    German and Russian open with „ and a model often closes with the plain mark, which ends the
+    string for JSON: a good answer was then thrown away as broken."""
+    out, in_string, escaped, opened = [], False, False, False
+    for place, char in enumerate(text):
+        if char == '"' and not escaped:
+            if in_string and opened:
+                char, opened = "“", False
+            elif in_string and not _AFTER_A_STRING.match(text, place + 1):
+                char = '\\"'
+            else:
+                in_string = not in_string
+        elif in_string and char in "„“”":
+            opened = char == "„"
+        escaped = in_string and char == "\\" and not escaped
+        out.append(char)
+    return "".join(out)
+
+
 def parse_model_json(raw: Any, whole: bool = False) -> Optional[Dict[str, Any]]:
     """The first JSON object in the answer, whatever the model wrote around it, or None.
 
@@ -46,14 +70,32 @@ def parse_model_json(raw: Any, whole: bool = False) -> Optional[Dict[str, Any]]:
     if not start:
         return None
     text = text[start.start():]
-    try:
-        return json.JSONDecoder(strict=False).raw_decode(text)[0]
-    except ValueError:
-        pass
-    try:
-        return json.loads(_with_right_brackets(text, whole), strict=False)
-    except ValueError:
-        return None
+    quoted = _with_inner_quotes(text)
+    for read in (json.JSONDecoder(strict=False).raw_decode,
+                 lambda said: (json.loads(_with_right_brackets(said, whole), strict=False),)):
+        for said in (text, quoted):
+            try:
+                return read(said)[0]
+            except ValueError:
+                pass
+    return None
+
+
+_CALL = re.compile(r"<function=([\w.\-]+)>(.*?)</function>", re.S)
+_CALL_PART = re.compile(r"<parameter=([\w.\-]+)>\n?(.*?)\n?</parameter>", re.S)
+_CALL_AS_JSON = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
+
+
+def native_calls(raw: Any) -> List[Dict[str, Any]]:
+    """Calls written in the form a model was trained to, <function=name><parameter=path>… or JSON
+    between <tool_call> marks, as actions of our schema. One that was cut off is none."""
+    text = str(raw or "")
+    calls = [{"tool": name, "args": dict(_CALL_PART.findall(inside))} for name, inside in _CALL.findall(text)]
+    for said in _CALL_AS_JSON.findall(text):
+        call = parse_model_json(said, whole=True) or {}
+        if call.get("name") or call.get("tool"):
+            calls.append({"tool": call.get("name") or call["tool"], "args": call.get("arguments") or call.get("args") or {}})
+    return calls
 
 
 def listed(value: Any, by_comma: bool = False) -> List[str]:

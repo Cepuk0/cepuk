@@ -39,6 +39,18 @@ Ordner nicht löscht, ist es da; ein Update rührt es nie an. Weiß Cepuk plötz
 wurde er wahrscheinlich aus einem anderen Ordner gestartet. Für eine Kopie Cepuk beenden und den
 Ordner `projects` auf eine andere Festplatte kopieren.
 
+## Eine Excel-Tabelle prüfen oder erstellen
+
+Hängt die Datei `.xlsx` mit der Büroklammer an und fragt in euren Worten: „Stimmen die Formeln?“ Cepuk nennt
+die Zellen, deren Formel nicht zu den Nachbarn passt oder einen Wert auslässt. Sagt dann: „Korrigiere das und
+mach ein Diagramm dazu“, und nach eurem „Ja“ erstellt er eine neue Datei mit Formeln und Diagramm. Eure bisherige
+Datei bleibt, wie sie ist. Es geht auch ohne Datei: „Mach eine Tabelle mit den Punkten P1 bis P5, Soll, Ist und
+Abweichung“.
+
+Die fertige Datei steht direkt unter der Antwort, mit dem Knopf „Herunterladen“. Ist da kein Knopf, gibt es auch
+keine Datei: Fragt noch einmal. Wichtige Rechnungen prüft bitte immer selbst. Bilder, bisherige Diagramme und
+Makros kommen nicht in die neue Datei, Cepuk sagt es euch dann.
+
 ## Eine Datei in den Papierkorb legen
 
 Fragt „Was belegt meine Festplatte?“ und nennt dann die Datei: „Lösche das alte Installationsprogramm aus
@@ -72,6 +84,48 @@ an, wenn in einem Programm noch Ungespeichertes steht.
   Administrator hat es verboten.
 - **Es geht um einen Computer in einem anderen Zimmer.** Cepuk steuert nur den, auf dem er läuft.
 
+## Das Symbol über dem Bildschirm (Windows)
+
+Schaltet unter ⚙ „Symbol über dem Bildschirm“ ein, und zwar an dem Computer, auf dem Cepuk läuft.
+
+- **Schreiben, ohne etwas zu öffnen.** Lasst die Maus auf dem Symbol ruhen: Daneben erscheint eine
+  Sprechblase mit Cepuks letzten Worten und der Zeile „Nachricht schreiben“. Aus jedem Programm öffnet
+  sie Strg+Alt+Leertaste. Enter schickt ab, Umschalt+Enter beginnt eine neue Zeile, Esc schließt sie.
+- **Die Antwort hören.** Der Lautsprecher neben der Zeile schaltet das Vorlesen ein und aus. Es liest die
+  Stimme von Windows, ohne Internet; Worte, die noch kommen, sind blasser. Weitere Sprachen gibt es in
+  den Windows-Einstellungen unter „Sprache“.
+- **Der Tropfen im Symbol.** Er schimmert, solange Cepuk nachdenkt. Grün: Er hat euch von sich aus
+  geschrieben. Orange: Er wartet auf euer Ja oder Nein. Rot: Etwas hindert ihn an der Arbeit; lasst die
+  Maus auf dem Symbol ruhen, dann sagt er was. Kann er es selbst richten, steht daneben „Beheben“.
+- **Nach dem offenen Fenster fragen.** Das Auge neben der Zeile öffnet Cepuk das Fenster, in dem ihr
+  arbeitet; die Sprechblase nennt es. Fragt zum Beispiel „Wo ändere ich hier die Blattgröße?“, dann liest
+  er das Fenster und hilft weiter. Er schaut nur hin, wenn eure Frage dieses Fenster betrifft. Er macht
+  kein Bild, liest keine Passwörter und bewahrt das Gelesene nicht auf; im Chat bleibt nur seine Antwort.
+  Selbst drückt er im Fenster nichts. Ein zweiter Klick auf das Auge schließt es; am Anfang ist es zu.
+  Manche Programme verraten Windows nicht, was in ihrem Fenster steht, dann sagt Cepuk das.
+- **Das Chatfenster.** Ein Klick auf das Symbol öffnet daneben ein kleines Fenster, ein zweiter klappt es
+  wieder ein; ⤢ darin öffnet das große. Das kleine braucht Edge, Chrome, Brave oder Vivaldi.
+- **Verschieben und ausblenden.** Das Symbol lässt sich ziehen, die rechte Maustaste blendet es aus.
+  Solange ein anderes Programm den ganzen Bildschirm füllt, etwa ein Film, versteckt es sich selbst. Auf
+  den Bildschirm schaut Cepuk dabei nicht.
+
+## Anleitungen eurer Programme
+
+Cepuk kann die Anleitung eines Programms lesen, das ihr benutzt, und danach aus ihr antworten.
+
+- **Darum bitten.** Schreibt zum Beispiel „Lerne das Programm QGIS“. Cepuk fragt nach Ja oder Nein, sucht
+  die Anleitung im Internet und liest sie. Eine große dauert lange; ihr könnt weiterarbeiten, er meldet
+  sich im Chat. Startet der Computer neu, nimmt er sie danach von selbst wieder vor.
+- **Die Adresse geben.** Nicht jede Anleitung ist leicht zu finden. Schickt ihm dann die Adresse: „Lies die
+  Anleitung von QGIS: https://…“. Es darf auch eine PDF sein. Liegt die PDF bei euch, hängt sie im Chat an
+  und schreibt dazu, zu welchem Programm sie gehört.
+- **Er bietet es selbst an.** Habt ihr mit ihm über ein Programm gesprochen, dessen Anleitung er nicht
+  kennt, fragt er später einmal, ob er sie lesen soll. Ein Ja oder Nein genügt.
+- **Fragen.** „Wie speichere ich in QGIS die Karte als PDF?“ Er sucht die passenden Kapitel und antwortet
+  danach. Was nicht in der Anleitung steht, sagt er. Am besten passt die Sprache eures Programms.
+- **Ansehen und vergessen.** „Welche Anleitungen hast du gelesen?“ und „Vergiss die Anleitung von QGIS“.
+  Jede liegt für sich auf eurem Computer; eure Fragen gehen nirgendwohin.
+
 ## Erfahrungen mit Freunden teilen (Mesh)
 
 Die Cepuks von Freunden können einander geprüfte Erfahrungen geben: was schiefging, was geholfen hat,
@@ -102,3 +156,17 @@ empfangen wurde; „Schalte Mesh aus“ beendet es.
 Schreibt uns auf GitHub: https://github.com/Cepuk0/cepuk/issues. Ist die Installation gescheitert, liegt auf dem
 Desktop die Datei `Cepuk-install-report.txt`. Euer Name ist herausgenommen, schaut sie euch vor dem
 Teilen aber bitte selbst an.
+
+## Eine größere Aufgabe geben: die Werkstatt
+
+Gibt es kein fertiges Werkzeug, schreibt Cepuk selbst ein Programm, startet es, liest die Fehler und bessert nach.
+Zum Beispiel: „Rechne aus dieser Datei die Verkäufe pro Monat aus und mach Excel daraus“, „Schreib ein Programm, das
+Fotos nach dem Datum benennt“, „Mach eine Stoppuhr-Seite für das Handy“. Sagt, was herauskommen soll, und hängt die
+Datei an, wenn eine nötig ist.
+
+Das Programm läuft an einem abgeschlossenen Ort: Es sieht nur Kopien der nötigen Dateien und kommt nicht ins
+Internet, eure Dateien bleiben, wie sie sind. Das dauert Minuten, ohne Grafikkarte deutlich länger; „Stopp“ beendet
+die Arbeit. Die fertigen Dateien könnt ihr unter der Antwort herunterladen, daneben steht ihr Ordner. Beim ersten Mal
+lädt Cepuk das abgeschlossene Python aus dem Internet, 14 MB. Programme mit Fenstern und Apps für die Stores (`.apk`,
+`.exe`) macht er noch nicht: Stattdessen entsteht eine Seite, die im Browser von Handy und Computer läuft. Wichtige
+Zahlen bitte selbst prüfen.

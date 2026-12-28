@@ -686,7 +686,7 @@ def write_shortcut(url: str) -> Path:
         path = Path(data) / "applications" / "cepuk.desktop"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("[Desktop Entry]\nType=Application\nName=Cepuk\n"
-                        f"Exec=xdg-open {url}\nIcon={icons / 'icon_app.png'}\n"
+                        f"Exec=xdg-open {url}\nIcon={icons / 'icon_clear.png'}\n"
                         "Terminal=false\nCategories=Utility;\n", encoding="utf-8")
     return path
 

@@ -11,8 +11,11 @@ from typing import Any, Dict, Tuple
 from computer_control_runtime import validate_computer_action
 from foundation_runtime import ALLOWED_TOOLS
 from home_assistant_runtime import validate_home_action
+from program_book_chat_runtime import validate_read_manual
+from table_tool_runtime import validate_make_table
 from tool_validation_weather_runtime import validate_weather_action
 from trash_runtime import validate_trash
+from workshop_tool_runtime import validate_workshop
 
 READ_ONLY_MOUNTS = ("app", "project")
 _WRITING_TOOLS = ("write_file", "delete_file", "mkdir", "delete_dir", "move_file")
@@ -72,6 +75,11 @@ def _validate_file_action(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
     if name == "write_file":
         if not isinstance(args.get("content"), str):
             raise ValueError("Missing/invalid args.content")
+        kind = out["path"].strip().lower().rpartition(".")[2]
+        if kind in ("xlsx", "xlsm", "xls", "ods"):
+            raise ValueError("write_file writes plain text, which is no Excel file: use make_table")
+        if kind in ("docx", "doc", "odt", "pptx", "ppt"):
+            raise ValueError(f"write_file writes plain text, which is no .{kind} file: write .txt or .md and say so")
         out["content"] = args["content"]
     return out
 
@@ -88,6 +96,12 @@ def validate_action(action: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
         return name, _validate_file_action(name, args)
     if name == "trash_file":
         return name, validate_trash(args)
+    if name == "make_table":
+        return name, validate_make_table(args)
+    if name == "workshop":
+        return name, validate_workshop(args)
+    if name == "read_manual":
+        return name, validate_read_manual(args)
     if name in ("home_state", "home_action"):
         return name, validate_home_action(name, args)
     if name in ("computer_state", "computer_action"):

@@ -91,6 +91,13 @@ owner, only the very file the question was about, and never deletes anything.
 Foreign code runs only through `trust_policy_runtime.py:run_risk_work`: a throwaway folder that sees
 nothing of the home, and an honest failure where the operating system offers no protection.
 
+A program the model writes itself is made in the workshop, `workshop_tool_runtime.py:tool_workshop`: after one yes
+`workshop_runtime.py:work` writes, runs, reads the errors and corrects in rounds. The program runs in
+`closed_python_runtime.py:run`, a Python built for WebAssembly that sees one folder with copies of the files, has no
+network and no other programs, and is stopped at a limit of time, memory and disk. Only checked results are handed to
+the person. Long work can be stopped by the person: `progress_runtime.py:stoppable`. A finished program is started by
+a button under the answer and runs in the same closed Python, `program_run_runtime.py:run`: nobody needs Python for it.
+
 ## Honesty
 
 - `chat_honesty_runtime.py:sanitize_unexecuted_claim` stops the model from claiming work nobody did.

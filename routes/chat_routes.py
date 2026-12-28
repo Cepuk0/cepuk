@@ -21,6 +21,8 @@ from chat_response_runtime import chat_response
 from chat_route_runtime import parse_chat_command_context, prepare_chat_request_context
 import consent_runtime
 import plugin_runtime
+import program_book_chat_runtime
+import program_book_runtime
 import semantic_writeback_runtime
 from foundation_runtime import now_time_context
 from main_time_runtime import (
@@ -35,6 +37,7 @@ import notes_runtime
 import shopping_list_runtime
 import small_model_runtime
 import mesh_chat_runtime
+import window_look_runtime
 from weather_runtime import handle_natural_weather_question
 from memory_runtime import add_episode, summary_update_needed, update_session_summary_if_needed
 from plan_answer_runtime import answer_plan
@@ -48,7 +51,7 @@ router = APIRouter()
 # skills keep their own deterministic gate here until their own chunk moves them.
 UNDERSTANDING_SKILLS = ("notes", "shopping", "lab_status", "mesh_card", "mesh_report", "install",
                         "files", "computer", "memory", "voice_library", "core_update", "home_city", "weather",
-                        "clothing", "thinking_loop", "reflection")
+                        "clothing", "thinking_loop", "reflection", "screen", "program_book")
 UNDERSTAND_CONTEXT_TURNS = 6
 UNDERSTAND_CONTEXT_CHARS = 400
 # Only a model CRASH blacks understanding out, and only for a short pause: a model that is
@@ -84,7 +87,7 @@ def _understanding_skills() -> tuple:
     """
     import skills_registry_runtime
 
-    names = list(UNDERSTANDING_SKILLS)
+    names = [name for name in UNDERSTANDING_SKILLS if name != "screen" or window_look_runtime.lent()]
     for name in sorted(plugin_runtime.plugin_skills()):
         if name not in names and name in skills_registry_runtime.SKILLS:
             names.append(name)
@@ -221,6 +224,13 @@ def _offered_update_answer(message, project, user_id, session_id, cpath, languag
                                              session_id, cpath, language)
 
 
+def _offered_manual_answer(message, project, user_id, session_id, cpath, language) -> Optional[str]:
+    """A plain yes or no to the offer to read the manual of a program; None for everything else."""
+    said = consent_runtime.classify_consent(message)
+    program = program_book_chat_runtime.offered_in(_last_answer(project, session_id)) if said != "other" else ""
+    return program_book_chat_runtime.answer_offer(said == "yes", program, project, user_id, language) if program else None
+
+
 def _rules_own_the_message(text, language, project, user_id, session_id, cpath, command_ctx) -> bool:
     """True when the deterministic layer already settles this message.
 
@@ -256,6 +266,9 @@ def _rules_own_the_message(text, language, project, user_id, session_id, cpath, 
         return False
     # Cepuk has just offered to update himself: «ja, mach das» is about that.
     if len(t.split()) <= 6 and _update_is_offered(project, session_id):
+        return False
+    # Or to read the manual of a program: «ja, lies mal» is about that.
+    if len(t.split()) <= 6 and program_book_chat_runtime.offered_in(_last_answer(project, session_id)):
         return False
     # A thinking-loop task reaches the model even when the command parser reads «добавь …
     # файл» or «запомни приём … в песочнице» as a memory request: the loop must get its
@@ -324,6 +337,12 @@ def _rules_own_the_message(text, language, project, user_id, session_id, cpath, 
         # «А в Мадриде?» right after the weather names neither the weather nor a day
         if t.endswith("?") and len(t.split()) <= 5 and weather_runtime.weather_was_just_told(
                 project, session_id, user_id, cpath, now_ts=_now_followup_ts()):
+            return False
+        # «Und jetzt?» may be about the window it came with; no word of it can tell.
+        if window_look_runtime.lent():
+            return False
+        # A program whose manual was read is meant by its name alone.
+        if program_book_runtime.named_in(t):
             return False
         # A message that names none of the moved skills has nothing for them to
         # understand: the route ends at the model once for it, exactly as before.
@@ -533,13 +552,15 @@ _LOOP_UNFINISHED = {
 }
 
 
-def _thinking_loop_answer(decision_text, project, user_id, session_id, cpath, stored_msg) -> dict:
+def _thinking_loop_answer(decision_text, project, user_id, session_id, cpath, stored_msg, first="", language="",
+                          first_args=None) -> dict:
     """The no-reflex task the model routed to thinking_loop: think it out with the tools.
 
     The model drives the loop through the live ``make_ollama_call_model`` (a test may
     replace that factory on the module, exactly as it replaces the transport); progress
     goes beside the answer, an unfinished budget is said honestly, and an offered change goes
     the road of every plan: stored, asked about, done after the yes. The lesson the loop learned is recorded by the loop itself.
+    ``first``: the tool whose result it starts with, when the message already says that it is needed.
     """
     import thinking_loop_runtime as tlr  # noqa: WPS433
 
@@ -557,8 +578,8 @@ def _thinking_loop_answer(decision_text, project, user_id, session_id, cpath, st
         result = tlr.run_thinking_loop(
             decision_text, project=project, user_id=user_id, tools=tools, call_model=call_model,
             record_lesson_fn=_record_live_lesson,
-            language=context_runtime.conversation_language(project, stored_msg, user_id, session_id, cpath),
-            before=tlr.talk_before(project, session_id, user_id, cpath, decision_text))
+            language=language or context_runtime.conversation_language(project, stored_msg, user_id, session_id, cpath),
+            before=tlr.talk_before(project, session_id, user_id, cpath, decision_text), first=first, first_args=first_args)
     result = result if isinstance(result, dict) else {}
     progress = [str(line).strip() for line in (result.get("progress") or []) if str(line).strip()]
     answer = str(result.get("answer") or "").strip()
@@ -586,9 +607,12 @@ def _thinking_loop_answer(decision_text, project, user_id, session_id, cpath, st
         response.memory_writes = memory_writes
         return response
     if finished and answer:
-        reply = answer
+        reply = "\n\n".join(part for part in (
+            answer, program_book_chat_runtime.where_it_stands(steps, language or detect_language(decision_text))) if part)
+    elif not first:
+        return FOR_THE_MODEL  # it knows more of the talk and has other means
     else:
-        reply = _LOOP_UNFINISHED.get(detect_language(decision_text), _LOOP_UNFINISHED["ru"])
+        reply = _LOOP_UNFINISHED.get(language or detect_language(decision_text), _LOOP_UNFINISHED["ru"])
     _keep_question(project, stored_msg, session_id, user_id, cpath)
     add_episode(project, "assistant", reply, session_id, user_id, cpath)
     if summary_update_needed(project, session_id, user_id, cpath):
@@ -766,6 +790,8 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
     work = " and ".join(name for name in ("files", "computer") if name in named and (
         name == "files" or computer_control_runtime.allowed()))
     ours = named - {"files", "computer"}
+    if "screen" in ours:
+        ours = named = {"screen"}  # «open» or «save» is meant in that window: the person is told how
     if ours != named and (not ours or ours & {"thinking_loop", "reflection"}):
         # Switched off, the computer is still for the model: it says so, there is nothing it could do.
         return PartlyDone(work=work)
@@ -774,8 +800,22 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
     mine = [d for d in mine if str(d.get("skill")) in ours]
     # The model read a task it cannot answer with a ready reflex and routed it to the
     # thinking loop: the loop does it with tools and answers here, source thinking_loop.
-    if any(str(d.get("skill")) == "thinking_loop" for d in mine):
-        return _thinking_loop_answer(decision_text, project, user_id, session_id, cpath, stored_msg)
+    if ours & {"thinking_loop", "screen"}:
+        return _thinking_loop_answer(decision_text, project, user_id, session_id, cpath, stored_msg,
+                                     first="look_at_window" if "screen" in ours else "", language=language)
+    if ours == {"program_book"}:
+        slots = next(d for d in mine if str(d.get("skill")) == "program_book").get("slots")
+        question = program_book_chat_runtime.look_up_first(slots, decision_text, language)
+        if question:
+            return _thinking_loop_answer(decision_text, project, user_id, session_id, cpath, stored_msg,
+                                         first="read_the_manual", first_args=question, language=language)
+        to_read = program_book_chat_runtime.reading_asked_for(
+            slots, f"{context_text}\n{decision_text}", project, user_id, language, message=decision_text)
+        if to_read:
+            _keep_question(project, stored_msg, session_id, user_id, cpath)
+            return answer_plan(
+                project=project, user_id=user_id, session_id=session_id, cpath=cpath, raw_msg=decision_text,
+                reply="", actions=to_read, source="understanding")[0]
     # The model read a command about its OWN thinking («не думай об этом», «подумай поглубже»,
     # «о чём ты думал?»): reflection_runtime answers it; the code never matched a keyword here.
     if any(str(d.get("skill")) == "reflection" for d in mine):
@@ -784,13 +824,14 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
         return _reflection_answer(mine, decision_text, project, user_id, session_id, cpath,
                                   language, stored_msg)
 
-    asked = {str(d.get("skill")) for d in mine if not d.get("need_clarify")}
+    import weather_runtime
+
+    asked = {str(d.get("skill")) for d in mine
+             if not d.get("need_clarify") or weather_runtime.nothing_to_ask(d)}
     if asked & {"weather", "clothing"}:
         if asked - {"weather", "clothing"}:
             # Several requests at once are answered part by part below.
             return PartlyDone(work=work) if work else None
-        import weather_runtime
-
         told = handle_natural_weather_question(
             raw_msg=decision_text, project=project, user_id=user_id, session_id=session_id,
             cpath=cpath, now_time_context=now_time_context, chat_response=chat_response,
@@ -857,6 +898,10 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
 
             reply = update_runtime.handle_core_update(
                 slots, decision_text, project, user_id, session_id, cpath, language)
+        elif skill == "program_book":
+            reply = program_book_chat_runtime.handle_program_book(
+                slots, decision_text, project, user_id, session_id, cpath, language)
+            for_the_model = for_the_model or not reply
         elif skill == "home_city":
             import weather_runtime
 
@@ -1118,12 +1163,12 @@ def register_chat_routes(app_obj, stats_for, semantic_writeback):
                     context_path=cpath,
                 ))
 
-            _update_answer = _offered_update_answer(
-                decision_text, project, user_id, session_id, cpath, _spoken)
-            if _update_answer is not None:
-                return record_and_answer("update", chat_response(
-                    reply=_update_answer, mode="chat", needs_approval=False, actions=[], tool_calls=[],
-                    memory_writes={"source": "update"}, context_path=cpath))
+            for _source, _offered in (("update", _offered_update_answer), ("program_book", _offered_manual_answer)):
+                _offer_answer = _offered(decision_text, project, user_id, session_id, cpath, _spoken)
+                if _offer_answer is not None:
+                    return record_and_answer(_source, chat_response(
+                        reply=_offer_answer, mode="chat", needs_approval=False, actions=[], tool_calls=[],
+                        memory_writes={"source": _source}, context_path=cpath))
 
             # The understanding step decides what the rules could not settle: it names the
             # skill and its slots from the meaning of the whole message, so a note asked for

@@ -260,6 +260,64 @@
       overflow-wrap: anywhere;
     }
     
+    .made-file {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      max-width: 420px;
+      margin-top: 6px;
+      padding: 10px 12px;
+      background: #2a2a2a;
+      border: 1px solid #3a6d9d;
+      border-radius: 8px;
+    }
+    .made-file-name { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+    .made-file-size { font-size: 12px; color: #999; }
+    .made-file-buttons { display: flex; flex-shrink: 0; gap: 10px; }
+    .made-file a, .made-file button {
+      padding: 9px 14px;
+      background: #2a4d7d;
+      color: #fff;
+      border: 0;
+      border-radius: 6px;
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .made-file a:hover, .made-file a:focus-visible, .made-file button:hover, .made-file button:focus-visible { background: #3a6d9d; }
+    .made-file button:disabled { opacity: 0.5; cursor: default; }
+
+    /* the talk with a program, under its card */
+    .program-talk { flex: 1 1 100%; min-width: 0; }
+    .program-talk pre {
+      max-height: 50vh;
+      margin: 0;
+      padding: 10px;
+      overflow: auto;
+      background: #151515;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .program-talk pre:empty { display: none; }
+    .program-talk form { display: flex; gap: 8px; margin-top: 8px; }
+    .program-talk form[hidden] { display: none; }
+    .program-talk input {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 9px 10px;
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #3a6d9d;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 16px;
+    }
+    .program-state { margin-top: 6px; font-size: 13px; color: #aaa; overflow-wrap: anywhere; }
+
     .message.user .message-content {
       background: #2a4d7d;
       border: 1px solid #3a6d9d;
@@ -299,10 +357,30 @@
        web/brand/drop.js makes 44 px tall (the width is the sign's own ratio) */
     .brand-wordmark { flex: 0 0 auto; height: 44px; width: auto; }
 
+    /* the small window beside the icon on the screen (/?small=1) has no room for more */
+    .small-window .header { padding: 4px 8px; }
+    .small-window .lamp-wrap, .small-window #userId, .small-window #game-button { display: none !important; }
+    .small-window .brand-wordmark { height: 32px; }
+    #whole-button { display: none; }
+    .small-window #whole-button { display: block; }
+
     @keyframes drop-box-breathe {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.07); }
     }
+    /* long work, as in the workshop, can be stopped */
+    .thinking-indicator .stop-work {
+      margin-left: auto;
+      padding: 6px 14px;
+      min-height: 36px;
+      color: inherit;
+      font: inherit;
+      background: #3a3a3a;
+      border: 1px solid #555;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .thinking-indicator .stop-work:disabled { opacity: 0.6; cursor: default; }
     .thinking-indicator .drop-box { animation: drop-box-breathe 2.2s ease-in-out infinite; }
     .thinking-indicator .b1 { animation-delay: -0.8s; }
 
@@ -542,6 +620,11 @@
   </style>
 </head>
 <body>
+  <script>
+    if (new URLSearchParams(location.search).get("small") === "1") {
+      document.documentElement.classList.add("small-window");
+    }
+  </script>
   <!-- The shared splash module plays the brand film on a black overlay before the interface. -->
   <script src="/brand/splash.js"></script>
   <script src="/brand/drop.js"></script>
@@ -554,6 +637,7 @@
     <div class="header">
       <!--home link-->
       <div id="headerText"><span class="lamp-wrap"><span class="brand-lamp logo"><span class="lava"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span></span></span></span><img src="/brand/wordmark_clear.svg" class="brand-wordmark" id="brand-wordmark" alt="Cepuk"><span class="agent-user-id" id="userId"></span></div>
+      <button id="whole-button" class="settings-button" onclick="openWholeWindow()">⤢</button>
       <button id="settings-button" class="settings-button" onclick="toggleSettings()" aria-label="Settings">⚙</button>
       <button id="game-button" class="settings-button" style="display:none" onclick="gameMode('on')">🎮</button>
       <div class="settings-menu" id="settings-menu">
@@ -615,6 +699,9 @@
           <label><input type="checkbox" id="update-auto" onchange="updateAct(this.checked ? 'auto_on' : 'auto_off')">
             <span id="update-auto-label"></span></label>
         </div>
+        <label id="icon-row" style="display:none"><span id="icon-label"></span>
+          <input type="checkbox" id="icon-toggle" onchange="iconSwitch(this.checked)">
+        </label>
         <div id="uninstall-row" class="mesh-setting-row">
           <span id="uninstall-label"></span>
           <button type="button" class="mesh-change-btn" id="uninstall-keep-btn" onclick="showUninstallCard()"></button>
@@ -758,6 +845,16 @@
         "tts_wait": "Готовлю голос…",
         "tts_stop": "Стоп",
         "copy_button": "Копировать",
+        "download_button": "Скачать",
+        "open_button": "Открыть",
+        "run_button": "Запустить",
+        "run_next": "Дальше",
+        "run_wait": "Работает…",
+        "run_done": "Программа дошла до конца.",
+        "run_time": "Программа работала слишком долго, я её остановил.",
+        "run_size": "Программа занимала слишком много места, я её остановил.",
+        "run_error": "Программа споткнулась. Напиши мне об этом, и я её исправлю.",
+        "run_failed": "Не получилось запустить. Попробуй ещё раз.",
         "copy_done": "Скопировано",
         "copy_error": "Не получилось скопировать",
         "edit_button": "Изменить",
@@ -768,6 +865,8 @@
         "collapse": "Свернуть",
         "thinking": "Вспоминаю…",
         "thinking_secs": "Думаю… {s} с",
+        "stop_work": "Стоп",
+        "stopping_work": "Останавливаю…",
         "error_prefix": "Не получилось: ",
         "upload_error": "Ошибка загрузки файла",
         "uploading": "Загрузка…",
@@ -827,6 +926,8 @@
         "update_install": "Обновить до {v}",
         "update_back": "Вернуть версию {v}",
         "update_auto": "Обновляться самому, когда со мной не разговаривают",
+        "icon_setting": "Значок поверх экрана",
+        "whole_window": "Открыть большое окно",
         "update_looking": "Проверяю…",
         "update_loading": "Скачиваю и проверяю новую версию…",
         "update_running": "Обновляюсь. Страница оживёт примерно через минуту…",
@@ -855,6 +956,16 @@
         "tts_wait": "Stimme kommt…",
         "tts_stop": "Stopp",
         "copy_button": "Kopieren",
+        "download_button": "Herunterladen",
+        "open_button": "Öffnen",
+        "run_button": "Starten",
+        "run_next": "Weiter",
+        "run_wait": "Läuft…",
+        "run_done": "Das Programm ist zu Ende.",
+        "run_time": "Das Programm lief zu lange, ich habe es angehalten.",
+        "run_size": "Das Programm brauchte zu viel Platz, ich habe es angehalten.",
+        "run_error": "Das Programm ist gestolpert. Schreib mir davon, dann bringe ich es in Ordnung.",
+        "run_failed": "Der Start hat nicht geklappt. Versuch es noch einmal.",
         "copy_done": "Kopiert",
         "copy_error": "Kopieren hat nicht geklappt",
         "edit_button": "Ändern",
@@ -865,6 +976,8 @@
         "collapse": "Einklappen",
         "thinking": "Erinnere mich…",
         "thinking_secs": "Ich denke… {s} s",
+        "stop_work": "Stopp",
+        "stopping_work": "Ich halte an…",
         "error_prefix": "Fehler: ",
         "upload_error": "Datei-Upload fehlgeschlagen",
         "uploading": "Wird hochgeladen…",
@@ -923,6 +1036,8 @@
         "update_install": "Auf {v} aktualisieren",
         "update_back": "Zurück zu Version {v}",
         "update_auto": "Selbst aktualisieren, wenn niemand mit mir spricht",
+        "icon_setting": "Symbol über dem Bildschirm",
+        "whole_window": "Großes Fenster öffnen",
         "update_looking": "Ich sehe nach…",
         "update_loading": "Ich lade und prüfe die neue Version…",
         "update_running": "Ich aktualisiere mich. Die Seite ist in etwa einer Minute wieder da…",
@@ -955,6 +1070,16 @@
         "tts_wait": "Getting the voice…",
         "tts_stop": "Stop",
         "copy_button": "Copy",
+        "download_button": "Download",
+        "open_button": "Open",
+        "run_button": "Run",
+        "run_next": "Next",
+        "run_wait": "Running…",
+        "run_done": "The program has ended.",
+        "run_time": "The program ran for too long, I stopped it.",
+        "run_size": "The program took too much room, I stopped it.",
+        "run_error": "The program stumbled. Write to me about it and I will put it right.",
+        "run_failed": "It could not be started. Please try again.",
         "copy_done": "Copied",
         "copy_error": "Could not copy",
         "edit_button": "Edit",
@@ -965,6 +1090,8 @@
         "collapse": "Collapse",
         "thinking": "Recalling…",
         "thinking_secs": "Thinking… {s} s",
+        "stop_work": "Stop",
+        "stopping_work": "Stopping…",
         "error_prefix": "Error: ",
         "upload_error": "File upload failed",
         "uploading": "Uploading…",
@@ -1023,6 +1150,8 @@
         "update_install": "Update to {v}",
         "update_back": "Back to version {v}",
         "update_auto": "Update by myself when nobody is talking to me",
+        "icon_setting": "Icon on top of the screen",
+        "whole_window": "Open the large window",
         "update_looking": "Checking…",
         "update_loading": "Downloading and checking the new version…",
         "update_running": "Updating. The page will be back in about a minute…",
@@ -1151,6 +1280,7 @@
       document.querySelectorAll('.actions-toggle').forEach(renderToggleText);
       document.querySelectorAll('.message-time').forEach(renderMessageTimeLine);
       document.querySelectorAll('.message-buttons button').forEach(b => labelButton(b, b.dataset.label));
+      document.querySelectorAll(".made-file [data-t]").forEach(a => { a.textContent = currentTranslations[a.dataset.t]; });
       document.querySelectorAll('.message-duration').forEach(el => el.textContent = formatDuration(Number(el.dataset.dur)));
       
       // Update header and static text elements: the lamp and the sign are live brand files
@@ -1172,6 +1302,7 @@
         ["auto-speak-label", "auto_speak_setting"],
         ["reduce-motion-label", "reduce_motion"],
         ["uninstall-label", "uninstall_title"],
+        ["icon-label", "icon_setting"],
       ];
       for (const [id, key] of menuLabels) {
         const el = document.getElementById(id);
@@ -1186,6 +1317,10 @@
       applyLabQuestionState();
       applyGameState();
       loadUpdateState();
+      loadIconState();
+      const wholeButton = document.getElementById("whole-button");
+      wholeButton.title = currentTranslations.whole_window;
+      wholeButton.setAttribute("aria-label", currentTranslations.whole_window);
     }
 
     // Which voice services are set up is written by the page route into #voice-state; what cannot
@@ -1475,8 +1610,8 @@ function mdInline(s) {
   return s
     .replace(/`([^`\n]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\*)/gm, "$1<em>$2</em>")
-    .replace(/(^|[^_\w])_([^_\n]+)_(?!_)/gm, "$1<em>$2</em>");
+    .replace(/(^|[^*\p{L}\p{N}_])\*([^*\n]+)\*(?![*\p{L}\p{N}_])/gmu, "$1<em>$2</em>")
+    .replace(/(^|[^\p{L}\p{N}_])_([^_\n]+)_(?![\p{L}\p{N}_])/gmu, "$1<em>$2</em>");
 }
 
 function renderAnswerHtml(text) {
@@ -1685,7 +1820,121 @@ async function copyText(text) {
   }
 }
 
-function addMessageToChat(role, content, actions, durationSeconds, attachments, transcript) {
+function fileSizeText(bytes) {
+  const [size, unit] = bytes < 1e6 ? [Math.max(bytes / 1e3, 0.1), "kilobyte"] : [bytes / 1e6, "megabyte"];
+  return size.toLocaleString(currentLanguage(), { style: "unit", unit: unit, maximumFractionDigits: size < 10 ? 1 : 0 });
+}
+
+function madeFileLink(word, address) {
+  const link = document.createElement("a");
+  link.href = address;
+  link.dataset.t = word;
+  link.textContent = T()[word];
+  return link;
+}
+
+// A program speaks under its card. Each answer starts it anew with all the lines so far: nothing waits on the computer.
+function programTalk(file, start) {
+  const talk = document.createElement("div");
+  talk.className = "program-talk";
+  const said = document.createElement("pre");
+  const form = document.createElement("form");
+  const line = document.createElement("input");
+  line.autocomplete = "off";
+  const next = document.createElement("button");
+  next.dataset.t = "run_next";
+  next.textContent = T().run_next;
+  form.append(line, next);
+  const state = document.createElement("div");
+  state.className = "program-state";
+  const made = document.createElement("div");
+  talk.append(said, form, state, made);
+  const chance = Math.floor(Math.random() * 1e9);
+  let lines = [];
+
+  function tell(word, error) {
+    state.replaceChildren();
+    if (!word) return;
+    const words = document.createElement("span");
+    words.dataset.t = word;
+    words.textContent = T()[word];
+    state.append(words, error ? " " + error : "");
+  }
+
+  async function go(typed) {
+    const all = [...lines, ...typed];
+    start.disabled = next.disabled = line.disabled = true;
+    tell("run_wait");
+    let done = null;
+    try {
+      const answer = await fetch("/v1/files/run", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: file.path, lines: all, chance: chance })
+      });
+      if (answer.ok) done = await answer.json();
+    } catch (e) { /* told below; what was written stays in the line */ }
+    start.disabled = next.disabled = line.disabled = false;
+    if (!done) {
+      tell("run_failed");
+      return;
+    }
+    const wrong = done.why === "error" && all.length > 0;  // perhaps a slip of the pen: the last line can be put right
+    lines = wrong ? all.slice(0, -1) : all;
+    line.value = wrong ? all[all.length - 1] : "";
+    said.textContent = done.said;
+    said.scrollTop = said.scrollHeight;
+    form.hidden = !done.asks && !wrong;
+    tell(done.asks ? "" : "run_" + (done.why || "done"), done.error);
+    made.replaceChildren(...done.files.map(madeFileCard));
+    if (done.asks) line.focus();
+    made.scrollIntoView({ block: "nearest" });  // the end of the talk, however long it has grown
+  }
+
+  form.hidden = true;
+  form.addEventListener("submit", event => { event.preventDefault(); go([line.value]); });
+  go([]);
+  return talk;
+}
+
+// A file the answer made or names: the browser saves it like any other download, and shows a page at once
+function madeFileCard(file) {
+  const card = document.createElement("div");
+  card.className = "made-file";
+  const name = document.createElement("div");
+  name.className = "made-file-name";
+  name.textContent = file.name;
+  const size = document.createElement("div");
+  size.className = "made-file-size";
+  size.textContent = fileSizeText(file.size);
+  name.appendChild(size);
+  const address = "/v1/files/download?path=" + encodeURIComponent(file.path);
+  const buttons = document.createElement("div");
+  buttons.className = "made-file-buttons";
+  card.append(name, buttons);
+  if (/\.html?$/i.test(file.name)) {
+    const open = madeFileLink("open_button", address + "&show=1");
+    open.target = "_blank";
+    open.rel = "noopener";
+    buttons.append(open);
+  }
+  if (file.runs) {
+    const start = document.createElement("button");
+    start.type = "button";
+    start.dataset.t = "run_button";
+    start.textContent = T().run_button;
+    start.addEventListener("click", () => {
+      card.querySelector(":scope > .program-talk")?.remove();
+      card.append(programTalk(file, start));
+    });
+    buttons.append(start);
+  }
+  const save = madeFileLink("download_button", address);
+  save.download = file.name;
+  buttons.append(save);
+  return card;
+}
+
+function addMessageToChat(role, content, actions, durationSeconds, attachments, transcript, files) {
   const chatContainer = document.getElementById("chatContainer");
   
   const messageDiv = document.createElement("div");
@@ -1722,6 +1971,7 @@ function addMessageToChat(role, content, actions, durationSeconds, attachments, 
     attachmentsDiv.innerHTML = attachments.map(name => "📎 " + escapeHtml(name)).join("<br>");
     messageDiv.appendChild(attachmentsDiv);
   }
+  (files || []).forEach(file => messageDiv.appendChild(madeFileCard(file)));
   
   const timeLine = document.createElement("div");
   timeLine.className = "message-time";
@@ -1854,6 +2104,30 @@ function removeThinkingIndicator() {
   if (indicator) {
     indicator.remove();
   }
+}
+
+// Shown only while the work can really be stopped; pressed, it stays grey until the answer is there.
+function showStopButton(jobId, canStop) {
+  const indicator = document.getElementById("thinkingIndicator");
+  if (!indicator) return;
+  let button = indicator.querySelector(".stop-work");
+  if (!canStop) {
+    if (button && !button.disabled) button.remove();
+    return;
+  }
+  if (button) return;
+  button = document.createElement("button");
+  button.type = "button";
+  button.className = "stop-work";
+  button.textContent = T().stop_work;
+  button.addEventListener("click", () => {
+    button.disabled = true;
+    button.textContent = T().stopping_work;
+    fetch(`/v1/chat_jobs/${jobId}/stop`, { method: "POST" })
+      .then(response => { if (!response.ok) throw new Error(String(response.status)); })
+      .catch(() => { button.disabled = false; button.textContent = T().stop_work; });
+  });
+  indicator.appendChild(button);
 }
 
 function updateThinkingIndicator(steps) {
@@ -2627,6 +2901,35 @@ function updateAct(action) {
     .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
     .then(function (data) { updateState = data.state; applyUpdateState(data.message); })
     .catch(function () { applyUpdateState(T().game_failed); });
+}
+
+// The icon on top of the screen of this computer; elsewhere the switch is not offered.
+function applyIconState(state) {
+  document.getElementById("icon-row").style.display = state.possible ? "" : "none";
+  document.getElementById("icon-toggle").checked = state.on;
+}
+
+function loadIconState() {
+  fetch("/icon/state")
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(applyIconState)
+    .catch(function () {});
+}
+
+function iconSwitch(on) {
+  fetch("/icon", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ on: on }),
+  })
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(applyIconState)
+    .catch(loadIconState);
+}
+
+function openWholeWindow() {
+  window.open("/", "_blank");
+  window.close();
 }
 
 function trustChoose(mode) {
@@ -3463,19 +3766,20 @@ function sendMessage() {
     return;
   }
   
-  sendMomentMs = Date.now();
-  playUiSound("send", 0.5);
-  startThinkTicks();
-  
   // What the person said once is remembered per recording (the clip or chip), not per words:
-  // the same words in a new recording must get their own answer, only the same recording must not start a second job
-  const recordingKey = (attachmentNames.length ? attachmentNames.join("\n") : message).trim();
-  const spokenKey = (transcripts.length ? transcripts.join("\n") : message).trim();
+  // the same words in a new recording must get their own answer, only the same recording must not start a second job.
+  // What was typed is no recording: a second "yes" is a new message, and so is a new question about the same file.
+  const recordingKey = transcripts.length ? attachmentNames.join("\n").trim() : "";
+  const spokenKey = transcripts.join("\n").trim();
   if (recordingKey && answeredTranscripts.has(recordingKey)) {
     // this recording was answered already: it cannot get an answer again, so it must not stay in the queue line
     finishQueueItem(recordingKey);
     return false;
   }
+  
+  sendMomentMs = Date.now();
+  playUiSound("send", 0.5);
+  startThinkTicks();
   
   // Display the user's message, with the attached file names under the text
   addMessageToChat("user", message, [], null, attachmentNames, transcripts.length ? transcripts.join("\n") : null);
@@ -3576,11 +3880,11 @@ function pollForMessages(jobId) {
       const dropBox = thinkingNode ? thinkingNode.querySelector(".drop-box") : null;
       answer(dropBox);
       removeThinkingIndicator();
-      addMessageToChat("agent", data.result.reply, withDurations, totalSeconds);
+      addMessageToChat("agent", data.result.reply, withDurations, totalSeconds, null, null, data.result.files);
       if (typeof stripRefresh === "function") stripRefresh();   // the answer may have changed an open card
       // this question has its own answer now: it is no longer pending and this recording must not start a new job
       const answeredKey = job.recording || job.transcript || "";
-      answeredTranscripts.add(answeredKey);
+      if (answeredKey) answeredTranscripts.add(answeredKey);
       delete pendingJobs[jobId];
       currentChatJobId = Object.keys(pendingJobs)[0] || null;
       renderTalkQueue();
@@ -3610,6 +3914,7 @@ function pollForMessages(jobId) {
       }
       // Update thinking indicator with collected steps only for new steps in this batch
       updateThinkingIndicator(jobSteps);
+      showStopButton(jobId, data.can_stop === true);
     }
     
     // Check if job is complete 

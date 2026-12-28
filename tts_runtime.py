@@ -22,6 +22,8 @@ _SENTENCE_BREAK = re.compile(r"(?<=[.!?…]\")|(?<=[!?…])(?![\"'])|(?<=\.)(?![
 # A speech server reads words; everything else is decoration. A link or a path is not a word, so
 # it is dropped whole and replaced by a space (a pause), exactly like a table bar "|".
 _URL_PATH = re.compile(r"(?:https?://|www\.|files:)\S+", re.I)
+# «Folder on the computer: /home/…»: a line that only names a place on the disk is for the eyes.
+_PLACE_LINE = re.compile(r"(?m)^[^\n:/\\]{0,60}:[ \t]*(?:/\w|[A-Za-z]:\\)[^\n]*$")
 # A bullet at the start of a line is a marker, not a hyphen inside a word ("по-русски" keeps its "-").
 _LIST_BULLET = re.compile(r"(?m)^[ \t]*[-*+][ \t]+")
 # Anything kept: letters and digits (\w, underscores already gone), whitespace, and the punctuation a
@@ -36,7 +38,7 @@ def words_only(text: str) -> str:
     sentence survive; markdown marks, table bars, code brackets, links and paths, emoji and other
     decorations turn into a space (a pause). So "| Желтки | 2 шт. |" reads as "Желтки 2 шт." and a row
     of nothing but decorations such as "|---|---|" comes back with no letters to read."""
-    s = _URL_PATH.sub(" ", str(text or ""))
+    s = _URL_PATH.sub(" ", _PLACE_LINE.sub(" ", str(text or "")))
     s = s.replace("|", " ").replace("_", "")
     s = _LIST_BULLET.sub(" ", s)
     s = _DECORATION.sub(" ", s)
@@ -64,7 +66,9 @@ def _strip_code(block: str) -> str:
 # Only frequent service words, never content words of some text: a recipe must not decide German.
 _GERMAN_WORDS = ("und", "ich", "nicht", "der", "die", "das", "ist", "ein", "eine", "mir", "wie", "wann", "warum", "weil",
                   "mit", "auf", "für", "von", "den", "dem", "des", "im", "zu", "auch", "aber", "oder", "sehr",
-                  "bist", "sind", "wer", "du", "dir", "bitte")
+                  "bist", "sind", "wer", "du", "dir", "bitte", "es", "wo", "worum", "geht", "steht", "gibt",
+                  "dieser", "diese", "dieses", "diesem", "diesen", "einen", "einem", "einer", "kein", "keine",
+                  "sie", "uns", "noch", "schon", "nach", "bei", "zum", "zur", "sich", "mein", "meine", "dein", "deine")
 _GERMAN_STEMS = ("wir", "hab", "morgen", "welch", "heut", "kann", "könn", "soll", "wetter")
 _GERMAN_RE = re.compile(
     r"\b(?:" + "|".join(re.escape(w) for w in _GERMAN_WORDS) + r")\b"
@@ -76,8 +80,9 @@ _GERMAN_RE = re.compile(
 )
 
 # Own signs of English: frequent function words, so an English sentence is evidence for its neighbours too.
+# «was» is no sign: «was fehlt hier?» is German.
 # Checked after German, so a language sharing a word (in, an) still reads as German when German has its sign.
-_ENGLISH_WORDS = ("the", "and", "of", "for", "with", "to", "is", "or", "are", "was", "you", "your", "it", "its",
+_ENGLISH_WORDS = ("the", "and", "of", "for", "with", "to", "is", "or", "are", "you", "your", "it", "its",
                   "we", "they", "this", "that", "there", "here", "on", "at", "by", "from", "as", "be", "can", "will")
 _ENGLISH_RE = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in _ENGLISH_WORDS) + r")\b", re.I)
 

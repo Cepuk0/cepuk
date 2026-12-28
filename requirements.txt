@@ -20,3 +20,5 @@ fpdf2==2.9.0
 # Windows and a bare Linux have no time zone database of their own: without it ZoneInfo fails and the
 # server never starts.
 tzdata==2026.6
+# Carries the closed Python of the workshop. There is a wheel for every system; where its core does not run, Cepuk goes on without a workshop.
+wasmtime==51.0.0

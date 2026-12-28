@@ -20,6 +20,7 @@ def register_main_routes(
     from routes.memory_routes import register_memory_routes
     from routes.working_routes import register_working_routes
     from routes.upload_routes import register_upload_routes
+    from routes.files_routes import register_files_routes
     from routes.tts_routes import register_tts_routes
     from routes.voice_filler_routes import register_voice_filler_routes
     from routes.chat_routes import register_chat_routes
@@ -32,6 +33,7 @@ def register_main_routes(
     from routes.brand_routes import register_brand_routes
     from routes.panel_routes import register_panel_routes
     from routes.update_routes import register_update_routes
+    from routes.floating_icon_routes import register_floating_icon_routes
 
     register_basic_routes(app)
     register_status_json_routes(app)
@@ -39,6 +41,7 @@ def register_main_routes(
     register_memory_routes(app)
     register_working_routes(app)
     register_upload_routes(app)
+    register_files_routes(app)
     register_tts_routes(app)
     register_voice_filler_routes(app)
     register_chat_jobs_routes(app)
@@ -49,6 +52,7 @@ def register_main_routes(
     register_home_routes(app)
     register_brand_routes(app)
     register_update_routes(app)
+    register_floating_icon_routes(app)
     # The plugins add the routes of what they brought (the /places page, the sell pages);
     # a plugin that is not attached simply adds nothing.
     plugin_runtime.register_routes(app)

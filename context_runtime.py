@@ -338,7 +338,7 @@ def _earlier_files(project: str, last_episodes: List[Dict[str, Any]],
                 text = attachments_runtime.read_attachment(project, path).get("text") or ""
             if text:
                 cut = "\n(only the beginning)" if len(text) > EARLIER_FILE_MAX_CHARS else ""
-                out.append({"name": path.rsplit("/", 1)[-1], "kind": kind,
+                out.append({"name": path.rsplit("/", 1)[-1], "kind": kind, "path": path,
                             "text": text[:EARLIER_FILE_MAX_CHARS] + cut})
             if len(out) >= EARLIER_FILES:
                 return out
@@ -565,15 +565,16 @@ def _files_line(project: str) -> str:
 
     own = {notes_runtime.NOTES_FILE_NAME, shopping_list_runtime.LIST_FILE_NAME, weather_runtime.CACHE_DIR,
            "mind"}
+    folder = _deps()["project_dir"](project) / "files"
     try:
         names = sorted(entry.name + ("/" if entry.is_dir() else "")
-                       for entry in (_deps()["project_dir"](project) / "files").iterdir()
+                       for entry in folder.iterdir()
                        if entry.name not in own and not entry.name.startswith("."))
     except OSError:
         names = []
     shown = ", ".join(names[:FILES_IN_PROMPT]) or "none yet"
     more = f" and {len(names) - FILES_IN_PROMPT} more" if len(names) > FILES_IN_PROMPT else ""
-    return f"Files in your folder (mount=files): {shown}{more}"
+    return f"Files in your folder (mount=files): {shown}{more}. On this computer that folder is {folder.resolve()}"
 
 
 def format_messages_for_llm(ctx: Dict[str, Any], user_message: str) -> List[Dict[str, str]]:
@@ -801,7 +802,35 @@ def talk_so_far(episodes: Optional[List[Dict[str, Any]]], user_message: str) -> 
         # A long message stands there cut (newest_that_fit) and is still the same one.
         if last == said or (last.endswith(" […]") and said.startswith(last[:-4].strip())):
             turns.pop()
-    return turns
+    return _plans_as_notes(turns)
+
+
+_PLAN_NOTE = "(Note of the program, not of the person: it showed the plan «{plan}» and asked for a yes or no.)"
+
+
+def a_plan_waits(talk_so_far: List[Dict[str, str]]) -> bool:
+    """Whether the last thing the person read was a plan and the question about it."""
+    last = talk_so_far[-1] if talk_so_far else {}
+    return last.get("role") == "user" and str(last.get("content") or "").startswith(_PLAN_NOTE.split("{", 1)[0])
+
+
+def _plans_as_notes(turns: List[Dict[str, str]]) -> List[Dict[str, str]]:
+    """The words the program put below a plan are not the model's own: a model that reads them as its own writes them
+    again, instead of a plan. What it said itself stays, the rest stands as a note before the answer of the person."""
+    from action_format_runtime import own_words_and_plan
+
+    told: List[Dict[str, str]] = []
+    note = ""
+    for turn in turns:
+        said, plan = own_words_and_plan(turn["content"]) if turn["role"] == "assistant" else (turn["content"], "")
+        if note and turn["role"] == "user":
+            said, note = f"{note}\n\n{said}", ""
+        if said:
+            told.append({"role": turn["role"], "content": said})
+        if plan:
+            note = _PLAN_NOTE.format(plan=plan)
+    return [*told, {"role": "user", "content": note}] if note else told
+
 
 def _report_semantic_skip(journal, debug: Dict[str, Any], reason: Optional[str], budget_s: float) -> None:
     """Debug data of the answer and the journal line for a semantic lookup that did not happen.

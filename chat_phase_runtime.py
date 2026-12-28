@@ -38,6 +38,11 @@ GREETING_WORDS = {
 FILLER_WORDS = {"ну", "хм", "ой", "блин", "а", "эх", "тц", "мм", "ну-ка", "так"}
 
 
+def only_greets(message: Any) -> bool:
+    words = str(message or "").split()
+    return len(words) == 1 and words[0].lower().strip("!?.,;:«»\"'") in GREETING_WORDS
+
+
 def _reask_pending_on_short_reply(*, project, session_id, user_id, cpath, raw_msg, cmd, req, debug_obj):
     """A single interjection («ну», «хм», «блин») while a FRESH plan still waits for «да» is
     neither consent nor refusal: the honest answer re-asks the same plan instead of dropping
@@ -55,7 +60,7 @@ def _reask_pending_on_short_reply(*, project, session_id, user_id, cpath, raw_ms
     if not text or "?" in raw_msg or len(text.split()) != 1:
         return None
     word = text.lower().strip("!?.,;:«»\"'")
-    if word in GREETING_WORDS or word not in FILLER_WORDS:
+    if only_greets(raw_msg) or word not in FILLER_WORDS:
         return None
     import json
 

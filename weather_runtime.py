@@ -722,6 +722,13 @@ def _known_words() -> frozenset:
     return frozenset(_same_letters(part) for word in (*_PLAIN_WORDS, *days) for part in word.split())
 
 
+def nothing_to_ask(decision: Dict[str, Any]) -> bool:
+    """«Weather or clothes?» is no question: one answer tells both and says which town it means.
+
+    A town the model has read is therefore enough to answer, however unsure it was."""
+    return decision.get("skill") in ("weather", "clothing") and asked_places([decision]) != [""]
+
+
 def asked_places(decisions: Any) -> list:
     """The places the model read in the message: [""] when it named none, HOME for the home."""
     places = []
