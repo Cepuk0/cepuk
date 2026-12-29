@@ -20,12 +20,14 @@ from zoneinfo import ZoneInfo
 import cepuk_service_runtime as service
 import cepuk_settings_runtime as settings
 import computer_system_runtime as system
+import phone_access_runtime
 import progress_runtime
 from update_install_runtime import read_json, write_json
 
 log = logging.getLogger(__name__)
 
 NOT_ALLOWED = "Controlling the computer is switched off in the settings"
+NOT_FROM_THIS_PHONE = "This phone may not control the computer"
 TIME_PASSED = "The chosen time has passed"
 
 ACTIONS = ("open_program", "open_website", "open_folder", "volume", "mute", "unmute", "lock",
@@ -194,6 +196,8 @@ def validate_computer_action(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         return {"about": "programs"} if str(args.get("about") or "").strip() == "programs" else {}
 
     action = str(args.get("action") or "").strip().lower()
+    if not phone_access_runtime.may_control():
+        raise ValueError(NOT_FROM_THIS_PHONE)
     if action not in ACTIONS:
         raise ValueError("computer_action args.action must be one of: " + ", ".join(ACTIONS))
     out: Dict[str, Any] = {"action": action}

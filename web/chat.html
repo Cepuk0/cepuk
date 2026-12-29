@@ -1609,6 +1609,7 @@ function escapeHtml(s) {
 function mdInline(s) {
   return s
     .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/http:\/\/localhost:\d+\/phone\b/g, '<a href="/phone" target="_blank" rel="noopener" style="color:inherit">$&</a>')  // only this page of our own
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*\p{L}\p{N}_])\*([^*\n]+)\*(?![*\p{L}\p{N}_])/gmu, "$1<em>$2</em>")
     .replace(/(^|[^\p{L}\p{N}_])_([^_\n]+)_(?![\p{L}\p{N}_])/gmu, "$1<em>$2</em>");

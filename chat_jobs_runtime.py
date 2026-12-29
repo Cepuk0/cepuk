@@ -1,4 +1,5 @@
 """Background chat jobs: POST starts one, the page polls it for steps and the reply."""
+import contextvars
 import logging
 import threading
 import time
@@ -46,6 +47,10 @@ def _files_of(result, payload):
         return []
 
 
+def _begin(context, job, payload):
+    context.run(_work, job, payload)
+
+
 def _work(job, payload):
     said = context_runtime._language_words(payload.get("message"))  # the name of a file has no language
     language = context_runtime.answer_language(said, ui_language=payload.get("ui_language"))
@@ -76,7 +81,8 @@ def start_job(payload: dict) -> str:
            "stop": progress_runtime.Stop()}
     with _lock:
         _jobs[jid] = job
-    threading.Thread(target=_work, args=(job, payload), daemon=True).start()
+    # The answer still knows which device asked (phone_access_runtime.py).
+    threading.Thread(target=_begin, args=(contextvars.copy_context(), job, payload), daemon=True).start()
     return jid
 
 

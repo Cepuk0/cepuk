@@ -216,7 +216,8 @@ _DONE_WORDS: dict = {
 # What the file tools say when they refuse, in the words of the person. A sentence that is not
 # here goes to the honesty owner, which keeps human words and replaces the machine's.
 _REFUSALS: dict = {
-    "ru": {"pc_off": "Управление компьютером выключено: его включает строка computer: control: true в config/cepuk.yaml.",
+    "ru": {"pc_phone": "С этого телефона управлять компьютером нельзя. Разрешить это можно на самом компьютере, на странице localhost:8000/phone.",
+           "pc_off": "Управление компьютером выключено: его включает строка computer: control: true в config/cepuk.yaml.",
            "pc_late": "Назначенное время уже прошло.",
            "pc_nobody": "За этим компьютером сейчас никто не вошёл в систему, открыть негде.",
            "pc_forbidden": "Система не разрешает мне это сделать.",
@@ -245,7 +246,8 @@ _REFUSALS: dict = {
            "tr_none": "Положить этот файл в корзину не получается, поэтому он остался на месте. Насовсем я не удаляю.",
            "not_empty": "Папка не пустая.", "outside": "Это место вне моих папок, туда мне нельзя.",
            "kept": "Здесь лежат мои собственные записи, как файл я их не трогаю."},
-    "de": {"pc_off": "Die Steuerung des Computers ist ausgeschaltet: computer: control: true in config/cepuk.yaml schaltet sie ein.",
+    "de": {"pc_phone": "Von diesem Handy aus darf der Computer nicht gesteuert werden. Erlauben lässt sich das am Computer selbst, auf der Seite localhost:8000/phone.",
+           "pc_off": "Die Steuerung des Computers ist ausgeschaltet: computer: control: true in config/cepuk.yaml schaltet sie ein.",
            "pc_late": "Die gewählte Zeit ist schon vorbei.",
            "pc_nobody": "An diesem Computer ist gerade niemand angemeldet.",
            "pc_forbidden": "Das System erlaubt mir das nicht.",
@@ -275,7 +277,8 @@ _REFUSALS: dict = {
            "not_empty": "Der Ordner ist nicht leer.",
            "outside": "Das liegt außerhalb meiner Ordner, dorthin darf ich nicht.",
            "kept": "Das sind meine eigenen Aufzeichnungen, als Datei fasse ich sie nicht an."},
-    "en": {"pc_off": "Controlling the computer is switched off: computer: control: true in config/cepuk.yaml switches it on.",
+    "en": {"pc_phone": "This phone may not control the computer. That can be allowed at the computer itself, on the page localhost:8000/phone.",
+           "pc_off": "Controlling the computer is switched off: computer: control: true in config/cepuk.yaml switches it on.",
            "pc_late": "The chosen time has already passed.",
            "pc_nobody": "Nobody is logged in at this computer right now.",
            "pc_forbidden": "The system does not allow me to do that.",
@@ -315,7 +318,7 @@ _REFUSAL_OF = {
     _workshop.NO_FILE: "no_file", _workshop.closed.CANNOT: "ws_cannot", _workshop.closed.NO_DISK: "ws_disk", _workshop.closed.NOT_LOADED: "ws_load",
     _home.NOT_CONNECTED: "ha_off", _home.NO_ANSWER: "ha_silent", _home.TOKEN_REFUSED: "ha_token",
     _home.NO_DEVICE: "ha_no_device", _home.NOT_REACHABLE: "ha_unreachable", _home.NOT_ALLOWED: "ha_not_allowed",
-    _computer.NOT_ALLOWED: "pc_off", _computer.TIME_PASSED: "pc_late", _system.NO_DESKTOP: "pc_nobody",
+    _computer.NOT_ALLOWED: "pc_off", _computer.NOT_FROM_THIS_PHONE: "pc_phone", _computer.TIME_PASSED: "pc_late", _system.NO_DESKTOP: "pc_nobody",
     _trash.NOT_OWNER: "tr_owner", _trash.NOT_THERE: "tr_gone", _trash.NOT_THE_PERSONS: "tr_not_yours",
     _trash.A_FOLDER: "tr_folder", _trash.NOT_FOUND: "tr_nowhere",
     _trash.ONLY_MY_OWN: "tr_move", _trash.IN_PARTS: "tr_parts", _trash.IN_USE: "tr_in_use",

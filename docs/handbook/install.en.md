@@ -79,16 +79,21 @@ others, because everything stays at home. Trying costs nothing, and you can remo
 
 ## Phone and tablet
 
-At first only this computer can open Cepuk. To let the devices of your home network in, write this
-into `config/cepuk.yaml` and restart Cepuk:
+Ask Cepuk on the computer: “How do I open you on my phone?”, and answer its question with yes. Then open
+`http://localhost:8000/phone` on the computer, point the camera of the phone at the code there and open the
+link. From then on the phone knows the way: put the page on its home screen or keep it as a bookmark.
 
-```
-http:
-  host: 0.0.0.0
-```
+- The phone has to be in the same Wi-Fi as the computer, not in the guest network.
+- Each code works for ten minutes and for one device. A device without a code gets nothing to see.
+- Windows may ask once whether Python may use the network. Allow it for private networks. If you said no, or were not
+  asked, the page with the code tells you after half a minute what to tick.
+- On the same page you remove a device, close the way in for all, or allow a phone to control the computer.
+  Without that permission it cannot.
+- If your router gives the computer a new address, connect the phone once more with a new code.
+- What the phone and Cepuk say to each other goes through your Wi-Fi without encryption, so use it in your own network.
 
-Then open `http://` + the address of the computer + `:8000` on the phone, for example
-`http://192.168.1.20:8000`. Do this only in a network you trust.
+If `http: host: 0.0.0.0` stands in your `config/cepuk.yaml`, every device of the network comes in without a
+code, as before. Take the line out and restart Cepuk to use the codes.
 
 ## Lamps, blinds, heating
 

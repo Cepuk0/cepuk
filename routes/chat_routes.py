@@ -51,7 +51,7 @@ router = APIRouter()
 # skills keep their own deterministic gate here until their own chunk moves them.
 UNDERSTANDING_SKILLS = ("notes", "shopping", "lab_status", "mesh_card", "mesh_report", "install",
                         "files", "computer", "memory", "voice_library", "core_update", "home_city", "weather",
-                        "clothing", "thinking_loop", "reflection", "screen", "program_book")
+                        "clothing", "thinking_loop", "reflection", "screen", "program_book", "reach_cepuk")
 UNDERSTAND_CONTEXT_TURNS = 6
 UNDERSTAND_CONTEXT_CHARS = 400
 # Only a model CRASH blacks understanding out, and only for a short pause: a model that is
@@ -229,6 +229,13 @@ def _offered_manual_answer(message, project, user_id, session_id, cpath, languag
     said = consent_runtime.classify_consent(message)
     program = program_book_chat_runtime.offered_in(_last_answer(project, session_id)) if said != "other" else ""
     return program_book_chat_runtime.answer_offer(said == "yes", program, project, user_id, language) if program else None
+
+
+def _offered_phone_answer(message, project, user_id, session_id, cpath, language) -> Optional[str]:
+    """A plain yes or no to the question whether phones may come in; None for everything else."""
+    import phone_page_runtime
+
+    return phone_page_runtime.answer_offer(message, _last_answer(project, session_id), language)
 
 
 def _rules_own_the_message(text, language, project, user_id, session_id, cpath, command_ctx) -> bool:
@@ -902,6 +909,10 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
             reply = program_book_chat_runtime.handle_program_book(
                 slots, decision_text, project, user_id, session_id, cpath, language)
             for_the_model = for_the_model or not reply
+        elif skill == "reach_cepuk":
+            import phone_page_runtime
+
+            reply = phone_page_runtime.handle_phone(slots, decision_text, project, user_id, session_id, cpath, language)
         elif skill == "home_city":
             import weather_runtime
 
@@ -1163,7 +1174,8 @@ def register_chat_routes(app_obj, stats_for, semantic_writeback):
                     context_path=cpath,
                 ))
 
-            for _source, _offered in (("update", _offered_update_answer), ("program_book", _offered_manual_answer)):
+            for _source, _offered in (("update", _offered_update_answer), ("program_book", _offered_manual_answer),
+                                       ("reach_cepuk", _offered_phone_answer)):
                 _offer_answer = _offered(decision_text, project, user_id, session_id, cpath, _spoken)
                 if _offer_answer is not None:
                     return record_and_answer(_source, chat_response(

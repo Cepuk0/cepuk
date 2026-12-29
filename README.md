@@ -63,7 +63,8 @@ The installer checks the computer before it changes anything, installs
 opens the chat. `--try-anyway` tries the smallest model on a weaker computer.
 
 **On the phone and tablet** there is nothing to install: Cepuk runs on the computer, and the phone opens it
-in the browser over your home Wi-Fi. The handbook shows the one setting this needs.
+in the browser over your home Wi-Fi. Ask Cepuk how, and it shows a code for the camera
+of the phone; devices without a code stay outside.
 
 Everything step by step: [English](docs/handbook/install.en.md) ·
 [Deutsch](docs/handbook/install.de.md) · [Русский](docs/handbook/install.ru.md).

@@ -1,5 +1,30 @@
 [
  {
+  "version": "1.1.14",
+  "date": "29.12.2026",
+  "ru": [
+   "Cepuk на телефоне и планшете: спросите на компьютере «Как открыть тебя на телефоне?» и ответьте «да». Cepuk даст ссылку на страницу с QR-кодом. Наведите на него камеру телефона один раз, дальше телефон заходит сам. Менять настройки больше не нужно.",
+   "Без кода с экрана компьютера ни одно устройство домашней сети ничего не увидит. На странице http://localhost:8000/phone можно убрать устройство или закрыть доступ всем.",
+   "Управлять компьютером телефон, подключённый по коду, не может, пока вы не разрешите это на той же странице.",
+   "Если раньше вы написали в config/cepuk.yaml строку «host: 0.0.0.0», Cepuk по-прежнему открыт для всей домашней сети без кода. Чтобы перейти на коды, уберите её и перезапустите Cepuk.",
+   "На Windows телефон пройдёт к Cepuk, только если Windows это разрешит. Страница с кодом подскажет, где поставить галочку."
+  ],
+  "de": [
+   "Cepuk auf Handy und Tablet: Frag am Computer „Wie öffne ich dich auf dem Handy?“ und antworte mit Ja. Cepuk nennt dir eine Seite mit einem QR-Code. Halte die Handykamera einmal darauf, danach kommt das Handy von selbst herein. An den Einstellungen musst du nichts mehr ändern.",
+   "Ohne den Code vom Bildschirm des Computers bekommt kein Gerät im Heimnetz etwas zu sehen. Auf der Seite http://localhost:8000/phone entfernst du ein Gerät oder schließt den Zugang für alle.",
+   "Den Computer steuern kann ein mit dem Code verbundenes Handy erst, wenn du es auf derselben Seite erlaubst.",
+   "Hast du früher die Zeile „host: 0.0.0.0“ in config/cepuk.yaml geschrieben, ist Cepuk weiterhin ohne Code für das ganze Heimnetz offen. Nimm sie heraus und starte Cepuk neu, um die Codes zu benutzen.",
+   "Unter Windows kommt das Handy nur zu Cepuk, wenn Windows es erlaubt. Die Seite mit dem Code sagt, wo der Haken hingehört."
+  ],
+  "en": [
+   "Cepuk on phone and tablet: ask at the computer “How do I open you on my phone?” and answer yes. Cepuk names a page with a QR code. Point the camera of the phone at it once, after that the phone comes in by itself. There are no settings to change any more.",
+   "Without the code from the screen of the computer no device in the home network gets to see anything. On the page http://localhost:8000/phone you remove a device or close the way in for all.",
+   "A phone connected with the code can control the computer only when you allow it on the same page.",
+   "If you once wrote the line “host: 0.0.0.0” into config/cepuk.yaml, Cepuk is still open to the whole home network without a code. Take it out and restart Cepuk to use the codes.",
+   "On Windows the phone reaches Cepuk only if Windows allows it. The page with the code tells you what to tick."
+  ]
+ },
+ {
   "version": "1.1.13",
   "date": "29.12.2026",
   "ru": [

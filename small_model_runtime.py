@@ -81,12 +81,14 @@ SKILLS: Dict[str, str] = {
         'the version of Cepuk. action: check (they ask) | install (they tell Cepuk to update, or say yes to the '
         'offered update) | rollback | auto_on | auto_off. "gibt es eine neue Version von dir?" is check; '
         '"aktualisiere dich", "обновись" are install'),
+    "reach_cepuk": (
+        'to reach Cepuk, this talk or a page it made from a phone or tablet. action: open (they want that, ask how) | '
+        'list (which devices can) | close (none shall any more). "wie öffne ich das am Handy?" is open'),
     "program_book": (
-        'the manuals of programs, which Cepuk reads from the internet as a whole; never for opening, installing or writing a '
-        'program and never for a fact about the person. action: learn (they want Cepuk to read a manual or to learn a '
-        'program that is there already) | list (which manuals Cepuk has read, how far the reading is) | forget | answer (how something is '
-        'done in a program whose manual it has read). program: its name. address: only if they name one. question: '
-        'for answer, the whole question'),
+        'manuals of programs, read by Cepuk from the internet; never for opening, installing or writing a program, '
+        'never for a fact about the person. action: learn (Cepuk shall read a manual or learn a program that is there) | '
+        'list (which manuals it has read, how far it is) | forget | answer (how something is done in a program whose manual '
+        'it has read). program: its name. address: only if named. question: the whole question'),
     "thinking_loop": (
         'what fills the disk, big folders or files; '
         'work they want done in the sandbox by that word; never to write a script or a program. task'),
@@ -110,6 +112,7 @@ SLOTS: Dict[str, Dict[str, Any]] = {
     "mesh_report": {"action": ("on", "off", "explain", "")},
     "voice_library": {"action": ("status", "delete_mine"), "who": str},
     "core_update": {"action": ("check", "install", "rollback", "auto_on", "auto_off")},
+    "reach_cepuk": {"action": ("open", "list", "close")},
     "program_book": {"action": ("answer", "learn", "list", "forget"), "program": str, "address": str, "question": str},
     "thinking_loop": {"task": str},
     "reflection": {"intent": ("stop", "deeper", "list"), "topic": str},
@@ -120,7 +123,7 @@ SLOTS: Dict[str, Dict[str, Any]] = {
 _LOOKS_ONLY: Dict[str, tuple] = {
     "notes": ("show",), "shopping": ("show",), "files": ("read", "list"), "memory": ("ask",), "mesh_card": ("show", ""),
     "mesh_report": ("explain", ""), "voice_library": ("status",), "core_update": ("check",), "reflection": ("list",),
-    "program_book": ("answer", "list"),
+    "program_book": ("answer", "list"), "reach_cepuk": ("open", "list"),
 }
 _KEPT = ("notes", "shopping", "files", "memory")  # what they look into was written or told here
 _DEEDS = ("computer", "lab_mission")  # these have no words for looking only
@@ -252,6 +255,27 @@ def answer_form(skills: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
             one_of.append(_object({"wants": _slot_form((wants,)), "skill": _slot_form((name,)),
                                    "slots": _object({slot: _slot_form(kind) for slot, kind in allowed.items()})}))
     return _object({"decisions": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"anyOf": one_of}}})
+
+
+# Measured on 29.12.2026: a lost phone or somebody's number went to the skill as well. Asked once more, right after its
+# answer, the model tells them apart; that comes only with this rare skill, and what it has read before stays read.
+_ABOUT_A_PHONE = {
+    "open": 'they want to use you, Cepuk, or this page from a phone or tablet, or ask whether or how that goes',
+    "close": 'phones shall not reach you any more, "no more phones", "wieder zumachen"',
+    "list": "which phones or tablets can reach you now",
+    "device": "a phone or tablet itself: it is lost, broken, empty, or how something else is done on it",
+    "person": "whose phone it is, or somebody's number"}
+
+
+def about_a_phone_form() -> Dict[str, Any]:
+    return _object({"about": _slot_form(tuple(_ABOUT_A_PHONE))})
+
+
+def about_a_phone(prompt: str, message: str) -> List[Dict[str, str]]:
+    """The one question more, before an answer about the way in for phones."""
+    kinds = "; ".join(f"{name} = {what}" for name, what in _ABOUT_A_PHONE.items())
+    return [{"role": "user", "content": prompt}, {"role": "assistant", "content": '{"decisions": [{"skill": "reach_cepuk"}]}'},
+            {"role": "user", "content": f"Look again at the message: {message}\nWhat is it about? {kinds}. Answer with JSON: {{\"about\": \"...\"}}"}]
 
 
 def understanding_message(text: str, context: str, file_came_along: bool) -> str:

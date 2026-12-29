@@ -22,6 +22,7 @@ import ipaddress
 import os
 import re
 import socket
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List
@@ -217,6 +218,12 @@ def model_url(name: str) -> str:
 
 def http_host() -> str:
     return get("http.host", "127.0.0.1") or "127.0.0.1"
+
+
+def listens_at() -> str:
+    """Where this program really listens: a home may start it with --host of its own, whatever the settings say."""
+    said = re.search(r"(?:^|\0)--host(?:=|\0)([^\0]+)", "\0".join(sys.argv))
+    return said[1] if said else http_host()
 
 
 def http_names() -> List[str]:

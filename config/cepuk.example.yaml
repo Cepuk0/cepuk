@@ -19,7 +19,7 @@ home:                      # the place for the weather; you can simply tell Cepu
   lon:                     # for example 21.0122 (AGENT_CORE_HOME_LON)
 
 http:
-  host: 127.0.0.1          # 0.0.0.0 lets phones and tablets of your home network in (HOST)
+  host: 127.0.0.1          # phones: ask Cepuk, it shows a code; 0.0.0.0 lets the whole home network in without one (HOST)
   port: 8000               # (PORT)
   names: []                # your own names for this Cepuk, for example [cepuk.example.org]
 

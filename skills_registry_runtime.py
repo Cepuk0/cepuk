@@ -10,6 +10,7 @@ data builds the «what can you do» chat hint, so the agent can never claim a sk
 not have or hide one it does.
 """
 import functools
+import json
 import importlib
 import re
 import time
@@ -408,7 +409,7 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
             "не про время."
         ),
         "hint_label": "сказать, сколько голосовых сообщений хранится, и стереть их по просьбе",
-        "hint_labels": {"de": "sagen, wie viele Sprachnachrichten gespeichert sind, und sie auf Wunsch löschen",
+        "hint_labels": {"de": "gespeicherte Sprachnachrichten zählen oder löschen",
                         "en": "saying how many voice messages are stored and deleting them on request"},
         "slots": ["action", "who"],
         "examples": [
@@ -443,6 +444,27 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
             "update yourself",
         ],
         "executor": "update_runtime.handle_core_update",
+    },
+    "reach_cepuk": {
+        "description": (
+            "Открыть самого Cepuk, этот разговор или сделанную им страницу на телефоне или планшете: как туда зайти, "
+            "показать код для нового телефона. Слот action: open — хотят открыть на телефоне или планшете или спрашивают, "
+            "как это сделать; list — спрашивают, у каких устройств есть доступ; close — просят закрыть доступ с "
+            "телефонов. Не про настройку самого телефона и не про звонки."
+        ),
+        "hint_label": "открыть Cepuk на телефоне",
+        "hint_labels": {"de": "Cepuk auf dem Handy öffnen", "en": "opening Cepuk on a phone"},
+        "slots": ["action"],
+        "examples": [
+            "как открыть тебя на телефоне?",
+            "как мне это открыть на планшете?",
+            "wie öffne ich das auf dem Handy?",
+            "neues Handy hinzufügen",
+            "can I use you from my phone?",
+            "какие телефоны к тебе подключены?",
+            "закрой доступ с телефонов",
+        ],
+        "executor": "phone_page_runtime.handle_phone",
     },
     "program_book": {
         "description": (
@@ -871,6 +893,29 @@ def _a_wish_is_no_name(decisions: List[Dict[str, Any]]) -> None:
             d.update(skill="conversation", slots={})
 
 
+def _only_the_way_to_cepuk(decisions: List[Dict[str, Any]], message: str, context: str, language: str) -> int:
+    """A small model takes a lost phone for the way in to Cepuk: asked once more it knows better. Returns the calls made."""
+    chosen = [d for d in decisions if d["skill"] == "reach_cepuk"]
+    if not chosen:
+        return 0
+    import infra.tool_runtime
+
+    try:
+        raw = infra.tool_runtime.ollama_chat(small_model_runtime.about_a_phone(_understand_prompt(message, context, language), message),
+                                             form=small_model_runtime.about_a_phone_form(), temperature=0.0)
+        about = json.loads(raw).get("about")
+    except (OSError, RuntimeError, ValueError, AttributeError):  # without an answer the first choice stands: it only tells or asks
+        return 1
+    for d in chosen:
+        if about == "device":
+            d.update(skill="conversation", slots={})
+        elif about == "person":
+            d.update(skill="memory", slots={"action": "ask", "text": ""})
+        elif about:
+            d["slots"]["action"] = about
+    return 1
+
+
 def understand(
     text: str,
     context: str = "",
@@ -923,6 +968,8 @@ def understand(
     _goods_as_said(decisions, message)
     _about_the_file(decisions, message)
     _a_wish_is_no_name(decisions)
+    if small_model_runtime.active():
+        model_calls += _only_the_way_to_cepuk(decisions, message, context, language)
     if _translated(decisions, message):
         again = ask(f"{_TRANSLATED_HINT} {context}".strip())
         if again and not _translated(again, message):

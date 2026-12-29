@@ -91,6 +91,10 @@ owner, only the very file the question was about, and never deletes anything.
 Foreign code runs only through `trust_policy_runtime.py:run_risk_work`: a throwaway folder that sees
 nothing of the home, and an honest failure where the operating system offers no protection.
 
+Phones and tablets come in by a door of their own, `phone_access_runtime.py:Door`: a second listener at the address of the
+computer in the home network, open only after a yes. A device needs a key, which it gets once for the code on the screen of
+the computer (`/phone`); of the key only a fingerprint is kept. The door on the computer itself is the same as ever.
+
 A program the model writes itself is made in the workshop, `workshop_tool_runtime.py:tool_workshop`: after one yes
 `workshop_runtime.py:work` writes, runs, reads the errors and corrects in rounds. The program runs in
 `closed_python_runtime.py:run`, a Python built for WebAssembly that sees one folder with copies of the files, has no

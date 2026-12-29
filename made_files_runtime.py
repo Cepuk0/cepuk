@@ -265,9 +265,9 @@ def model_rule(project: str) -> str:
     where = last.resolve().relative_to(_get_root(project, "files").resolve()).as_posix()
     said = f"The last file this program made: {where}. Under an answer that names a file by its name stand buttons to open or save it. "
     address = f"http://{cepuk_settings_runtime.home_address() or '(address of this computer)'}:{cepuk_settings_runtime.http_port()}"
-    if cepuk_settings_runtime.http_host() in ("127.0.0.1", "localhost", "::1"):
-        said += ("Only this computer reaches this program so far. For the phone, the person writes the line «http:» and below it «  host: 0.0.0.0» into config/cepuk.yaml, starts this "
-                 f"program anew, and opens {address} in the browser of the phone, in the home network. The same talk with the same buttons is there.")
+    if cepuk_settings_runtime.listens_at() in ("127.0.0.1", "localhost", "::1"):
+        said += ("How it is opened on a phone or tablet the program tells by itself: then answer in mode skill with an empty reply, and never tell a way of your own. "
+                 "On the phone is this same talk with the same buttons.")
     else:
         said += (f"On the phone the person opens this same talk in the browser, in the home network at {address}, and taps the button there: "
                  "nothing has to be copied to the phone.")
