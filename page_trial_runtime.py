@@ -200,6 +200,17 @@ def _broken(told: Dict[str, Any], sure: bool) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _too_early(lines: List[str], line: int) -> str:
+    """The cause, when a script looks for a part of the page that is written below it."""
+    ends = next((at for at, one in enumerate(lines[max(line - 1, 0):], max(line - 1, 0)) if re.search(r"</script\b", one, re.I)), len(lines))
+    above = "\n".join(lines[max(line - 40, 0):line])
+    for wanted in reversed(re.findall(r"(?:getElementById\(\s*|querySelector\(\s*)[\"'`]#?([\w-]+)[\"'`]", above)):
+        if re.search(rf"\bid\s*=\s*[\"']?{re.escape(wanted)}\b", "\n".join(lines[ends + 1:])):
+            return (f"The script runs before «{wanted}» is there, for that stands below the script in the page. Take this script out of its place, <script> and </script> "
+                    "with it, and put it at the end, right before </body>. ")
+    return ""
+
+
 def wrong_in(text: str, name: str, told: Dict[str, Any], hint: bool = False) -> str:
     """What the model has to hear after the trial of its page. `hint`: what is only likely to be wrong."""
     broken = _broken(told, sure=not hint)
@@ -211,7 +222,7 @@ def wrong_in(text: str, name: str, told: Dict[str, Any], hint: bool = False) -> 
         if broken.get("unread"):
             bracket = _bracket(text, line)
             return f"{name} was opened, and nothing of its script can run: {broken['what']}{code}. {bracket + ' ' if bracket else ''}Put that right."
-        return f"{name} was opened, filled in, and its buttons were pressed. {when}, its script broke off with {broken['what']}{code}. Put that right."
+        return f"{name} was opened, filled in, and its buttons were pressed. {when}, its script broke off with {broken['what']}{code}. {_too_early(lines, line) if at == "" and "of null" in broken["what"] else ""}Put that right."
     if not hint:
         return ""
     if told["deaf"]:

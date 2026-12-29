@@ -27,6 +27,9 @@ NOT_MADE = "it says that a file was made, but there is no such file: only an act
 # Said of an answer that names such a file. Whether the answer tells it rightly the model judges, not a list of words.
 NOT_THERE = ("(Note of the program, not of the person: there is no {names}, on this computer or on any other: it was never made or is gone. Answer the "
              "person anew with that in mind, in the same form. If your answer says so already, send it once more as it is.)")
+# The same while a new plan for that file waits: starts like NOT_THERE, so it is told to the model the same way.
+NOT_THERE_YET = ("(Note of the program, not of the person: there is no {names} yet: the last try failed, and the plan that waits makes it only after a yes of "
+                 "the person. Answer the person anew with that in mind, in the same form. If your answer says so already, send it once more as it is.)")
 NO_FILE_YET = {
     "ru": "Файла пока нет: я его ещё не сделал.",
     "de": "Die Datei gibt es noch nicht: Ich habe sie noch nicht erstellt.",
@@ -147,23 +150,24 @@ def _done_lately(project: str) -> List[Dict[str, Any]]:
 
 def never_came(project: str, reply: str) -> str:
     """What the model hears when its answer names a file that a plan of the last day was to make and that is not there;
-    "" for any other answer. A plan that still waits may speak of its file."""
+    "" for any other answer. A plan that waits may speak of its file, unless a try at it has failed already."""
     conn = dbi.db_conn(project)
     try:
         rows = conn.execute("SELECT status, actions_json FROM action_sets WHERE ts>=? AND status IN ('done','failed','canceled','pending','planned')",
                             (time.time() - LATELY,)).fetchall()
     finally:
         conn.close()
-    wished: Dict[bool, set] = {True: set(), False: set()}
+    wished: Dict[bool, set] = {True: set(), False: set()}  # by whether the plan still waits
     for row in rows:
         for action in json.loads(row["actions_json"] or "[]"):
             names = (action.get("args") or {}).get(MAKES.get(action.get("name"), "")) or []
             wished[row["status"] in ("pending", "planned")] |= {Path(str(name)).name for name in ([names] if isinstance(names, str) else names)}
-    missing = [name for name in sorted(wished[False] - wished[True]) if "." in name
+    missing = [name for name in sorted(wished[False]) if "." in name
                and re.search(rf"(?<![\w.\-]){re.escape(name.casefold())}(?![\w\-]|\.\w)", reply.casefold())]
     there = {path.name.casefold() for path in _persons_files(project)} if missing else set()
     missing = [name for name in missing if name.casefold() not in there]
-    return NOT_THERE.format(names=", ".join(missing)) if missing else ""
+    waits = [name for name in missing if name in wished[True]]
+    return (NOT_THERE_YET if waits else NOT_THERE).format(names=", ".join(waits or missing)) if missing else ""
 
 
 def already_continued(project: str) -> set:

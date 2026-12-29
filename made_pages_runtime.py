@@ -113,8 +113,25 @@ def shown(page: Path, path: str, language: str) -> str:
     return text[:at] + bridge + text[at:]
 
 
+# Seen on 29.12.2026: a date asked for as text, «2026-08-03». Typed as people write it, 3.8.2026, the program beside the
+# page left the entry out without a word. The field of the browser shows the date as at home and always sends the same form.
+_FIELD = re.compile(r"<input\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>", re.I)
+_TEXT_TYPE = re.compile(r"\stype\s*=\s*([\"']?)text\1(?=[\s/>])", re.I)
+_SHOWS = re.compile(r"\splaceholder\s*=\s*[\"']?\D{0,8}(?:(\d{4}-\d\d-\d\d)|(\d\d:\d\d))(?=[\"'/>]|\s+[^\s\"'=]+=)", re.I)
+
+
+def _own_kind(field: "re.Match[str]") -> str:
+    text = field[0]
+    seen = _SHOWS.search(text)
+    if not seen or re.search(r"\stype\s*=", text, re.I) and not _TEXT_TYPE.search(text):
+        return text
+    kind = "date" if seen[1] else "time"
+    return _TEXT_TYPE.sub(f' type="{kind}"', text, count=1) if _TEXT_TYPE.search(text) else f'{text[:6]} type="{kind}"{text[6:]}'
+
+
 def dressed(text: str) -> str:
     """A new page with what a phone needs to show it at a readable size, and a plain look when it brought none of its own."""
+    text = _FIELD.sub(_own_kind, text)
     small = text.lower()
     new = ("" if "charset" in small else '<meta charset="utf-8">\n') + (
         "" if re.search(r"name\s*=\s*[\"']?viewport", small) else '<meta name="viewport" content="width=device-width, initial-scale=1">\n') + ("" if _LOOKS.search(text) else LOOK)

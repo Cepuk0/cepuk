@@ -145,14 +145,19 @@ def numbers_as_text(path: Path) -> str:
         sheets = _rows(path)
     except Exception:  # noqa: BLE001 - whether it can be opened is seen elsewhere
         return ""
+    found = []
     for name, rows in sheets.items():
         for column in range(max(map(len, rows), default=0)):
             values = [row[column] for row in rows[1:] if column < len(row) and row[column] not in (None, "")]
             words = [value for value in values if isinstance(value, str) and _SAID_NUMBER.fullmatch(value.strip())]
             if words and len(words) * 2 > len(values) and not all(_A_MONTH.fullmatch(value.strip()) for value in words):
-                return (f"In the sheet «{name}» the numbers of column {column + 1} are text, such as {words[0]!r}: nobody can count with them "
-                        "there. Write numbers into the cells, and the unit and the places by the cell alone: cell.number_format = \"0.00\", a plain text that needs no import.")
-    return ""
+                found.append((name, column + 1, words[0]))
+    if not found:
+        return ""
+    name, column, word = found[0]
+    more = "".join(f", and so are those of column {column} in the sheet «{name}», such as {word!r}" for name, column, word in found[1:4])
+    return (f"In the sheet «{name}» the numbers of column {column} are text, such as {word!r}{more}: nobody can count with them "
+            "there, and a chart of them stays empty. Write numbers into the cells, and the unit and the places by the cell alone: cell.number_format = \"0.00\", a plain text that needs no import.")
 
 
 def _month(value: Any) -> Optional[Tuple[int, int]]:

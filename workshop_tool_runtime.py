@@ -333,6 +333,8 @@ def tool_workshop(project: str, task: str, files: Optional[List[str]] = None, ma
             made_pages_runtime.hand_over(old, _get_root(project, "files") / new)
         by_heart = _by_heart(folder, done, makes, given, "\n".join([said or task, *(before or [])])) if done["ok"] else []
     words = done["words"][:MOST_WORDS]
+    if done.get("partly"):
+        words = _WORDS.get(language, _WORDS["en"])["partly"].format(name=", ".join(makes))
     if not makes:
         words = made_files_runtime.without_made_up_file(project, words, language)
     log.info("workshop: ok=%s after %d runs, %s", done["ok"], done["runs"], paths or "no file")
@@ -354,6 +356,8 @@ _WORDS = {
            "failed": "Не получилось. Попыток запустить программу: {runs}, верного результата нет, файлов я не оставил.",
            "error": "Последняя ошибка: {error}",
            "stopped": "Остановил работу в мастерской, файлов от неё не осталось.",
+           "partly": "Готова только часть. Страница {name} работает: записывает, показывает и хранит твои записи. А файл из них она пока не делает, программа для "
+                     "этого у меня не получилась, и кнопка файла скажет об этом. Записывать можно уже сейчас. Напиши «допиши файл к странице {name}», и я попробую ещё раз.",
            "smaller": "Попробуй дать мне задачу по частям, начиная с самой простой."},
     "de": {"earlier": "vorige Fassung",
            "aside": "Die neue Fassung steht an der Stelle der vorigen. Die vorige liegt daneben, im Ordner „{folder}“.",
@@ -365,6 +369,8 @@ _WORDS = {
            "failed": "Das ist mir nicht gelungen. Das Programm lief {runs} Mal, ein richtiges Ergebnis gibt es nicht, und Dateien habe ich keine hinterlassen.",
            "error": "Der letzte Fehler: {error}",
            "stopped": "Ich habe die Arbeit in der Werkstatt angehalten, Dateien sind davon keine geblieben.",
+           "partly": "Nur ein Teil ist fertig. Die Seite {name} geht: Sie nimmt deine Einträge auf, zeigt und behält sie. Eine Datei macht sie daraus noch nicht, das "
+                     "Programm dafür ist mir nicht gelungen, und der Knopf dafür sagt das auch. Eintragen kannst du schon jetzt. Schreib „ergänze die Datei in der Seite {name}“, dann versuche ich es noch einmal.",
            "smaller": "Gib mir die Aufgabe am besten in Teilen, mit dem einfachsten zuerst."},
     "en": {"earlier": "earlier version",
            "aside": "The new version is in the place of the earlier one. The earlier one lies beside it, in the folder “{folder}”.",
@@ -376,6 +382,8 @@ _WORDS = {
            "failed": "I did not manage it. The program ran {runs} times, there is no right result, and I left no files.",
            "error": "The last error: {error}",
            "stopped": "I stopped the work in the workshop, it left no files.",
+           "partly": "Only a part is done. The page {name} works: it takes your entries, shows and keeps them. It does not make a file out of them yet, I did not manage "
+                     "the program for that, and its button will say so. You can write in your entries already. Write “add the file to the page {name}” and I will try again.",
            "smaller": "Try giving me the task in parts, the simplest one first."},
 }
 

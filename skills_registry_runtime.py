@@ -741,6 +741,16 @@ def understanding_rules() -> str:
     return "\n".join(lines) + "\n"
 
 
+def _asked_again(text: str, context: str) -> bool:
+    """Whether the person has said just this before, in the last turns of the talk (one per line, «who: words»).
+    The very last line has had no answer yet: there it is this message itself, when it was written down already."""
+    def plain(words: str) -> str:
+        return " ".join(re.findall(r"\w+", words.casefold()))
+
+    said = plain(text)
+    return bool(said) and any(plain(line.partition(":")[2]) == said for line in str(context or "").splitlines()[:-1])
+
+
 def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
     """One prompt: the whole registry in human words + the rules + the context + the message.
 
@@ -749,6 +759,8 @@ def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
     import attachments_runtime
     import context_runtime
 
+    if window_look_runtime.lent() and _asked_again(text, context):
+        context = ""  # the answer did not help, and read once more it leads the model away from the window
     file_came_along = any(attachments_runtime._get_file_type(path) != "audio"
                           for path in context_runtime._attachment_paths(text))
     if small_model_runtime.active():

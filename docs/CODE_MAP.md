@@ -1,7 +1,7 @@
 # Code map of Cepuk
 
 Written by a program from the sources; do not edit it by hand.
-Fingerprint of the sources: 8ca56eb0f116
+Fingerprint of the sources: a38755b953be
 
 ## action_execution_runtime (99 lines)
 Runs a stored action set: checks that it may run, then does its actions one by one.
@@ -475,7 +475,7 @@ Used by: context_runtime, nightly_review_runtime, routes.chat_routes, semantic_w
 - The owner had to say it again: the lesson counts one more violation. `note_lesson_repeated(project, lesson_id)` — correction_lesson_runtime.py:308
 - Learn from one message of the owner: the id of the lesson it touched, 0 when none. `observe_owner_turn(project, user_id, message, session_id, previous_answer, ask)` — correction_lesson_runtime.py:320
 
-## data_oddities_runtime (220 lines)
+## data_oddities_runtime (225 lines)
 Looks over the rows of a table for what spoils a count: doubled rows, empty cells, one thing written in several ways.
 
 Used by: workshop_runtime
@@ -483,9 +483,9 @@ Used by: workshop_runtime
 - What is odd in rows whose first full one holds the names of the columns. `of_rows(rows)` — data_oddities_runtime.py:99
 - How a table that is plain text has to be read, for the program that will read it; "" for other files. `form_of(path)` — data_oddities_runtime.py:124
 - What is wrong with a made table whose numbers are only words, so that nobody can count with them. `numbers_as_text(path)` — data_oddities_runtime.py:140
-- What is wrong with the order of the months in a made table. A program that sorts their names puts April before March. `months_astray(path, entered)` — data_oddities_runtime.py:183
-- A program has only the English names of the months at hand, whatever language the person speaks. `months_in_english(path, language)` — data_oddities_runtime.py:198
-- What is odd in a table, in words for the model; "" for other files and where nothing can be said. `of_file(path)` — data_oddities_runtime.py:212
+- What is wrong with the order of the months in a made table. A program that sorts their names puts April before March. `months_astray(path, entered)` — data_oddities_runtime.py:188
+- A program has only the English names of the months at hand, whatever language the person speaks. `months_in_english(path, language)` — data_oddities_runtime.py:203
+- What is odd in a table, in words for the model; "" for other files and where nothing can be said. `of_file(path)` — data_oddities_runtime.py:217
 
 ## engine_memory_runtime (82 lines)
 Keeps the program of the model (Ollama) from filling the memory of a small computer.
@@ -781,25 +781,25 @@ Used by: chat_llm_runtime, chat_multi_request_runtime, planner_runtime
 
 - `own_skills` names what the program does itself: the model may then answer with mode `llm_auto(project, user_id, session_id, context_path, message, app_obj, ui_language, asked_to_act, own_skills, done_already, look)` — llm_runtime.py:354
 
-## made_files_runtime (321 lines)
+## made_files_runtime (325 lines)
 Files that an answer brings: which ones the person can download, and whether a file it tells of is really there.
 
 Used by: chat_exec_runtime, chat_jobs_runtime, infra.tool_runtime, llm_runtime, plan_answer_runtime, program_run_runtime, routes.basic_routes, table_tool_runtime, workshop_tool_runtime
 
-- `card(root, path)` — made_files_runtime.py:81
-- The files of the person that these words name. Of two files with one name the newer one is meant. `named_in(project, words)` — made_files_runtime.py:113
-- The files to put under an answer: those it made, and those of the person that it names. `files_of(project, result, message)` — made_files_runtime.py:124
-- What the model hears when its answer names a file that a plan of the last day was to make and that is not there; `never_came(project, reply)` — made_files_runtime.py:148
-- The tables from which a new one was made: the talk has gone on with that one. `already_continued(project)` — made_files_runtime.py:169
-- The file this program made last, when it is still there. `last_made(project)` — made_files_runtime.py:175
-- Where the file lies that a model names without its folder; as it was said when no file has that name. `place_of(project, said)` — made_files_runtime.py:184
-- The last table that was made from this one, or from one made from it; "" when there is none. `newest_from(project, source)` — made_files_runtime.py:196
-- What is wrong with words about a file that this answer did not make, said to the model. `not_made(project)` — made_files_runtime.py:228
-- The words about what was done, and where on this computer the made files lie. `with_the_place(project, calls, reply, language)` — made_files_runtime.py:235
-- The files to put under an answer that is shown again, when the chat is opened anew. `said_before(project, reply, message)` — made_files_runtime.py:249
-- What the model knows of the file made last: where it is, and how the person comes to it. `model_rule(project)` — made_files_runtime.py:256
-- True when the words tell of a file as made, and it is not there. `tells_of_no_file(project, text)` — made_files_runtime.py:302
-- The words without the file that is not there, and the truth in its place; other words stay as they are. `without_made_up_file(project, text, language)` — made_files_runtime.py:307
+- `card(root, path)` — made_files_runtime.py:84
+- The files of the person that these words name. Of two files with one name the newer one is meant. `named_in(project, words)` — made_files_runtime.py:116
+- The files to put under an answer: those it made, and those of the person that it names. `files_of(project, result, message)` — made_files_runtime.py:127
+- What the model hears when its answer names a file that a plan of the last day was to make and that is not there; `never_came(project, reply)` — made_files_runtime.py:151
+- The tables from which a new one was made: the talk has gone on with that one. `already_continued(project)` — made_files_runtime.py:173
+- The file this program made last, when it is still there. `last_made(project)` — made_files_runtime.py:179
+- Where the file lies that a model names without its folder; as it was said when no file has that name. `place_of(project, said)` — made_files_runtime.py:188
+- The last table that was made from this one, or from one made from it; "" when there is none. `newest_from(project, source)` — made_files_runtime.py:200
+- What is wrong with words about a file that this answer did not make, said to the model. `not_made(project)` — made_files_runtime.py:232
+- The words about what was done, and where on this computer the made files lie. `with_the_place(project, calls, reply, language)` — made_files_runtime.py:239
+- The files to put under an answer that is shown again, when the chat is opened anew. `said_before(project, reply, message)` — made_files_runtime.py:253
+- What the model knows of the file made last: where it is, and how the person comes to it. `model_rule(project)` — made_files_runtime.py:260
+- True when the words tell of a file as made, and it is not there. `tells_of_no_file(project, text)` — made_files_runtime.py:306
+- The words without the file that is not there, and the truth in its place; other words stay as they are. `without_made_up_file(project, text, language)` — made_files_runtime.py:311
 
 ## made_formulas_runtime (166 lines)
 Looks over the formulas of a table that a program has written, and puts their results beside them.
@@ -811,27 +811,27 @@ Used by: made_pages_runtime, program_run_runtime, workshop_runtime, workshop_too
 - What a person would not see in a made table, because a chart lies on it or has no axes, for the model that wrote the program. `hidden(path)` — made_formulas_runtime.py:125
 - Puts the results of the formulas into the file, for everything that shows a table and cannot count. `with_results(path)` — made_formulas_runtime.py:159
 
-## made_pages_runtime (367 lines)
+## made_pages_runtime (384 lines)
 A page that Cepuk made is more than a picture of one: what the person writes into it stays, and a program beside it makes real files out of that.
 
 Used by: page_trial_runtime, program_run_runtime, routes.files_routes, workshop_runtime, workshop_tool_runtime
 
 - The page as the browser gets it. One that keeps nothing and starts nothing stays as it is. `shown(page, path, language)` — made_pages_runtime.py:98
-- A new page with what a phone needs to show it at a readable size, and a plain look when it brought none of its own. `dressed(text)` — made_pages_runtime.py:116
-- `may(page, secret)` — made_pages_runtime.py:125
-- One entry is kept, or taken away without a value. What another device changed since this page saw it is not written over. `keep(page, key, value, seen)` — made_pages_runtime.py:130
-- `same(page, seen)` — made_pages_runtime.py:148
-- The program beside the page works with what the page hands to it. An update may have taken the closed Python along: then it is got again. `run(project, root, page, program, data, language)` — made_pages_runtime.py:152
-- The programs a page starts. `programs_of(text)` — made_pages_runtime.py:202
-- How the entries of an example of page.json name their values. `names_in(example)` — made_pages_runtime.py:208
-- What the model has to hear about the buttons of its page. `programs`: what lies beside it, by name; `wanted`: a file `wrong_in(text, name, programs, wanted)` — made_pages_runtime.py:243
-- Every date in the text written as a date field of a page sends it, so that two texts can be compared. `one_way(text)` — made_pages_runtime.py:278
-- The example of page.json in the forms that a browser really sends, "" when it has them already. `page`: the text of `as_sent(example, page, sends)` — made_pages_runtime.py:296
-- The model tried its program with an example of page.json that names the values otherwise than its page does. That is `other_names(text, name, programs, example)` — made_pages_runtime.py:329
-- Where there is but one button to add an entry and to make the file, it changes its meaning, and after a reload the `one_button(text, name, programs)` — made_pages_runtime.py:340
-- The programs of a page of the person, which have to go along when it is changed. `beside(page)` — made_pages_runtime.py:351
-- How the data looks that the person has written into this page already. `what_it_keeps(page)` — made_pages_runtime.py:357
-- The new version of a page begins with the data of the old one. `hand_over(old, new)` — made_pages_runtime.py:363
+- A new page with what a phone needs to show it at a readable size, and a plain look when it brought none of its own. `dressed(text)` — made_pages_runtime.py:132
+- `may(page, secret)` — made_pages_runtime.py:142
+- One entry is kept, or taken away without a value. What another device changed since this page saw it is not written over. `keep(page, key, value, seen)` — made_pages_runtime.py:147
+- `same(page, seen)` — made_pages_runtime.py:165
+- The program beside the page works with what the page hands to it. An update may have taken the closed Python along: then it is got again. `run(project, root, page, program, data, language)` — made_pages_runtime.py:169
+- The programs a page starts. `programs_of(text)` — made_pages_runtime.py:219
+- How the entries of an example of page.json name their values. `names_in(example)` — made_pages_runtime.py:225
+- What the model has to hear about the buttons of its page. `programs`: what lies beside it, by name; `wanted`: a file `wrong_in(text, name, programs, wanted)` — made_pages_runtime.py:260
+- Every date in the text written as a date field of a page sends it, so that two texts can be compared. `one_way(text)` — made_pages_runtime.py:295
+- The example of page.json in the forms that a browser really sends, "" when it has them already. `page`: the text of `as_sent(example, page, sends)` — made_pages_runtime.py:313
+- The model tried its program with an example of page.json that names the values otherwise than its page does. That is `other_names(text, name, programs, example)` — made_pages_runtime.py:346
+- Where there is but one button to add an entry and to make the file, it changes its meaning, and after a reload the `one_button(text, name, programs)` — made_pages_runtime.py:357
+- The programs of a page of the person, which have to go along when it is changed. `beside(page)` — made_pages_runtime.py:368
+- How the data looks that the person has written into this page already. `what_it_keeps(page)` — made_pages_runtime.py:374
+- The new version of a page begins with the data of the old one. `hand_over(old, new)` — made_pages_runtime.py:380
 
 ## main (4 lines)
 The entry point of the server: ``uvicorn main:app``.
@@ -1245,16 +1245,16 @@ Used by: semantic_writeback_runtime
 - The model call, resolved at call time through the module that owns the transport, `ollama_chat(messages)` — owner_facts_update_runtime.py:20
 - `add_new=False`: the statement is already kept in the person's own words, only what it `update_owner_facts(project, user_id, user_msg)` — owner_facts_update_runtime.py:74
 
-## page_trial_runtime (256 lines)
+## page_trial_runtime (267 lines)
 A page that the workshop has written is opened and used before a person gets it: its fields are filled in, its buttons pressed, and it is opened a second time.
 
 Used by: workshop_runtime
 
 - Whether pages can be tried here. The engine is got once; without internet it just is not there. `make_ready(load)` — page_trial_runtime.py:54
 - None: nothing is known. Else "errors", "runs", "sent" (the last call of a program, for each of the two people), "deaf", … `tried(text, language)` — page_trial_runtime.py:116
-- What the model has to hear after the trial of its page. `hint`: what is only likely to be wrong. `wrong_in(text, name, told, hint)` — page_trial_runtime.py:203
-- What is wrong with a page whose script cannot even be read. It comes before all else: what it lacks can only be seen when it runs. `cannot_run(text, name, told)` — page_trial_runtime.py:248
-- What the page really hands to its program, once with words in its fields and once with numbers. `sends(told, program)` — page_trial_runtime.py:254
+- What the model has to hear after the trial of its page. `hint`: what is only likely to be wrong. `wrong_in(text, name, told, hint)` — page_trial_runtime.py:214
+- What is wrong with a page whose script cannot even be read. It comes before all else: what it lacks can only be seen when it runs. `cannot_run(text, name, told)` — page_trial_runtime.py:259
+- What the page really hands to its program, once with words in its fields and once with numbers. `sends(told, program)` — page_trial_runtime.py:265
 
 ## panel_runtime (773 lines)
 The wall panel: one calm page for the old kitchen tablet, and the small JSON it refreshes from.
@@ -1672,7 +1672,7 @@ Used by: action_status_runtime, chat_conversation_router_runtime, chat_multi_req
 - Answer a chat message about the shopping list, or None if it is not about it. `handle_shopping_request(raw_msg, project, user_id, session_id, cpath, llm_call, show_list)` — shopping_list_runtime.py:1216
 - Apply the answer of a pending row of the list code. `apply_shopping_confirmation(project, user_id, answer, session_id, language, llm_call)` — shopping_list_runtime.py:1322
 
-## skills_registry_runtime (949 lines)
+## skills_registry_runtime (961 lines)
 The skills registry as data + one model-based understanding of a message.
 
 Used by: context_runtime, llm_runtime, mesh_chat_runtime, plugin_runtime, prompt_start_runtime, routes.chat_routes, weather_runtime
@@ -1682,9 +1682,9 @@ Used by: context_runtime, llm_runtime, mesh_chat_runtime, plugin_runtime, prompt
 - The skills this home really has now. An entry may name in ``needs`` a check of what it `available_skills()` — skills_registry_runtime.py:587
 - True when the message names one of these skills by a WHOLE word of its name or `names_a_skill(text, names)` — skills_registry_runtime.py:650
 - What every such prompt begins with, whatever the message: the registry in human words. `understanding_rules()` — skills_registry_runtime.py:719
-- The model maps a message onto registry skills and slots; it gets one re-ask. `understand(text, context, llm_call, budget_seconds, language)` — skills_registry_runtime.py:862
-- The skills of this home in human words, one after another; `names` limits which. `skill_labels(language, names)` — skills_registry_runtime.py:933
-- The «what can I do» line, built from the registry on every call — add an `skill_hint(language)` — skills_registry_runtime.py:940
+- The model maps a message onto registry skills and slots; it gets one re-ask. `understand(text, context, llm_call, budget_seconds, language)` — skills_registry_runtime.py:874
+- The skills of this home in human words, one after another; `names` limits which. `skill_labels(language, names)` — skills_registry_runtime.py:945
+- The «what can I do» line, built from the registry on every call — add an `skill_hint(language)` — skills_registry_runtime.py:952
 
 ## skills_runtime (144 lines)
 Finds the skill folder that fits a message and gives its instructions to the model.
@@ -2071,21 +2071,21 @@ Used by: chat_jobs_runtime, llm_runtime, routes.chat_routes, skills_registry_run
 - `look()` — window_look_runtime.py:167
 - The window in words: first what it is and where the cursor stands, then part by part. `told(seen)` — window_look_runtime.py:238
 
-## workshop_runtime (1307 lines)
+## workshop_runtime (1396 lines)
 The workshop: Cepuk solves a task by writing a program, running it, looking at what came out, and putting it right.
 
 Used by: llm_runtime, program_run_runtime, workshop_tool_runtime
 
-- Whether a file can have this name, on every system. `is_a_name(said)` — workshop_runtime.py:234
-- The program as the person gets it. One that prints nothing, or waits by itself already, stays as it is. `stays_open(program)` — workshop_runtime.py:250
-- A copy for the program. What is packed is packed anew without pressing: the closed Python unpacks slowly. Text `put_in(source, folder)` — workshop_runtime.py:260
-- How a file begins, as text; what is no text is named as such. `beginning(path, room)` — workshop_runtime.py:324
-- The numbers in the words that stand nowhere in what was given or printed, not even with more places. `from_nowhere(words, seen)` — workshop_runtime.py:668
-- Numbers that the words give to somebody else than the program did: (number, the name said, the line printed). Only `mixed_up(words, printed)` — workshop_runtime.py:706
-- The programs that the pages start. `beside_the_pages(folder, makes)` — workshop_runtime.py:734
-- Solve the task in the empty `folder`. "ok", "words" for the person, "error": the last thing that went wrong, `work(folder, said, task, files, makes, language, tell, chat, before)` — workshop_runtime.py:1019
+- Whether a file can have this name, on every system. `is_a_name(said)` — workshop_runtime.py:247
+- The program as the person gets it. One that prints nothing, or waits by itself already, stays as it is. `stays_open(program)` — workshop_runtime.py:263
+- A copy for the program. What is packed is packed anew without pressing: the closed Python unpacks slowly. Text `put_in(source, folder)` — workshop_runtime.py:273
+- How a file begins, as text; what is no text is named as such. `beginning(path, room)` — workshop_runtime.py:337
+- The numbers in the words that stand nowhere in what was given or printed, not even with more places. `from_nowhere(words, seen)` — workshop_runtime.py:681
+- Numbers that the words give to somebody else than the program did: (number, the name said, the line printed). Only `mixed_up(words, printed)` — workshop_runtime.py:734
+- The programs that the pages start. `beside_the_pages(folder, makes)` — workshop_runtime.py:762
+- Solve the task in the empty `folder`. "ok", "words" for the person, "error": the last thing that went wrong, `work(folder, said, task, files, makes, language, tell, chat, before)` — workshop_runtime.py:1085
 
-## workshop_tool_runtime (402 lines)
+## workshop_tool_runtime (410 lines)
 The tool workshop: takes a task from the talk into the workshop, and brings back the words and the files.
 
 Used by: action_format_runtime, llm_runtime, program_run_runtime, small_model_runtime, thinking_loop_runtime, tool_validation_runtime
@@ -2100,5 +2100,5 @@ Used by: action_format_runtime, llm_runtime, program_run_runtime, small_model_ru
 - Whether nothing is wrong with the plan but perhaps the names of what the person gets. `only_a_name(wrong)` — workshop_tool_runtime.py:199
 - A program or page that the model only wrote down, a new one or one from the workshop, said to the model; "" when `untried(project, actions, said)` — workshop_tool_runtime.py:204
 - Does the work and tells in JSON what came out; ValueError when it could not even begin. `tool_workshop(project, task, files, makes, said, language, before)` — workshop_tool_runtime.py:312
-- `will_do(args, language)` — workshop_tool_runtime.py:383
-- What the workshop has to say to the person, and honestly so when nothing came out. `was_done(output, language)` — workshop_tool_runtime.py:390
+- `will_do(args, language)` — workshop_tool_runtime.py:391
+- What the workshop has to say to the person, and honestly so when nothing came out. `was_done(output, language)` — workshop_tool_runtime.py:398

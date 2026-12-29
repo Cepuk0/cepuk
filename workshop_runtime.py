@@ -161,6 +161,8 @@ TELL_THE_RESULT = ("the answer itself first, with the names, the numbers and the
 # A program that asks has no result yet: what it printed was only a trial, and a small model told the person about that.
 TELL_WHAT_IT_DOES = ("in two or three sentences what the program does for the person, what to type in when it asks, and what else one has to know to use it. "
                      "The person has not used it yet, so there is no result: nothing about your example or about how you checked it. Speak to the person directly.")
+# Seen on 29.12.2026: «the page keeps it in the storage of the phone». It does not (made_pages_runtime.shown).
+TELL_ABOUT_A_PAGE = TELL_WHAT_IT_DOES + " What the page keeps of the entries lies on this computer, not on the phone."
 STILL_ODD = ("This was found in the data:\n{odd}\nGo through it point by point: which lines of your program take care of it? Where there are "
              "none, it was not done: put them in, or tell the person that it was not done.")
 NOTHING_TYPED = ("The program is not wrong here: it asked, and no more lines were typed in for it. Keep it, and answer only with a block "
@@ -199,6 +201,12 @@ UNTRIED = ("The person gets {names}, and in this form it has not run yet, only y
 STILL_BAD = "Your last program ended with an error, so the result is not there yet. Answer with the change or the corrected program."
 NOT_THERE_YET = "Not there yet: {names}. {there} Write it next, the whole of it in a block with its name."
 PUT_RIGHT_FIRST = "If something in this is wrong, put that right first."
+STAYS_FOR_NOW = "{program} runs and makes its file. It is saved and stays as it is for now: do not write it again and change nothing in it."
+LEAVE_IT = "Leave the program for now. The page is of use to the person without it as well: it takes the entries, keeps them and shows them. So the page comes first now."
+STILL_BROKEN = "{names} ended with an error when it ran last, so the person would get no file by it. Put that right with a change, or write it anew in a simpler way."
+WRITTEN_OVER = ("Of the entries, {lost} came into the program but cannot be found in «{name}», although {there} can: later lines of the program write into the same cells. "
+                "Give the second table a sheet of its own: second = wb.create_sheet(\"Summary\"), write its head and its rows there from row 1 on, "
+                "and let the chart take its numbers from that sheet: Reference(second, ...).")
 MISSING = "Not done yet: {names} is not in the folder, or is no real file of its kind. What is there: {there}. Write the program that makes it, or the block with its name."
 NO_MORE_RUNS = ("There is no time for another run. If what lies in the folder does what the person asked for, answer with DONE: and your words{language}, and say "
                 "honestly what is not checked or does not work yet. If it is of no use like this, answer with CANNOT: and what it failed at.")
@@ -216,6 +224,11 @@ _NAME_ABOVE = re.compile(r"\s*([^\n]+?)[ \t]*\n(?=[ \t]*<{5,})")
 _TOO_EARLY = re.compile(r"^[ \t]*```|^[ \t*#]*(?:DONE|CANNOT)\b", re.M)
 _NAMED = re.compile(r"^(?:file)?(?:name|title|path)\s*[=:]\s*", re.I)
 _NUMBER = re.compile(r"(?<![\w.,])\d+(?:[   ']\d{3})*(?:[.,]\d+)*(?![\w])")
+_FOR_INSTANCE = re.compile(r"(?:\bz\.\s?B\.|\bzum Beispiel|\be\.\s?g\.|\bfor (?:example|instance)|\bнапример|\bнапр\.)(?:(?![.;!?]\s)[^)\n]){0,200}", re.I)
+_NEXT_SENTENCE = re.compile(r"(?<=[.!?])(?<!\bB\.)(?<!\bg\.)(?<!\d\.)(?<!напр\.)[ \t]+(?=[^\W\d_a-zа-яёäöü]|[*`„«\"“(])")
+_BEHIND_THE_PAGE = re.compile(r"\bpage\.json\b|\bcepuk\s*\.\s*run\b|\bwindow\.cepuk\b|\blocalStorage\b|\bJSON\b", re.I)
+_A_PROGRAM = re.compile(r"\b[\w-]+\.py\b", re.I)
+_BY_THE_BUTTON = re.compile(r"button|knopf|knöpf|schaltfläche|drück|klick|кноп|нажм|нажат|press|click|\btap", re.I)
 _SAMPLE = re.compile(r"^[ \t]*(?:\(here stands your whole program\)|the (?:old|new) lines)[ \t]*\n", re.M)  # copied from HOW along with the form
 _ASKS_FOR_MORE = "EOF when reading a line"
 _SAFE_NAME = re.compile(r"[^\\/:*?\"<>|\x00-\x1f]{1,120}")
@@ -686,6 +699,21 @@ def from_nowhere(words: str, seen: str) -> List[str]:
     return list(dict.fromkeys(strange))
 
 
+def _words_of_a_page(words: str, seen: str, made_by_it: Sequence[str]) -> str:
+    """What a model says of its page, without the sentences that are of no use to the person: about what lies behind the page, with numbers
+    that nobody worked out, or of a file as if it were there before the button is pressed. A small model that has to write such words anew
+    writes worse ones. "" when nothing is left."""
+    lines = []
+    for line in words.splitlines():
+        kept = [one for one in _NEXT_SENTENCE.split(line) if not _BEHIND_THE_PAGE.search(one) and not (_A_PROGRAM.search(one) and not _BY_THE_BUTTON.search(one)) and not from_nowhere(_FOR_INSTANCE.sub(" ", one), seen)
+                and (_BY_THE_BUTTON.search(one) or not any(name in one for name in made_by_it))]
+        if kept or not line.strip():
+            lines.append(" ".join(kept))
+    while lines and (not lines[-1].strip() or re.search(r":\W*$", lines[-1])):  # a head with nothing below it any more
+        lines.pop()
+    return "\n".join(lines).strip()
+
+
 def _where_from(strange: List[str], program: str, tongue: str) -> str:
     """What the model is asked about such numbers. One that its program takes as given is not to be hidden: the person can check it."""
     others = from_nowhere(" ".join(strange), program)
@@ -757,6 +785,19 @@ def _wrong_pages(folder: Path, makes: Sequence[str], wanted: Optional[bool], lan
         found.append((told and page_trial_runtime.wrong_in(page, name, told, hint=True)) or made_pages_runtime.other_names(page, name, programs, text(made_pages_runtime.DATA))
                      or made_pages_runtime.one_button(page, name, programs) or _with_real(folder, program, name, sends) or _as_sent(folder, program, page, sends))
     return " ".join(filter(None, found))
+
+
+def _of_use_alone(folder: Path, makes: Sequence[str], language: str) -> bool:
+    """Whether the pages do all but make the file: they were really opened and used, and nothing in them broke or stayed deaf."""
+    pages = _pages(makes)
+    if not pages or len(pages) < len(makes) or not all((folder / name).is_file() for name in pages):
+        return False
+    for name in pages:
+        page = (folder / name).read_text(encoding="utf-8", errors="replace")
+        told = page_trial_runtime.tried(page, language)
+        if not told or page_trial_runtime.wrong_in(page, name, told) or made_pages_runtime.wrong_in(page, name, {}):
+            return False
+    return True
 
 
 def _reads_the_page(folder: Path, there: Sequence[str]) -> str:
@@ -910,9 +951,34 @@ def _left_out(path: Path, printed: str) -> str:
             "filled in, or its formula gives something else. In a loop the number of the row has to grow, and its beginning is set before the loop. Every name needs a row of its own, with all its values in that row.") if lost else ""
 
 
+def _written_over(folder: Path, path: Path) -> str:
+    """Entries of the page that are gone from the table because a second table was written over the first."""
+    if path.suffix.lower() not in (".xlsx", ".xlsm") or not (folder / made_pages_runtime.DATA).is_file():
+        return ""
+    try:
+        entries = json.loads((folder / made_pages_runtime.DATA).read_text(encoding="utf-8", errors="replace"))
+    except ValueError:
+        return ""
+    entries = [one for one in entries if isinstance(one, dict)] if isinstance(entries, list) else []
+    cells = {cell.strip() for line in beginning(path, 200_000).splitlines() for cell in line.split("\t")}
+    # A field counts whose words are different in every entry and that the table shows as they are, at least once.
+    for field in entries[0] if len(entries) > 1 else ():
+        words = [str(one.get(field) or "").strip() for one in entries]
+        if len(set(words)) < len(words) or not all(re.match(r"[^\W\d]", word) for word in words):
+            continue
+        lost = [word for word in words if word not in cells]
+        if lost and len(lost) < len(words):
+            return WRITTEN_OVER.format(lost=", ".join(f"«{word[:40]}»" for word in lost[:3]), name=path.name,
+                                       there=", ".join(f"«{word[:40]}»" for word in words if word in cells)[:120])
+    return ""
+
+
 def _seen_in(folder: Path, new: Sequence[str], printed: str = "") -> List[str]:
     """What can be seen of itself in the files that a program made, and what a person would stumble over."""
     fakes = [name for name in new if name.lower().endswith(NO_TEXT) and not _is_real(folder / name)]
+    for name in new:
+        if name not in fakes and not made_formulas_runtime.total_off(folder / name) and (said := _written_over(folder, folder / name)):
+            return [said]  # all the rest that looks wrong there comes from that
     return [NO_REAL_FILE.format(name=name) for name in fakes] + [said for look in (
         data_oddities_runtime.numbers_as_text, lambda path: _astray(folder, path), made_formulas_runtime.faults, made_formulas_runtime.hidden, made_formulas_runtime.total_off, lambda path: _left_out(path, printed)) for name in new if name not in fakes and (said := look(folder / name))]
 
@@ -1051,15 +1117,16 @@ def work(folder: Path, said: str, task: str, files: Sequence[Path], makes: Seque
     is_it_right = LOOK_AT_IT.replace("{language}", tongue).replace("{said}", f" («{said[:1000]}»)" if said else "")
     look = (STILL_ODD.format(odd=found) + "\n\n" if found.count("\n") else "") + is_it_right
     # A page that nothing of the person goes into is there to be used; made from their rows it shows a result.
-    at_first = in_the_end = TELL_WHAT_IT_DOES if _pages(makes) and all(path.name in makes or path.suffix.lower() == ".py" for path in files) else TELL_THE_RESULT
+    at_first = in_the_end = TELL_ABOUT_A_PAGE if _pages(makes) and all(path.name in makes or path.suffix.lower() == ".py" for path in files) else TELL_THE_RESULT
     scripts = _scripts(makes)
     talk: List[Dict[str, str]] = []
     seen, last_error, good, tried, reproached, ran_well = begin, "", "", False, set(), set()
     printed = ""  # by the last run that went well
     still_so = ""  # what was wrong with the files of the last run, until a run makes them without it
-    page_next = False  # the program is right, and only the page was still to be changed
+    page_next = False  # the program is right, and only the page was still to be written or changed
     failed: set = set()  # programs that ended with an error
     freer = False  # the last program was one of them once more
+    page_before_it = False  # the program would not run, so the page was asked for without it
     lacking = 0  # how often the program beside a page was not ready for the page
     out_of_page: set = set()  # files that came out of the made-up entries of a page: its button makes the real ones
     most = (ROUNDS_SMALL if small else ROUNDS) + (FOR_A_PAGE if wanted and _pages(makes) else 0)
@@ -1114,16 +1181,24 @@ def work(folder: Path, said: str, task: str, files: Sequence[Path], makes: Seque
             result.update(words=read["words"], error=last_error)
             return dict(result, runs=runs)
         if read["end"]:
-            strange = from_nowhere(_without_code(read["words"], good), seen)
+            of_a_page = bool(_pages(makes)) and in_the_end == TELL_ABOUT_A_PAGE
+            if of_a_page:
+                read["words"] = _words_of_a_page(read["words"], seen, sorted(out_of_page)) or read["words"]
+            # What to type in, «for example 3.50», is no result that anybody has to work out.
+            told = _FOR_INSTANCE.sub(" ", read["words"]) if of_a_page else read["words"]
+            strange = from_nowhere(_without_code(told, good), seen)
             mixed = mixed_up(read["words"], printed)
             untried = [name for name in [*makes, *beside] if name.lower().endswith(".py") and name in there
                        and (folder / name).read_text(encoding="utf-8", errors="replace") not in ran_well]
-            not_theirs = [name for name in sorted(out_of_page) if name in read["words"]] if small else []
+            broken = [name for name in untried if (folder / name).read_text(encoding="utf-8", errors="replace") in failed]
+            not_theirs = [name for name in sorted(out_of_page) if name in read["words"]] if small and not (
+                of_a_page and _words_of_a_page(read["words"], seen, sorted(out_of_page)) == read["words"]) else []
             wrong, hint = _wrong_pages(folder, makes, wanted, language), _wrong_pages(folder, makes, wanted, language, hint=True)
             reply = (NOT_TRIED if not tried else STILL_BAD if not good else
                      MISSING.format(names=", ".join(missing), there=", ".join(there) or "nothing") if missing else
                      NOTHING_THERE if not read["words"] else
                      wrong if wrong else
+                     STILL_BROKEN.format(names=", ".join(broken)) if broken and page_before_it else
                      hint if hint and hint not in reproached else
                      still_so if still_so and still_so not in reproached else
                      UNTRIED.format(names=", ".join(untried)) if untried and "untried" not in reproached else
@@ -1150,6 +1225,7 @@ def work(folder: Path, said: str, task: str, files: Sequence[Path], makes: Seque
         elif not read["program"] and not read["files"] and not again:
             reply = NOTHING_THERE
         else:
+            back_again = ""
             earlier = {name: (folder / name).read_text(encoding="utf-8", errors="replace") for name in read["files"] if name.lower().endswith(".py") and name in there}
             for name, text in read["files"].items():
                 _save(folder, name, text)
@@ -1243,6 +1319,7 @@ def work(folder: Path, said: str, task: str, files: Sequence[Path], makes: Seque
                     closed.run(folder, back)
                     good, last_error = earlier[back], ""
                     new = []
+                    back_again = back
                     reply = TAKEN_BACK.format(name=back, why=f"it ended with an error ({error[:200]})" if error else f"it no longer reads {made_pages_runtime.DATA}")
                 if ran["ok"] and new:
                     odd_ones = _seen_in(folder, new[:4], ran["out"]) + ([hides] if hides else []) + ([sends] if sends else []) + ([months] if months else [])
@@ -1255,22 +1332,29 @@ def work(folder: Path, said: str, task: str, files: Sequence[Path], makes: Seque
                 seen += "\n" + "\n".join(read["files"].values())
                 in_the_end = at_first
                 reply = "Saved: " + ", ".join(read["files"]) + ". " + ("" if all(name in _pages(makes) for name in read["files"]) else "Nothing was run. ") + look + in_the_end
-            now = _there(folder)
+            now, only_the_page = _there(folder), False
             absent = [name for name in makes if name not in now and not name.lower().endswith(NO_TEXT) and not name.lower().endswith(".py")]
             absent += [name for name in beside_the_pages(folder, makes) if name not in now] if good == "-" else []
             first_of_all = (_before_the_page(folder, now, new, printed) or (FIRST_RIGHT if still_so and new else "")) if small and wanted and _pages(absent) and good not in ("", "-") and lacking < 3 else ""
-            if first_of_all:
+            if small and wanted and not good and _pages(absent) and not page_before_it and (runs >= most - 3 or time.monotonic() > end - LONGEST_SMALL * 2 / 5):
+                page_before_it = True
+                reply = " ".join(filter(None, (LEAVE_IT, NOT_THERE_YET.format(names=", ".join(absent), there=f"What is there: {', '.join(now)}." if now else ""), _its_names(folder, now))))
+            elif first_of_all:
                 lacking += 1
                 reply = reply.replace(look + in_the_end, first_of_all)
             elif absent and good:
-                if _pages(absent) and good != "-":  # one step at a time: whether all is right is asked when all is there
+                only_the_page = small and wanted and bool(_pages(absent)) and good != "-" and bool(_reads_the_page(folder, now))
+                if only_the_page and still_so and not back_again:
+                    # Told of a fault and of the page at once, a small model turns to the fault once more, and there is never a page.
+                    reply = STAYS_FOR_NOW.format(program=_reads_the_page(folder, now))
+                elif _pages(absent) and good != "-":  # one step at a time: whether all is right is asked when all is there
                     reply = reply.replace(look + in_the_end, PUT_RIGHT_FIRST)
                 reply += "\n\n" + " ".join(filter(None, (
                     NOT_THERE_YET.format(names=", ".join(absent), there=f"What is there: {', '.join(now)}." if now else ""), _its_names(folder, now) if _pages(absent) else "")))
             wrong = _wrong_pages(folder, makes, wanted, language)
             hint = "" if wrong else _wrong_pages(folder, makes, wanted, language, hint=True)
             told_now = wrong or (hint if hint not in reproached else "") or (still_so if small and not (read["program"] or again) and still_so not in reproached else "")
-            page_next = bool(small and good and told_now)
+            page_next = bool(small and good and told_now) or only_the_page
             if good and told_now:
                 reply = (reply.replace(look + in_the_end, "").rstrip() if page_next else reply) + f"\n\n{told_now}" + (f" {ONLY_THAT}" if page_next else "")
                 reproached |= {told_now} - {wrong}
@@ -1291,7 +1375,8 @@ def work(folder: Path, said: str, task: str, files: Sequence[Path], makes: Seque
         log.info("workshop, run %d: %s", runs, reply[:200].replace("\n", " "))
     if good and not progress_runtime.stopped() and all(
             name in _there(folder) and _is_real(folder / name) for name in [*makes, *beside_the_pages(folder, makes)]) and not _wrong_pages(folder, makes, wanted, language) and all(
-            _is_real(folder / name) for name in out_of_page if name in _there(folder)):
+            _is_real(folder / name) for name in out_of_page if name in _there(folder)) and not any(
+            (folder / name).read_text(encoding="utf-8", errors="replace") in failed for name in beside_the_pages(folder, makes) if name.lower().endswith(".py")):
         # What works is not thrown away because the model wanted to make it still better.
         talk[-1]["content"] = talk[-1]["content"].replace(is_it_right + in_the_end, "") + "\n\n" + NO_MORE_RUNS.replace("{language}", tongue)
         try:
@@ -1304,4 +1389,8 @@ def work(folder: Path, said: str, task: str, files: Sequence[Path], makes: Seque
                         strange=from_nowhere(_without_code(read["words"], good), seen))
         if read["end"] == "CANNOT":
             result.update(words=read["words"])
+    if wanted and not given and not result["words"] and not progress_runtime.stopped() and _of_use_alone(folder, makes, language):
+        for name in beside_the_pages(folder, makes):  # its button then says plainly that the program is not there
+            (folder / name).unlink(missing_ok=True)
+        return dict(result, ok=True, partly=True, error=last_error, runs=runs, made=list(makes))
     return dict(result, error=last_error, runs=runs)

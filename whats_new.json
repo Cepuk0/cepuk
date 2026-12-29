@@ -1,5 +1,27 @@
 [
  {
+  "version": "1.1.13",
+  "date": "29.12.2026",
+  "ru": [
+   "Мастерская на слабых компьютерах: если таблица или страница не получается, Cepuk теперь точнее находит причину и исправляет её. Проверено на старом ноутбуке: страница расходов с файлом Excel и графиком была готова примерно за полчаса.",
+   "Если готова только часть работы, Cepuk отдаёт то, что уже работает, и говорит, чего не хватает.",
+   "Дату на таких страницах теперь выбирают в календаре. Раньше запись с датой вроде 3.8.2026 могла не попасть в Excel.",
+   "Подсказки к открытому окну (Windows): если переспросить то же самое, Cepuk смотрит на окно заново."
+  ],
+  "de": [
+   "Werkstatt auf schwachen Computern: Klappt eine Tabelle oder Seite nicht, findet Cepuk die Ursache jetzt genauer und behebt sie. Auf einem alten Laptop ausprobiert: Eine Seite für Ausgaben mit Excel-Datei und Diagramm war nach etwa einer halben Stunde fertig.",
+   "Ist nur ein Teil fertig, gibt Cepuk das heraus, was schon geht, und sagt, was fehlt.",
+   "Das Datum wählt man auf solchen Seiten jetzt im Kalender. Vorher konnte ein Eintrag mit einem Datum wie 3.8.2026 in der Excel-Datei fehlen.",
+   "Hilfe zum offenen Fenster (Windows): Fragst du dasselbe noch einmal, schaut Cepuk das Fenster neu an."
+  ],
+  "en": [
+   "The workshop on weak computers: when a table or a page does not work, Cepuk now finds the cause more exactly and puts it right. Tried on an old laptop: a page for expenses with an Excel file and a chart was ready after about half an hour.",
+   "When only a part is ready, Cepuk hands over what works already and says what is missing.",
+   "The date on such pages is now picked from a calendar. Before, an entry with a date like 3.8.2026 could be missing in the Excel file.",
+   "Help with an open window (Windows): when you ask the same thing again, Cepuk looks at the window anew."
+  ]
+ },
+ {
   "version": "1.1.12",
   "date": "29.12.2026",
   "ru": [
