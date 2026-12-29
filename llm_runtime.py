@@ -129,6 +129,8 @@ def _what_is_wrong(raw: str, asked_to_act: str = "", own_skills: str = "", looke
             return ASKED_FOR_NOTHING
         if project and made_files_runtime.tells_of_no_file(project, str(obj.get("reply") or "")):
             return made_files_runtime.not_made(project)
+        if project and made_files_runtime.never_came(project, str(obj.get("reply") or "")):
+            return made_files_runtime.never_came(project, str(obj.get("reply") or ""))
         if _out_of_the_air(str(obj.get("reply") or ""), said, unread):
             return _out_of_the_air(str(obj.get("reply") or ""), said, unread)
         if asked_to_act:
@@ -250,6 +252,8 @@ def _put_right(ask, messages: List[Dict[str, str]], raw: str, wrong: str, asked_
         f"The program could not use this answer: {wrong}. Send the whole answer once more as one valid "
         "JSON object in the schema above, every action as an object with tool and args. The program "
         "itself asks the person for a yes before it runs a plan, so never ask for it in reply. " + way_out).strip()
+    if wrong.startswith(made_files_runtime.NOT_THERE.split("{")[0]):
+        correction = wrong
     try:
         again = ask(messages + [{"role": "assistant", "content": raw},
                                 {"role": "user", "content": correction}]) or ""
@@ -410,7 +414,7 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
         system_parts = (
             small_model_runtime.talk_start().strip(),
             home_assistant_runtime.model_rule(), system_turn.get("content", ""),
-            small_model_runtime.LEFT_TO_THE_PROGRAM if own_skills else "", force_line)
+            small_model_runtime.LEFT_TO_THE_PROGRAM if own_skills else "", made_files_runtime.model_rule(project), force_line)
     else:
         system_parts = (
             force_line, AUTO_PROTOCOL, table_tool_runtime.MODEL_RULE, workshop_tool_runtime.model_rule(),
@@ -418,7 +422,7 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
             computer_control_runtime.model_rule(), window_look_runtime.model_rule(),
             _honesty.model_rules(_answer_lang), system_turn.get("content", ""),
             # Not in every turn, so it stands last: what is above stays the same and is not read again.
-            _own_skills_rule(own_skills) if own_skills else "")
+            made_files_runtime.model_rule(project), _own_skills_rule(own_skills) if own_skills else "")
     before = next((str(m.get("content") or "") for m in reversed(talk_so_far) if m.get("role") == "assistant"), "")
     if small_model_runtime.active() and before and detect_lang_hint(before) != _answer_lang and isinstance(
             user_turn.get("content"), str):
@@ -576,6 +580,7 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
     needs_approval = bool(obj.get("needs_approval", True)) if mode == "plan" else False
 
     clean_actions, unsupported, _wrong = _read_actions(obj)
+    clean_actions = workshop_tool_runtime.with_a_page(clean_actions, message)
     clean_actions = workshop_tool_runtime.with_the_talk(clean_actions, message, _answer_lang, msgs)
     if mode in ("chat", "reflect"):
         clean_actions = []

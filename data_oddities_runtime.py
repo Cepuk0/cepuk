@@ -10,7 +10,7 @@ import io
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import plain_text_runtime
 
@@ -25,6 +25,11 @@ ALIKE = (". No column gives each row a number of its own, so nobody can tell whe
 ALL_ONE = ' (" ".join(value.split()).casefold() is the same for all ways of one thing: count by that, and show the way that stands there most often)'
 _COMMA = re.compile(r"[+-]?\d+,\d+")
 # With decimals or a unit: 004 and 70173 may be names of something.
+_A_MONTH = re.compile(r"(?:19|20)\d\d[.,](?:0?[1-9]|1[0-2])")  # 2026.8 as the name of a month
+_THREE_LETTERS = ("jan янв", "feb фев", "mar mär mrz maer мар", "apr апр", "may mai май мая", "jun июн", "jul июл", "aug авг", "sep сен", "oct okt окт", "nov ноя", "dec dez дек")
+MONTHS = {"de": "Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember",
+          "ru": "январь, февраль, март, апрель, май, июнь, июль, август, сентябрь, октябрь, ноябрь, декабрь"}
+_ENGLISH = "January February March April May June July August September October November December".split()
 _SAID_NUMBER = re.compile(r"[+-]?\d{1,3}(?:[.,   ]?\d{3})*(?:[.,]\d{1,2}|(?:[.,]\d+)?\s*(?:€|\$|£|₽|%|EUR|USD))")
 
 
@@ -144,10 +149,64 @@ def numbers_as_text(path: Path) -> str:
         for column in range(max(map(len, rows), default=0)):
             values = [row[column] for row in rows[1:] if column < len(row) and row[column] not in (None, "")]
             words = [value for value in values if isinstance(value, str) and _SAID_NUMBER.fullmatch(value.strip())]
-            if words and len(words) * 2 > len(values):
+            if words and len(words) * 2 > len(values) and not all(_A_MONTH.fullmatch(value.strip()) for value in words):
                 return (f"In the sheet «{name}» the numbers of column {column + 1} are text, such as {words[0]!r}: nobody can count with them "
-                        "there. Write numbers into the cells, and the unit and the places by cell.number_format.")
+                        "there. Write numbers into the cells, and the unit and the places by the cell alone: cell.number_format = \"0.00\", a plain text that needs no import.")
     return ""
+
+
+def _month(value: Any) -> Optional[Tuple[int, int]]:
+    """(year, month) of a cell that names a month and no day, the year 0 when it stands there without one."""
+    said = str(value).strip().casefold() if isinstance(value, str) else ""
+    named = re.fullmatch(r"([^\W\d_]{3,9})\.?(?:[\s,/'-]*((?:19|20)\d\d|\d\d)(?:\s*(?:г|год)\.?)?)?", said)
+    if named:
+        at = next((at for at, ways in enumerate(_THREE_LETTERS, 1) if any(named[1].startswith(way) for way in ways.split())), 0)
+        full = {one.casefold() for one in (*_ENGLISH, *", ".join(MONTHS.values()).split(", "))}
+        whole = named[1] in full or len(named[1]) <= 4 or named[1][:-1] in {one[:-1] for one in full}  # «sept», «января»; no «Marktplatz»
+        return (int(named[2] or 0), at) if at and whole else None
+    plain = re.fullmatch(r"((?:19|20)\d\d)[-./](0?[1-9]|1[0-2])", said)
+    turned = re.fullmatch(r"(0?[1-9]|1[0-2])[-./]((?:19|20)\d\d)", said)
+    return (int(plain[1]), int(plain[2])) if plain else (int(turned[2]), int(turned[1])) if turned else None
+
+
+def _lines_of_months(path: Path) -> List[List[str]]:
+    """The columns and rows of a table that name one month after the other."""
+    found = []
+    for rows in _rows(path).values():
+        for line in (*zip(*(tuple(row) + (None,) * (max(map(len, rows)) - len(row)) for row in rows[:2000])), *rows[:5]):
+            months = [cell.strip() for cell in line if isinstance(cell, str) and _month(cell)]
+            if len(months) > 2 and len({_month(one) for one in months}) == len(months):
+                found.append(months)
+    return found
+
+
+def months_astray(path: Path, entered: bool = False) -> str:
+    """What is wrong with the order of the months in a made table. A program that sorts their names puts April before March.
+    An order by the amounts is no mistake: only the alphabet is told of, with `entered` every order but that of the calendar."""
+    try:
+        lines = _lines_of_months(path) if path.suffix.lower() in (".xlsx", ".xlsm", ".csv", ".tsv") else []
+    except Exception:  # noqa: BLE001 - whether it can be opened is seen elsewhere
+        return ""
+    for months in lines:
+        times, letters = [_month(one) for one in months], [one.casefold() for one in months]
+        if times not in (sorted(times), sorted(times)[::-1]) and (entered or letters in (sorted(letters), sorted(letters)[::-1])):
+            return (f"In «{path.name}» the months stand in the order «{'», «'.join(months[:6])}», and that is not the order of the calendar. Sort by year and month as "
+                    "numbers, such as (2026, 9), and only then turn them into names.")
+    return ""
+
+
+def months_in_english(path: Path, language: str) -> str:
+    """A program has only the English names of the months at hand, whatever language the person speaks."""
+    if language not in MONTHS or path.suffix.lower() not in (".xlsx", ".xlsm", ".csv", ".tsv"):
+        return ""
+    try:
+        cells = [cell for months in _lines_of_months(path) for cell in months]
+    except Exception:  # noqa: BLE001 - whether it can be opened is seen elsewhere
+        return ""
+    own = MONTHS[language].casefold().split(", ")
+    strange = next((cell for cell in cells if (word := re.split(r"[^a-z]", cell.casefold())[0]) in map(str.casefold, _ENGLISH) and word not in own), "")
+    return (f"In «{path.name}» the months have English names, such as «{strange}», and the person speaks another language. strftime knows only the English ones, so take the names "
+            f"from a list in the program: MONTHS = \"{MONTHS[language]}\".split(\", \"), and MONTHS[month - 1] is the name.") if strange else ""
 
 
 def of_file(path: Path) -> str:

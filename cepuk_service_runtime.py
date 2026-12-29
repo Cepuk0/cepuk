@@ -284,6 +284,18 @@ def _know_certificates() -> None:
         os.environ["SSL_CERT_FILE"] = certifi.where()
 
 
+def _limit_the_engine() -> None:
+    """For a Cepuk that was installed before there was a limit."""
+    try:
+        import engine_memory_runtime
+        import install_script_runtime
+
+        if not install_script_runtime.is_remote(install_script_runtime.model_address()):
+            engine_memory_runtime.keep(ROOT)
+    except Exception as error:  # an answer matters more than the limit
+        print(f"the memory of the model stays without a limit: {error}", flush=True)
+
+
 def run(log: bool = False) -> int:
     """Serve until told to stop."""
     os.chdir(ROOT)
@@ -305,6 +317,7 @@ def run(log: bool = False) -> int:
     import uvicorn
 
     _know_certificates()
+    _limit_the_engine()
     try:
         uvicorn.run("main:app", host=where["host"], port=where["port"])
     finally:

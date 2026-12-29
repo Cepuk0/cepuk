@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import cepuk_service_runtime as service
+import engine_memory_runtime
 import install_ledger_runtime
 import update_install_runtime
 
@@ -364,6 +365,7 @@ def uninstall(variant: str, language: str, copy: bool = False, model_too: bool =
         stop_programs_of_folder()
     stuck = remove_shortcuts()
     remove_windows_app()
+    engine_memory_runtime.forget(root)
     if not files:
         say("source_copy", root=root)
         if saved is not None:

@@ -148,7 +148,7 @@ def handle_llm_chat_phase(
     # A person is not shown internal service command names; the technical truth stays in debug.
     debug_obj = debug_obj if debug_obj is not None else {}
     model_text = str(reply or "")
-    clean_text = strip_model_text(model_text, language_of(raw_msg))
+    clean_text = strip_model_text(model_text, language_of(raw_msg), raw_msg)
     found = service_command_names(model_text)
     if clean_text != model_text or found:
         debug_obj["model_reply"] = model_text

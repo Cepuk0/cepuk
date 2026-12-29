@@ -362,6 +362,12 @@ def _call_parts(call: dict) -> tuple:
     return name, path.split("/")[-1]
 
 
+def refusal(said: str, language: str) -> str:
+    """A refusal of the tools in the words of the person, or nothing when it is not a known one."""
+    known = _REFUSAL_OF.get(said)
+    return _REFUSALS.get(language, _REFUSALS["en"])[known] if known else ""
+
+
 def _plain_failure_line(words: dict, language: str, noun: str, path: str, error: str) -> str:
     """One plain sentence for a failed call: what failed + why, in human words.
 
@@ -370,11 +376,7 @@ def _plain_failure_line(words: dict, language: str, noun: str, path: str, error:
     """
     what = " ".join([noun, path]).strip()
     said = " ".join(str(error or "").split())
-    refusal = _REFUSAL_OF.get(said)
-    if refusal:
-        sentence = _REFUSALS.get(language, _REFUSALS["en"])[refusal]
-    else:
-        sentence = honesty.strip_service_text(said[:120], language)
+    sentence = refusal(said, language) or honesty.strip_service_text(said[:120], language)
     head = f"{words['error']}: {what}" if what else words["error"]
     return f"{head}. {sentence}" if sentence else f"{head}."
 

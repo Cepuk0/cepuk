@@ -249,12 +249,13 @@ WORDS: Dict[str, Dict[str, Any]] = {
 }
 
 PARTS_OF_DAY = [
-    (("утро", "утра", "утром", "morning", "früh", "vormittag"), 8, 12),
-    (("после обеда", "день", "дня", "днём", "afternoon", "nachmittag"), 12, 18),
-    (("вечер", "вечера", "вечером", "evening", "abend"), 18, 21),
+    (("утро", "утра", "утром", "morning", "früh", "vormittag", "vormittags", "morgens"), 8, 12),
+    (("после обеда", "день", "дня", "днём", "afternoon", "nachmittag", "nachmittags"), 12, 18),
+    (("вечер", "вечера", "вечером", "evening", "abend", "abends"), 18, 21),
 ]
 TOMORROW_WORDS = ("завтра", "tomorrow", "morgen")
 CLOCK_WORDS = ("в", "um", "at")
+NOW_WORDS = ("сейчас", "теперь", "jetzt", "gerade", "now", "right now")
 
 SEASON_OF_MONTH = {
     12: "winter", 1: "winter", 2: "winter",
@@ -372,6 +373,14 @@ def parse_window(message: Optional[str], now: Any = None, tz: Any = None) -> tup
         return start, end
 
     return start_now, start_now + timedelta(hours=3)
+
+
+def names_a_time(message: Optional[str], now: Any = None, tz: Any = None) -> bool:
+    """Whether the message says when: a day, a part of one, a clock time or this moment."""
+    zone = _tz(tz)
+    base = to_dt(now, zone) or datetime.now(zone)
+    return any(_whole_word(str(message or "").lower(), word) for word in NOW_WORDS) \
+        or parse_window(message, base, zone) != (base, base + timedelta(hours=3))
 
 
 # The day the person asked about. Whole words only: "сегодня" must not be read as "дня".

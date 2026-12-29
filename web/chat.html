@@ -2659,6 +2659,7 @@ function uiChannel(name) {
   if (name === "cepuk_chime") return uiSettingOn("chime-toggle");
   if (String(name).startsWith("tick_")) {
     if (speechPlaying()) return false;
+    if (document.hidden) return false;   // the person went to another app: Cepuk goes on thinking there without a sound
     if (performance.now() < uiDingUntil) return false;   // no tick ever plays over the page's own answer or send sound
     return uiSettingOn("tick-toggle");
   }
@@ -2673,8 +2674,52 @@ window.__uiplays = () => (window.__log || []).filter(e => e.name !== "other").ma
   t: e.t / 1000
 }));
 
+// The drips come again and again while Cepuk thinks. A phone gives its sound to every audio element that
+// starts, so each drip turned down the message or the music the person was listening to; Web Audio only mixes in.
+let dripContext = null;
+let lastDrip = null;
+const dripSounds = {};
+
+function dripSound(name) {
+  if (!dripSounds[name]) {
+    dripSounds[name] = Promise.resolve()
+      .then(() => fetch("/brand/sounds/" + name + ".ogg"))
+      .then(response => response.arrayBuffer())
+      .then(bytes => dripContext.decodeAudioData(bytes));
+    dripSounds[name].catch(() => { delete dripSounds[name]; });   // the next drip tries again
+  }
+  return dripSounds[name];
+}
+
+function playDrip(name, volume) {
+  try {
+    if (!dripContext) dripContext = new AudioContext();
+    if (!dripContext.createBufferSource || !dripContext.decodeAudioData) return false;
+    if (dripContext.state === "suspended") dripContext.resume().catch(() => {});
+  } catch (error) {
+    return false;   // no Web Audio here: the drip plays like the other sounds
+  }
+  const drip = { over: false, source: null, pause() { this.over = true; if (this.source) this.source.stop(); } };
+  if (currentUiAudio) currentUiAudio.pause();
+  currentUiAudio = lastDrip = drip;
+  dripSound(name).then(sound => {
+    if (drip.over || document.hidden) return;
+    const loudness = dripContext.createGain();
+    loudness.gain.value = volume;
+    loudness.connect(dripContext.destination);
+    drip.source = dripContext.createBufferSource();
+    drip.source.buffer = sound;
+    drip.source.soundName = name;
+    drip.source.soundVolume = volume;
+    drip.source.connect(loudness);
+    drip.source.start();
+  }).catch(() => {});
+  return true;
+}
+
 function playUiSound(name, volume) {
   if (!uiChannel(name)) return false;
+  if (String(name).startsWith("tick_") && playDrip(name, Number(volume || 0.5))) return true;
   window.__uiVolume = Number(volume || 0.5);
   const played = playAudio("/brand/sounds/" + name + ".ogg", "ui", [], null);
   return Boolean(played);
@@ -2684,6 +2729,9 @@ function stopThinkTicks() {
   if (thinkTimer) clearTimeout(thinkTimer);
   thinkTimer = null;
   thinkStartedAt = 0;
+  if (lastDrip) lastDrip.pause();
+  lastDrip = null;
+  if (dripContext && dripContext.state === "running") dripContext.suspend().catch(() => {});   // no open sound line without a drip
 }
 
 function startThinkTicks() {
@@ -4080,6 +4128,7 @@ new MutationObserver((records) => {
         badge.textContent = "\u2014 " + note;
         div.appendChild(badge);
       }
+      if (m.files) div.append(...m.files.map(madeFileCard));
       addMessageButtons(div, words);
       container.appendChild(div);
     });

@@ -24,6 +24,7 @@ from typing import Any, Dict, Optional
 from zoneinfo import ZoneInfo
 
 import brand_identity_runtime
+import cepuk_settings_runtime
 import chat_honesty_runtime as honesty
 import home_cards_runtime
 import plugin_runtime
@@ -494,7 +495,8 @@ def page_language(project: Optional[str] = None, accept_language: Optional[str] 
     kept = str(cookie or "").split("-")[0].strip().lower()
     if kept in SWITCH_CODES:
         return honesty.template_language(kept)
-    return honesty.template_language(home_cards_runtime.preferred_language(project, accept_language) or HOUSEHOLD_LANGUAGE)
+    return honesty.template_language(home_cards_runtime.preferred_language(project, accept_language)
+                                     or cepuk_settings_runtime.chosen_language() or HOUSEHOLD_LANGUAGE)
 
 
 # The cookie a person's language choice is kept in: every page of the center reads it back, so

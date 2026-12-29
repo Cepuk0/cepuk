@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -166,6 +167,10 @@ def read_table(path: Path) -> str:
             out.append("The file held no results of these formulas: they are counted here, Excel counts them when it opens the file.")
     if looked and not any(formulas.values()):
         out.append("(No cell of this file holds a formula, only values.)")
+    if looked:
+        with zipfile.ZipFile(path) as packed:
+            charts = sum(bool(re.fullmatch(r"xl/charts/chart\d*\.xml", name)) for name in packed.namelist())
+        out.append(f"(Charts in this file: {charts or 'none'}.)")
     for name, values in sheets.items():
         shown = {**{place: formula for place, (formula, _) in formulas.get(name, {}).items()}, **values}
         out.append(f"## {name}")

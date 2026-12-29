@@ -14,10 +14,14 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import requests
+
 import by_heart_runtime
 import closed_python_runtime as closed
 import context_runtime
 import made_files_runtime
+import made_formulas_runtime
+import made_pages_runtime
 import progress_runtime
 import workshop_runtime
 from main_parsing_runtime import listed
@@ -31,6 +35,7 @@ MOST_GIVEN = 30
 NOT_MADE_HERE = (".exe", ".msi", ".apk", ".aab", ".ipa", ".dmg", ".deb", ".rpm", ".jar", ".dll")
 _TEXT = (".html", ".htm", ".css", ".js", ".py", ".json", ".svg", ".md", ".txt", ".xml", ".bat", ".sh")
 
+TABLES = (".xlsx", ".xlsm", ".ods", ".csv")
 PROGRAMS = (".py", ".html", ".htm")
 A_FEW_LINES = 3
 
@@ -41,19 +46,26 @@ NO_NAME = ('"makes" is empty, so the person hears an answer and gets no file. If
            '"makes"; if the person only asks something, send the plan just as it is')
 ONLY_WORDS = ('"makes" holds only the text {names}, and nothing of the person goes in. If the person wants a program, a script or an app to use, "makes" '
               'names that: "count.py" for a script, "app.html" for an app. If the person wants only this text, send the plan just as it is')
+# A small model that is told of its plan sends the same once more, but asked only this it answers right.
+WHERE_FROM = ("A person wrote: «{said}»\n\nNow {names} is to be made. Where do the values in it come from?\n"
+              '"typed later": the person will type them in, bit by bit, on the phone, on a page or in a form.\n'
+              '"named": the person has just named them, with their numbers or days, in the words above.\n'
+              '"worked out": a program works them out, or knows them.\n'
+              '"empty": the table itself is to be filled in, in Excel.\nAnswer with one of the four.')
+FROM_WHERE = ["typed later", "named", "worked out", "empty"]
 NOT_CHANGED = ('"makes" is empty, so {names} stays as it is and the person gets no file. If the person wants it changed or anything added to it, '
                'send the plan with "makes": {listed}; if the person only asks something about it, send the plan just as it is')
 NOBODY_TRIED = ('nobody has run what you wrote into {name}. A program or a page is made in the workshop, where it is run and put right: '
-                '{{"tool": "workshop", "args": {{"task": "the whole wish of the person", "makes": ["{name}"]}}}}')
+                '{{"tool": "workshop", "args": {{"task": "the whole wish of the person", {files}"makes": {names}}}}}')
 
 _RULE = (
-    'workshop(task, files, makes) solves a task by a program, written, run and checked in a closed place. Use it with '
-    "mode plan for whatever has to be counted, compared or found over many rows or several files, for turning files into others, "
+    'workshop(task, files, makes) solves a task by a program, written, run and checked. Use it with '
+    "mode plan for whatever is to be counted or found over many rows or several files, for turning files into others, "
     "and for every program, script or app the person wants: never write out more than a few lines of code yourself, untried. "
     '"task": the wish in the person\'s own words, with every number, name and rule from the talk, no wishes of yours, not how to write it. "files": the names of the '
     'person\'s files it needs. "makes": the files to get, named after this wish, ["report.xlsx"]; leave it out for a question, then '
-    'the answer comes at once. It has no internet. An app is one page, "app.html": it runs in the browser of any phone and '
-    "computer, a .py by a button in this talk. For an .exe or .apk the tools are missing here, nobody forbids it: say so in one sentence and plan app.html in the same answer. "
+    'the answer comes at once. It has no internet. An app or a form is one page, "app.html": it runs in the browser of any phone and '
+    "computer and makes the Excel file of what is typed in by itself; a .py runs by a button in this talk. For an .exe or .apk the tools are missing here, nobody forbids it: say so and plan app.html in the same answer. "
     "A simple table is make_table, which keeps every row: one row per person or month comes from the workshop. Words, ideas and small sums need no workshop.")
 
 
@@ -105,6 +117,28 @@ def with_the_talk(actions: List[Dict[str, Any]], said: str, language: str, talk:
     return actions
 
 
+def with_a_page(actions: List[Dict[str, Any]], said: str) -> List[Dict[str, Any]]:
+    """A plan that makes only a table out of nothing makes the page instead that the values are typed into, when the person
+    wants to do that: the page makes the table then, as often as it is wanted."""
+    import infra.tool_runtime
+    import small_model_runtime
+
+    for action in actions:
+        args = action["args"] if action["name"] == "workshop" else {}
+        makes = listed(args.get("makes"))
+        if not makes or listed(args.get("files")) or not all(name.lower().endswith(TABLES) for name in makes):
+            continue
+        form = {"type": "string", "enum": FROM_WHERE} if small_model_runtime.active() else None
+        try:
+            answer = infra.tool_runtime.ollama_chat([{"role": "user", "content": WHERE_FROM.format(said=said[:1500], names=", ".join(makes))}],
+                                                    num_predict=20, temperature=0.0, form=form)
+        except (requests.RequestException, KeyError, ValueError):
+            continue  # the plan stands as it is
+        if str(answer).strip(" \"'*\n").lower().startswith("typed"):
+            action["args"] = {**args, "makes": [f"{Path(makes[0]).stem}.html"]}
+    return actions
+
+
 def _given(project: str, files: List[str], makes: Sequence[str]) -> Tuple[List[Path], List[str]]:
     """The files of the person by the names that were said, and the names nothing was found for. One that is not there and
     has the name of what is to be made is no missing file: a small model lists it on both sides."""
@@ -121,6 +155,7 @@ def _given(project: str, files: List[str], makes: Sequence[str]) -> Tuple[List[P
         found += [path] if path.is_file() else inside
         if not path.is_file() and not inside:
             missing.append(said)
+    found += [one for path in found for one in made_pages_runtime.beside(path)]
     new = {Path(name).stem.casefold() for name in makes}
     return list(dict.fromkeys(found))[:MOST_GIVEN], [name for name in missing if Path(_name(name)).stem.casefold() not in new]
 
@@ -167,23 +202,36 @@ def only_a_name(wrong: str) -> bool:
 
 
 def untried(project: str, actions: List[Dict[str, Any]], said: str) -> str:
-    """A new program or page that the model only wrote down, said to the model; "" when there is none. `said`: the words
-    of the talk: what stands there word for word is only to be saved."""
+    """A program or page that the model only wrote down, a new one or one from the workshop, said to the model; "" when
+    there is none. `said`: the words of the talk: what stands there word for word is only to be saved."""
     from infra.tool_runtime import _get_root, safe_join
 
     if not closed.possible():
         return ""
+    names, changed, started = [], False, []
     for action in actions:
         path, text = str(action["args"].get("path") or ""), str(action["args"].get("content") or "").strip()
         if action["name"] != "write_file" or Path(path).suffix.lower() not in PROGRAMS or text.count("\n") < A_FEW_LINES or text in said:
             continue
         try:
-            if safe_join(_get_root(project, "files"), path).exists():
-                continue  # a change to what the person has
+            place = safe_join(_get_root(project, "files"), path)
         except ValueError:
             continue
-        return NOBODY_TRIED.format(name=_name(path))
-    return ""
+        if place.exists() and not _made_here(project, place):
+            continue  # a change to what the person has
+        names, changed = [*names, _name(path)], changed or place.exists()
+        started += made_pages_runtime.programs_of(text)
+    if not names:
+        return ""
+    makes = json.dumps([name for name in names if name not in started] or names, ensure_ascii=False)
+    return NOBODY_TRIED.format(name=", ".join(names), names=makes, files=f'"files": {makes}, ' if changed else "")
+
+
+def _made_here(project: str, path: Path) -> bool:
+    """Whether it lies in one of the folders of the workshop."""
+    from infra.tool_runtime import _get_root
+
+    return (_get_root(project, "files") / FOLDER).resolve() in path.resolve().parent.parents
 
 
 # ------------------------------------------------------------------ the work
@@ -193,15 +241,33 @@ def _that_belong(folder: Path, makes: List[str]) -> List[str]:
     there = [path.relative_to(folder).as_posix() for path in sorted(folder.rglob("*"))
              if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(folder.resolve())]
     wanted = [name for name in makes if name in there]
+    programs = [name for name in workshop_runtime.beside_the_pages(folder, wanted) if name in there]
+    # What such a program wrote here came out of an example, and the example is not the person's either.
+    tried = {made_pages_runtime.DATA, *(one for one in there if programs and one.lower().endswith(workshop_runtime.NO_TEXT))} - set(makes)
     for name in wanted:  # grows while it is read
         if Path(name).suffix.lower() in _TEXT:
             text = (folder / name).read_text(encoding="utf-8", errors="replace")
-            wanted += [one for one in there if one not in wanted and one != workshop_runtime.PROGRAM and one in text]
+            wanted += [one for one in there if one not in wanted and one not in tried and one != workshop_runtime.PROGRAM and one in text]
     return wanted[:workshop_runtime.MOST_KEPT]
 
 
-def _kept(project: str, folder: Path, makes: List[str], given: List[Path], program: str) -> List[str]:
-    """Puts the files into a folder of their own; returns where those lie that the person asked for."""
+def _put_aside(target: Path, names: Sequence[str], language: str) -> str:
+    """Copies what is about to be replaced into a folder beside it, and the page with the data written into it; its name."""
+    word, number = _WORDS.get(language, _WORDS["en"])["earlier"], 2
+    aside = target.with_name(f"{target.name} ({word})")
+    while aside.exists():
+        aside, number = target.with_name(f"{target.name} ({word} {number})"), number + 1
+    for name in names:
+        (aside / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(target / name, aside / name)  # with its old time: whoever looks for the newest finds the new one
+        made_pages_runtime.hand_over(target / name, aside / name)
+    return aside.name
+
+
+def _kept(project: str, folder: Path, makes: List[str], given: List[Path], program: str, language: str = "") -> Tuple[List[str], str]:
+    """Puts the files into a folder of their own; returns where those lie that the person asked for. What the workshop made
+    earlier stays in its place when it is changed, for a page is open on some phone there; the earlier version goes into a
+    folder beside it, whose name is returned as well."""
     from infra.tool_runtime import _get_root
 
     root = _get_root(project, "files").resolve()
@@ -209,18 +275,30 @@ def _kept(project: str, folder: Path, makes: List[str], given: List[Path], progr
     target = root / FOLDER / stem
     while target.exists():
         target, number = root / FOLDER / f"{stem} ({number})", number + 1
-    target.mkdir(parents=True)
-    untouched = {path.name for path in given} - set(makes)
-    for name in _that_belong(folder, makes):
+    same = next((path.parent for path in given if path.name == makes[0] and _made_here(project, path)), None)
+    target = same or target
+    target.mkdir(parents=True, exist_ok=True)
+    companions = workshop_runtime.beside_the_pages(folder, makes)
+    untouched = {path.name for path in given} - {*makes, *companions}
+    belong = _that_belong(folder, makes)
+    earlier = _put_aside(same, sorted({name for name in (*belong, workshop_runtime.PROGRAM, *(path.name for path in given if path.parent == same))
+                                       if (same / name).is_file()}), language) if same else ""
+    if same:
+        (same / workshop_runtime.PROGRAM).unlink(missing_ok=True)
+    for name in belong:
         if name not in untouched and (folder / name).stat().st_size <= workshop_runtime.MOST_FILE:
             (target / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(folder / name, target / name)
+            made_formulas_runtime.with_results(target / name)
             if name in makes and name.lower().endswith(".py"):
                 whole = (folder / name).read_text(encoding="utf-8", errors="replace")
                 (target / name).write_text(workshop_runtime.stays_open(whole), encoding="utf-8", newline="\n")
-    if program and not any(name.lower().endswith(".py") for name in makes):
+            if name in makes and name.lower().endswith((".html", ".htm")) and name not in {path.name for path in given}:
+                whole = (folder / name).read_text(encoding="utf-8", errors="replace")
+                (target / name).write_text(made_pages_runtime.dressed(whole), encoding="utf-8")
+    if program and not any(name.lower().endswith(".py") for name in (*makes, *companions)):
         (target / workshop_runtime.PROGRAM).write_text(program, encoding="utf-8")  # how it was counted can be read there
-    return [(target / name).relative_to(root).as_posix() for name in makes if (target / name).is_file()]
+    return [(target / name).relative_to(root).as_posix() for name in makes if (target / name).is_file()], earlier
 
 
 def _by_heart(folder: Path, done: Dict[str, Any], makes: Sequence[str], given: Sequence[Path], words: str) -> List[datetime.date]:
@@ -234,6 +312,8 @@ def _by_heart(folder: Path, done: Dict[str, Any], makes: Sequence[str], given: S
 def tool_workshop(project: str, task: str, files: Optional[List[str]] = None, makes: Optional[List[str]] = None, said: str = "",
                   language: str = "", before: Optional[List[str]] = None) -> str:
     """Does the work and tells in JSON what came out; ValueError when it could not even begin."""
+    from infra.tool_runtime import _get_root
+
     given, missing = _given(project, files or [], makes or [])
     if missing:
         raise ValueError(NO_FILE)
@@ -248,13 +328,15 @@ def tool_workshop(project: str, task: str, files: Optional[List[str]] = None, ma
         folder = Path(name)
         with progress_runtime.stoppable():
             done = workshop_runtime.work(folder, said, task, given, makes, language, tell=progress_runtime.report_step, before=before or [])
-        paths = _kept(project, folder, makes, given, done["program"]) if done["ok"] and makes else []
+        paths, earlier = _kept(project, folder, done["made"], given, done["program"], language) if done["ok"] and makes else ([], "")
+        for old, new in ((path, new) for path in given for new in paths if _name(new) == path.name):
+            made_pages_runtime.hand_over(old, _get_root(project, "files") / new)
         by_heart = _by_heart(folder, done, makes, given, "\n".join([said or task, *(before or [])])) if done["ok"] else []
     words = done["words"][:MOST_WORDS]
     if not makes:
         words = made_files_runtime.without_made_up_file(project, words, language)
     log.info("workshop: ok=%s after %d runs, %s", done["ok"], done["runs"], paths or "no file")
-    return json.dumps({"ok": done["ok"], "words": words, "paths": paths, "error": done["error"][:300], "runs": done["runs"],
+    return json.dumps({"ok": done["ok"], "words": words, "paths": paths, "earlier": earlier, "error": done["error"][:300], "runs": done["runs"],
                        "strange": done.get("strange") or [], "by_heart": [by_heart_runtime.written(one, language) for one in by_heart],
                        "stopped": bool(done.get("stopped"))}, ensure_ascii=False)
 
@@ -262,7 +344,9 @@ def tool_workshop(project: str, task: str, files: Optional[List[str]] = None, ma
 # ------------------------------------------------------------------ what the person hears
 
 _WORDS = {
-    "ru": {"look": "посчитаю это программой в мастерской",
+    "ru": {"earlier": "прежняя версия",
+           "aside": "Новая версия стоит на месте прежней. Прежняя лежит рядом, в папке «{folder}».",
+           "look": "посчитаю это программой в мастерской",
            "make": "сделаю в мастерской {names}: напишу программу, запущу её в закрытом месте и проверю",
            "load": "Для мастерской один раз загружу с github.com закрытый Python, {size} МБ",
            "strange": "Эти числа я не смог подтвердить расчётом, проверь их: {numbers}.",
@@ -271,7 +355,9 @@ _WORDS = {
            "error": "Последняя ошибка: {error}",
            "stopped": "Остановил работу в мастерской, файлов от неё не осталось.",
            "smaller": "Попробуй дать мне задачу по частям, начиная с самой простой."},
-    "de": {"look": "berechne das mit einem Programm in der Werkstatt",
+    "de": {"earlier": "vorige Fassung",
+           "aside": "Die neue Fassung steht an der Stelle der vorigen. Die vorige liegt daneben, im Ordner „{folder}“.",
+           "look": "berechne das mit einem Programm in der Werkstatt",
            "make": "mache in der Werkstatt {names}: Ich schreibe ein Programm, starte es an einem abgeschlossenen Ort und prüfe es",
            "load": "Für die Werkstatt lade ich einmal ein abgeschlossenes Python von github.com, {size} MB",
            "strange": "Diese Zahlen konnte ich nicht durch eine Rechnung bestätigen, bitte prüfe sie: {numbers}.",
@@ -280,7 +366,9 @@ _WORDS = {
            "error": "Der letzte Fehler: {error}",
            "stopped": "Ich habe die Arbeit in der Werkstatt angehalten, Dateien sind davon keine geblieben.",
            "smaller": "Gib mir die Aufgabe am besten in Teilen, mit dem einfachsten zuerst."},
-    "en": {"look": "count this with a program in the workshop",
+    "en": {"earlier": "earlier version",
+           "aside": "The new version is in the place of the earlier one. The earlier one lies beside it, in the folder “{folder}”.",
+           "look": "count this with a program in the workshop",
            "make": "make {names} in the workshop: I write a program, run it in a closed place and check it",
            "load": "For the workshop I load a closed Python from github.com once, {size} MB",
            "strange": "I could not confirm these numbers by counting, please check them: {numbers}.",
@@ -304,6 +392,7 @@ def was_done(output: Any, language: str) -> str:
     words, done = _WORDS.get(language, _WORDS["en"]), json.loads(str(output))
     if done["ok"]:
         return "\n\n".join([done["words"], *([words["strange"].format(numbers=", ".join(done["strange"]))] if done["strange"] else []),
+                            *([words["aside"].format(folder=done["earlier"])] if done.get("earlier") else []),
                             *([words["by_heart"].format(dates=", ".join(done["by_heart"]))] if done.get("by_heart") else [])])
     if done.get("stopped"):
         return words["stopped"]

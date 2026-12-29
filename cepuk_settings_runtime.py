@@ -18,8 +18,10 @@ A missing or broken YAML never raises: it reads as empty settings.
 from __future__ import annotations
 
 import ctypes
+import ipaddress
 import os
 import re
+import socket
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List
@@ -231,3 +233,14 @@ def http_port() -> int:
         return int(port)
     except (TypeError, ValueError):
         return 8000
+
+
+def home_address() -> str:
+    """The address of this computer in the home network, or "" when it is in none. Nothing is sent for it."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as way:
+            way.connect(("192.0.2.1", 9))  # an address set aside for examples: the system only picks the way out
+            address = way.getsockname()[0]
+    except OSError:
+        return ""
+    return address if ipaddress.ip_address(address).is_private and not address.startswith("127.") else ""

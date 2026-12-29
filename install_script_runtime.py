@@ -32,6 +32,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 import cepuk_service_runtime as service
+import engine_memory_runtime
 import install_ledger_runtime
 import install_requirements_runtime as requirements
 from model_profile_runtime import PROFILES
@@ -322,6 +323,7 @@ class Installer:
     def provide_engine(self, address: str) -> None:
         """Ollama answers and is new enough for the model."""
         need = PROFILES[self.profile].get("ollama", "")
+        engine_memory_runtime.keep(ROOT)
         if find_ollama() or engine_version(address):
             self.remember("used", "installed", "Ollama")
         else:
@@ -581,7 +583,7 @@ def start_ollama(program: str) -> None:
         argv = [str(app)] if app.is_file() else argv
         options = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
     subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, **options)
+                     stderr=subprocess.DEVNULL, env=engine_memory_runtime.environment(), **options)
 
 
 def install_tools(names: List[str]) -> bool:

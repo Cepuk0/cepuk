@@ -598,7 +598,7 @@ def tool_weather_outfit(
     hours: int = 24,
     mount: str = "files",
     now: Optional[datetime] = None,
-    day: Optional[datetime] = None,
+    day: Any = None,
     place: Optional[str] = None,
 ) -> str:
     """Chat tool: forecast of the asked window + deterministic clothing advice.
@@ -844,12 +844,14 @@ def load_followup_records(project: str) -> Dict[str, Any]:
 
 
 def note_weather_answer(project: str, session_id: str, user_id: str, cpath: str,
-                       ts: Optional[float] = None, town: str = "") -> int:
-    """Remember that this chat got a weather answer, so a bare follow-up can be gated, and the
-    town it was about: «а послезавтра?» asks about the same one."""
+                       ts: Optional[float] = None, town: str = "",
+                       when: Optional[Dict[str, Any]] = None) -> int:
+    """Remember that this chat got a weather answer, so a bare follow-up can be gated, the town it
+    was about: «а послезавтра?» asks about the same one, and the time: so does «а в Гамбурге?»."""
     saved = load_followup_records(project)
     stamp = int(ts if ts is not None else time.time())
-    saved[_followup_key(project, session_id, user_id, cpath)] = {"ts": stamp, "town": town}
+    saved[_followup_key(project, session_id, user_id, cpath)] = {"ts": stamp, "town": town,
+                                                                  "when": when or {}}
     path = followup_records_path(project)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -859,17 +861,48 @@ def note_weather_answer(project: str, session_id: str, user_id: str, cpath: str,
     return stamp
 
 
-def _last_answer(project: str, session_id: str, user_id: str, cpath: str) -> Tuple[Optional[int], str]:
-    """When this chat last got a weather answer, and about which town ("" is the home)."""
+def _last_answer(project: str, session_id: str, user_id: str,
+                 cpath: str) -> Tuple[Optional[int], str, Dict[str, Any]]:
+    """When this chat last got a weather answer, about which town ("" is the home) and about which
+    time ({} is the moment of the question)."""
     saved = load_followup_records(project).get(_followup_key(project, session_id, user_id, cpath))
     if isinstance(saved, dict):
-        return int(saved.get("ts") or 0), str(saved.get("town") or "")
-    return (None if saved is None else int(saved)), ""
+        return int(saved.get("ts") or 0), str(saved.get("town") or ""), dict(saved.get("when") or {})
+    return (None if saved is None else int(saved)), "", {}
+
+
+def _asked_time(message: Any, now: datetime, before: Dict[str, Any]) -> Dict[str, Any]:
+    """The time a question is about; what a follow-up leaves out is still what was asked ``before``.
+    {} is the moment of the question. Kept without a zone: «tomorrow evening» is that evening in
+    every town."""
+    low, zone = str(message or "").lower(), now.tzinfo
+    if not cl.names_a_time(low, now, zone):
+        return before
+    start, end = cl.parse_window(low, now, zone)
+    asked = cl.asked_day(low, now, zone)
+    days = cl.weekend_days(low, now, zone) or ([asked] if asked else [])
+    if len(days) > 1:
+        start, end = days[0], days[-1] + timedelta(days=1)
+    elif not days:
+        if (start, end) == (now, now + timedelta(hours=3)):
+            return {}
+        told = [cl.to_dt(d, zone) for d in before.get("day") or []]
+        later = len(told) == 1 and told[0] > now
+        if later:
+            start, end = cl.parse_window(low, told[0], zone)
+        if later or _names_part_of_day(low):
+            # The tool needs the day too, else it answers with the numbers of now.
+            days = [cl._start_of_day(start)]
+    return {"start": _wall_clock(start), "end": _wall_clock(end), "day": [_wall_clock(d) for d in days]}
+
+
+def _wall_clock(moment: datetime) -> str:
+    return moment.replace(tzinfo=None).isoformat()
 
 
 def weather_was_just_told(project: str, session_id: str, user_id: str, cpath: str,
                           now_ts: Optional[float] = None) -> bool:
-    ts, _ = _last_answer(project, session_id, user_id, cpath)
+    ts, _, _ = _last_answer(project, session_id, user_id, cpath)
     now_sec = int(now_ts if now_ts is not None else time.time())
     return ts is not None and 0 <= now_sec - ts <= FOLLOWUP_MAX_AGE_SECONDS
 
@@ -894,7 +927,7 @@ def is_weather_followup(msg: Any, project: str, session_id: str, user_id: str, c
     if cl.asked_day(text, dt.datetime.fromtimestamp(now_sec, ZoneInfo(tz)), tz) is None \
             and not _names_part_of_day(text):
         return False
-    ts, _ = _last_answer(project, session_id, user_id, cpath)
+    ts, _, _ = _last_answer(project, session_id, user_id, cpath)
     return ts is not None and 0 <= now_sec - ts <= int(max_age_seconds)
 
 
@@ -941,7 +974,8 @@ def handle_natural_weather_question(
             now_ts = int(context["ts_unix"])
             now = dt.datetime.fromtimestamp(now_ts, ZoneInfo(timezone()))
 
-    weather_ask = understood or is_weather_request(raw_msg)
+    weather_ask_by_rules = is_weather_request(raw_msg)
+    weather_ask = understood or weather_ask_by_rules
     # A bare follow-up («а послезавтра?», «а вечером?», «und morgen?») is answered here
     # only when this same chat already got a weather answer inside the window.
     # A day alone does not make one: «поздравь бабушку с днём рождения» and «write that we will be
@@ -954,24 +988,24 @@ def handle_natural_weather_question(
         places = _places_by_the_model(raw_msg)
     # Nobody could say whether another town is meant: the answer then names the home it is about.
     unsure = places is None and not is_plain_question(raw_msg)
-    if follow_up and (places or [""]) == [""]:
-        places = [_last_answer(project, session_id, user_id, cpath)[1]]
-
-    # A follow-up naming only a part of the day must be answered with the numbers of
-    # that part, not with the numbers of now: the tool needs the day it belongs to.
-    day = None
+    # «А в Гамбурге?» names no time and is still a follow-up: it means the time asked before.
+    if understood and not weather_ask_by_rules and len(str(raw_msg)) <= FOLLOWUP_MAX_CHARS:
+        follow_up = follow_up or weather_was_just_told(project, session_id, user_id, cpath, now_ts=now_ts)
+    clock = now or datetime.now(ZoneInfo(timezone()))
+    when: Dict[str, Any] = {}
+    last_time: Dict[str, Any] = {}
     if follow_up:
-        zone = ZoneInfo(timezone())
-        base = now or datetime.now(zone)
-        low = str(raw_msg).lower()
-        if cl.asked_day(low, base, zone) is None and _names_part_of_day(low):
-            day = cl._start_of_day(base)
+        _, last_town, last_time = _last_answer(project, session_id, user_id, cpath)
+        if (places or [""]) == [""]:
+            places = [last_town]
+        if cl.asked_day(raw_msg, clock, clock.tzinfo) is None:  # else the tool reads the day itself
+            when = _asked_time(raw_msg, clock, last_time)
 
     # The tool answers even when the forecast failed (season advice), so the chat
     # path never falls through to the model for a weather question.
     replies, town = [], ""
     for place in _towns_apart(places or [""], tts_runtime.guess_language(raw_msg)):
-        asked = {} if day is None else {"day": day}
+        asked = dict(when)
         if place and place != HOME:
             asked["place"] = place
         try:
@@ -982,6 +1016,8 @@ def handle_natural_weather_question(
         if said:
             replies.append(said)
         town = str(out.get("town") or "")
+        if town:
+            clock = clock.astimezone(ZoneInfo(out["forecast"]["timezone"]))
     if not replies:
         return None
     reply = "\n\n".join(replies)
@@ -992,7 +1028,8 @@ def handle_natural_weather_question(
     # Remember the answered chat: the next short follow-up here is gated, in the
     # normal path it stays with the model.
     note_weather_answer(project, session_id, user_id, cpath,
-                        now_ts if now_ts is not None else time.time(), town=town)
+                        now_ts if now_ts is not None else time.time(), town=town,
+                        when=_asked_time(raw_msg, clock, last_time))
 
     add_episode(project, "assistant", reply, session_id, user_id, cpath)
     # The answer is already formed here, so the session-summary work is only remembered:

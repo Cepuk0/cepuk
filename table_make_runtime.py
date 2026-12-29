@@ -37,7 +37,7 @@ _ENGLISH = dict(pair.split("=") for pair in (
     "СУММЕСЛИ=SUMIF СРЗНАЧЕСЛИ=AVERAGEIF МИН=MIN МАКС=MAX МЕДИАНА=MEDIAN СТАНДОТКЛОН=STDEV СТАНДОТКЛОН.В=STDEV "
     "СТАНДОТКЛОН.Г=STDEVP СТАНДОТКЛОНП=STDEVP И=AND ИЛИ=OR НЕ=NOT ОСТАТ=MOD ЦЕЛОЕ=INT СЦЕПИТЬ=CONCATENATE "
     "РАДИАНЫ=RADIANS ГРАДУСЫ=DEGREES СУММПРОИЗВ=SUMPRODUCT СУММКВ=SUMSQ ПИ=PI").split())
-_NEWER = {"IFERROR", "AVERAGEIF", "AVERAGEIFS", "SUMIFS", "COUNTIFS"}
+KNOWN_AS_WELL = {"IFERROR", "AVERAGEIF", "AVERAGEIFS", "SUMIFS", "COUNTIFS"}
 
 
 def is_formula(value: Any) -> bool:
@@ -69,7 +69,7 @@ def checked_formula(formula: str) -> str:
         raise ValueError(f"The brackets of the formula do not match: {formula}")
     for token in tokens:
         name = token.value[:-1].upper().removeprefix("_XLFN.")
-        if token.type == "FUNC" and token.subtype == "OPEN" and name not in FORMULAE and name not in _NEWER:
+        if token.type == "FUNC" and token.subtype == "OPEN" and name not in FORMULAE and name not in KNOWN_AS_WELL:
             raise ValueError(f"Excel knows no function {name}; use the English names: AVERAGE, SUM, ROUND, IF")
         if token.type == "OPERAND" and token.subtype == "RANGE" and not re.fullmatch(
                 r"(?:(?:'[^']+'|[^\W\d][\w.]*)!)?\$?[A-Za-z]{0,3}\$?\d*(?::\$?[A-Za-z]{0,3}\$?\d*)?", token.value):

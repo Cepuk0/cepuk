@@ -25,6 +25,9 @@ from starlette.responses import PlainTextResponse
 import cepuk_settings_runtime
 
 READING_METHODS = ("GET", "HEAD", "OPTIONS")
+# A page that Cepuk made is shut off from it and counts as foreign. What it may ask for is opened by a secret of its
+# own (made_pages_runtime.py), which no other page knows.
+WITH_A_SECRET = "/v1/files/page/"
 # What a router or the system hands out at home; nobody can register a site under these, except
 # fritz.box, which belongs to the maker of the router, and ts.net, where each network has its own.
 HOME_ENDINGS = (".localhost", ".local", ".lan", ".home", ".internal", ".localdomain",
@@ -89,6 +92,7 @@ class BrowserGuard:
             name = _host_name(headers.get("host", ""))
             refused = ("unknown_name" if not is_home_name(name) else
                        "foreign_page" if scope["method"] not in READING_METHODS
+                       and not scope["path"].startswith(WITH_A_SECRET)
                        and from_foreign_page(headers) else "")
             if refused:
                 words = TEXTS[refused]

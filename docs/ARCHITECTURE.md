@@ -97,6 +97,19 @@ A program the model writes itself is made in the workshop, `workshop_tool_runtim
 network and no other programs, and is stopped at a limit of time, memory and disk. Only checked results are handed to
 the person. Long work can be stopped by the person: `progress_runtime.py:stoppable`. A finished program is started by
 a button under the answer and runs in the same closed Python, `program_run_runtime.py:run`: nobody needs Python for it.
+A page from the workshop keeps what is written into it on this computer, not in the browser of one phone, and it can start
+the program that lies beside it, for a real Excel file for example: `made_pages_runtime.py:shown` gives it the bridge
+(`web/page_bridge.js`) with a secret of its own, `made_pages_runtime.py:run` starts the program. A changed page stays in its
+place, the earlier version goes into a folder beside it. `made_formulas_runtime.py:faults` tells the model which formulas of
+a table Excel would refuse, `:hidden` which values lie under a chart, and `:total_off` a sum
+that was written over the last row. What is still wrong with a file is told again until a run makes it without that. A small model takes a page with a file in steps of its
+own: `workshop_runtime.py:_before_the_page` holds the page back until the program beside it has made a real file from an example.
+`workshop_runtime.py:_as_sent` tries that program once more with the example in the forms a browser really sends (a date field
+sends 2026-08-03 in every language). A finished page is used before the person gets it: `page_trial_runtime.py:tried` opens it in a
+stand-in for a browser (`web/page_trial.js`, inside a small JavaScript engine that is loaded once and runs in the same kind of closed
+room), fills in its fields, presses its buttons and opens it again. `page_trial_runtime.py:wrong_in` tells the model which line broke
+off or which button does nothing, `workshop_runtime.py:_with_real` runs the program with what the page really sent. Without the engine,
+or where a page uses what the stand-in does not know, nothing is said. `made_pages_runtime.py:run` calls a table without a single entry a failure.
 
 ## Honesty
 

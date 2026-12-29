@@ -1,5 +1,48 @@
 [
  {
+  "version": "1.1.12",
+  "date": "29.12.2026",
+  "ru": [
+   "На компьютере с небольшой памятью Cepuk раньше со временем отвечал всё медленнее: программа Ollama, на которой работает модель, занимала почти всю память. Теперь Cepuk ставит ей предел. В Windows он начинает действовать, когда Ollama запустится заново, проще всего после перезагрузки компьютера.",
+   "Страницы для телефона: попросите, например, форму для замеров, список или учёт. Всё, что вы туда впишете, хранится на вашем компьютере: оно не пропадает, когда страница закрыта, и видно с любого устройства дома.",
+   "Такая страница умеет по кнопке собрать настоящий файл Excel с графиком. Новое поле или другой вид можно просто попросить: страница остаётся на своём месте со всеми записями, прежняя версия лежит рядом.",
+   "Прежде чем отдать страницу, Cepuk сам открывает её, заполняет поля и нажимает кнопки. Если что-то не работает, он сначала исправляет.",
+   "Честно о слабых компьютерах: страница с файлом Excel для них большая работа. Она может занять больше получаса, и получается не каждая. Тогда просите по частям, начиная с самого простого.",
+   "Страница работает в домашней сети. Вне дома она предупредит, что записи ещё не сохранены: тогда не закрывайте её, пока снова не будете дома.",
+   "Файлы Excel из мастерской: Cepuk сам проверяет формулы, а результаты видны и на телефоне.",
+   "Погода: на «а завтра?» или «а в Гамбурге?» после ответа о погоде Cepuk понимает, о чём речь.",
+   "Тихие «капли», пока Cepuk думает, больше не должны перебивать музыку или голосовое сообщение. Когда открыто другое приложение, он думает молча.",
+   "Кнопки «Открыть» и «Скачать» под ответом остаются и после того, как чат закрыли и открыли снова.",
+   "Подсказки к открытому окну (Windows): Cepuk теперь лучше замечает, какая кнопка сейчас не нажимается и какое поле ещё пустое."
+  ],
+  "de": [
+   "Auf einem Computer mit wenig Speicher wurde Cepuk mit der Zeit immer langsamer: Ollama, das Programm für das Modell, belegte fast den ganzen Speicher. Jetzt setzt Cepuk ihm eine Grenze. Unter Windows gilt sie, sobald Ollama neu startet, am einfachsten nach einem Neustart des Computers.",
+   "Seiten fürs Handy: Bitte zum Beispiel um ein Formular für Messwerte, eine Liste oder eine Abrechnung. Was du dort einträgst, liegt auf deinem Computer: Es bleibt, wenn die Seite geschlossen wird, und ist auf jedem Gerät zu Hause zu sehen.",
+   "So eine Seite macht auf Knopfdruck eine echte Excel-Datei mit Diagramm. Um ein neues Feld oder ein anderes Aussehen bittest du einfach: Die Seite bleibt mit allen Einträgen an ihrem Platz, die vorige Fassung liegt daneben.",
+   "Bevor du eine Seite bekommst, öffnet Cepuk sie selbst, füllt die Felder aus und drückt die Knöpfe. Geht etwas nicht, bringt er es erst in Ordnung.",
+   "Ehrlich zu schwachen Computern: Eine Seite mit Excel-Datei ist für sie viel Arbeit. Sie kann mehr als eine halbe Stunde dauern, und nicht jede gelingt. Bitte dann in Teilen darum, mit dem Einfachsten zuerst.",
+   "Die Seite arbeitet im Heimnetz. Unterwegs warnt sie, dass Einträge noch nicht gespeichert sind: Lass sie dann offen, bis du wieder zu Hause bist.",
+   "Excel-Dateien aus der Werkstatt: Cepuk prüft die Formeln selbst, und die Ergebnisse sind auch am Handy zu sehen.",
+   "Wetter: Fragst du nach der Antwort „und morgen?“ oder „und in Hamburg?“, weiß Cepuk, was gemeint ist.",
+   "Die leisen Tropfen beim Nachdenken sollen Musik oder eine Sprachnachricht nicht mehr unterbrechen. Ist eine andere App offen, denkt Cepuk still.",
+   "Die Knöpfe zum Öffnen und Herunterladen unter einer Antwort bleiben, auch wenn der Chat geschlossen und wieder geöffnet wird.",
+   "Hilfe zum offenen Fenster (Windows): Cepuk merkt jetzt besser, welcher Knopf sich gerade nicht drücken lässt und welches Feld noch leer ist."
+  ],
+  "en": [
+   "On a computer with little memory Cepuk became slower and slower over time: Ollama, the program that runs the model, took up almost all of the memory. Cepuk now sets a limit for it. On Windows the limit counts once Ollama starts again, most easily after restarting the computer.",
+   "Pages for the phone: ask for a form for measurements, a list or a record of expenses, for example. What you enter there is kept on your computer: it stays when the page is closed and can be seen on every device at home.",
+   "Such a page makes a real Excel file with a chart at the press of a button. For a new field or another look you just ask: the page stays in its place with all entries, and the earlier version lies beside it.",
+   "Before you get a page, Cepuk opens it himself, fills in the fields and presses the buttons. If something does not work, he puts it right first.",
+   "Honestly about weak computers: a page with an Excel file is a lot of work for them. It can take more than half an hour, and not every one succeeds. Then ask for it in parts, the simplest first.",
+   "The page works in the home network. Away from home it warns that entries are not saved yet: leave it open then until you are back home.",
+   "Excel files from the workshop: Cepuk checks the formulas itself, and the results can be seen on a phone too.",
+   "Weather: ask “and tomorrow?” or “and in Hamburg?” after an answer about the weather, and Cepuk knows what you mean.",
+   "The quiet drips while Cepuk is thinking should no longer interrupt music or a voice message. While another app is open, it thinks in silence.",
+   "The buttons to open and download a file stay under the answer, even after the chat was closed and opened again.",
+   "Help with an open window (Windows): Cepuk now notices better which button cannot be pressed at the moment and which field is still empty."
+  ]
+ },
+ {
   "version": "1.1.11",
   "date": "28.12.2026",
   "ru": [

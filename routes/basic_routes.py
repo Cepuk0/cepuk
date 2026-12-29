@@ -70,8 +70,10 @@ def chat_resume(
     closed, and they carry the note. When they fill the window they are shown alone; when there are
     fewer, the newest of the person's earlier lines fill the tail and carry no note. The server keeps
     no device state, so a device that is not seen again costs nothing, and another device of the same
-    person reads the same lines as new because it carries its own pointer.
+    person reads the same lines as new because it carries its own pointer. ``files`` are the cards
+    under an answer, as they stood there when it came.
     """
+    import made_files_runtime
     import memory_runtime
 
     name = foundation_runtime._p(project)
@@ -121,6 +123,12 @@ def chat_resume(
     # Only what the window still has room for, and the whole thing in the order it happened.
     fill = earlier[: max(window_limit - len(arrived), 0)]
     messages = sorted(arrived + fill, key=lambda message: message["id"])
+    asked = ""
+    for message in messages:
+        if message["role"] == "user":
+            asked = message["text"]
+        elif files := made_files_runtime.said_before(name, message["text"], asked):
+            message["files"] = files  # the buttons under an answer are there again
     return JSONResponse(
         {"messages": messages},
         headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},

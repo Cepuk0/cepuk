@@ -94,17 +94,17 @@ def ready() -> bool:
         return False
 
 
-def _loaded(target: Path) -> None:
+def _loaded(target: Path, address: str = ADDRESS, check_sum: str = CHECK_SUM) -> None:
     import httpx
 
     digest = hashlib.sha256()
-    with httpx.stream("GET", ADDRESS, timeout=60, follow_redirects=True) as answer, open(target, "wb") as file:
+    with httpx.stream("GET", address, timeout=60, follow_redirects=True) as answer, open(target, "wb") as file:
         answer.raise_for_status()
         for part in answer.iter_bytes():
             digest.update(part)
             file.write(part)
-    if digest.hexdigest() != CHECK_SUM:
-        log.warning("what was loaded is not the closed Python that was expected: %s", digest.hexdigest())
+    if digest.hexdigest() != check_sum:
+        log.warning("what was loaded is not what was expected: %s", digest.hexdigest())
         raise NoRoom(NOT_LOADED)
 
 

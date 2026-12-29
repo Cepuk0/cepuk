@@ -19,6 +19,7 @@ foundation_runtime.ALLOWED_TOOLS is the tool registry source of tool names.
 import re
 from typing import Any, Callable, Dict, List, Optional
 
+import cepuk_settings_runtime
 import tts_runtime
 from foundation_runtime import ALLOWED_TOOLS
 
@@ -269,22 +270,33 @@ def _cut_tracebacks(text: str) -> str:
     return "\n".join(out)
 
 
-def strip_model_text(text: str, language: Optional[str] = None) -> str:
+def _may_stay(address: str, said: str) -> bool:
+    """An address the person needs: the one where Cepuk itself is opened, or one from the person's own message."""
+    port = cepuk_settings_runtime.http_port()
+    places = [place for place in ("127.0.0.1", "localhost", cepuk_settings_runtime.home_address()) if place]
+    if address.lower() in {"0.0.0.0", *places[2:], *(f"{place}:{port}" for place in places)}:
+        return True
+    return address.lower() in {found.group(0).lower() for found in HOST_ADDRESS.finditer(said)}
+
+
+def strip_model_text(text: str, language: Optional[str] = None, said: str = "") -> str:
     """The model's reply with only the machine's leaked fragments cut out: a traceback, a
-    quoted File "..." frame, a host or port address. Unlike strip_service_text nothing here
+    quoted File "..." frame, a host or port address that is neither Cepuk's own nor from the
+    person's message (`said`). A line without any of that stays as it is, with its indent. Unlike strip_service_text nothing here
     is reworded and no failure phrase is added — a plain sentence passes unchanged. The
     language is taken for symmetry with the other guards; nothing is reworded, so it does
     not change the answer."""
     t = str(text or "")
     if not t:
         return ""
-    out = _cut_tracebacks(t)
-    out = TRACEBACK_FILE_FRAGMENT.sub(" ", out)
-    out = HOST_ADDRESS.sub(" ", out)
-    out = re.sub(r"[ \t]+", " ", out)
-    out = re.sub(r" +([,.!?;:])", r"\1", out)
-    out = "\n".join(line.strip() for line in out.split("\n"))
-    return re.sub(r"\n{3,}", "\n\n", out).strip()
+    lines: List[str] = []
+    for line in _cut_tracebacks(t).split("\n"):
+        cut = TRACEBACK_FILE_FRAGMENT.sub(" ", line)
+        cut = HOST_ADDRESS.sub(lambda found: found.group(0) if _may_stay(found.group(0), said) else " ", cut)
+        if cut != line:
+            cut = re.sub(r" +([,.!?;:])", r"\1", re.sub(r"[ \t]+", " ", cut)).strip()
+        lines.append(cut.rstrip())
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
 def service_command_names(text: str) -> List[str]:

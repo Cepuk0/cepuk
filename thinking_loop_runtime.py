@@ -149,14 +149,21 @@ def look_at_computer() -> Dict[str, Any]:
     return {"ok": True, "text": this_computer_runtime.facts()}
 
 
+def _only_for_the_owner(what: str) -> Dict[str, Any]:
+    """The refusal to anyone else. The loop says it itself: the ordinary talk was not there and would tell it wrongly."""
+    return {"ok": False, "owner_only": True,
+            "error": f"{what} Cepuk может только по просьбе хозяина этого компьютера, а просит сейчас другой человек. Объясни "
+                     "ему это от себя, прямо и коротко, без приветствия; хозяин может попросить сам. На то в его "
+                     "просьбе, что уже узнал, ответь. Другого пути не ищи и не советуй"}
+
+
 def what_takes_space(project: str, user_id: str, path: str) -> Dict[str, Any]:
     """What fills the home folder. The names in it are private, so only the owner hears them."""
     import mission_runtime  # noqa: WPS433
     import this_computer_runtime  # noqa: WPS433
 
     if not mission_runtime.is_owner(project, user_id):
-        return {"ok": False, "error": "что лежит в домашней папке, Cepuk рассказывает только своему хозяину, а "
-                                      "спрашивает сейчас не хозяин. Скажи это прямо и не ищи другого пути"}
+        return _only_for_the_owner("смотреть, что лежит в домашней папке, и убирать оттуда файлы")
     return this_computer_runtime.what_takes_space(path)
 
 
@@ -186,8 +193,7 @@ def propose_trash(project: str, user_id: str, path: str) -> Dict[str, Any]:
     import trash_runtime as trash  # noqa: WPS433
 
     if not mission_runtime.is_owner(project, user_id):
-        return {"ok": False, "error": "убирать файлы с этого компьютера Cepuk может только по просьбе хозяина, а просит "
-                                      "сейчас не хозяин. Скажи это прямо и не ищи другого пути"}
+        return _only_for_the_owner("убирать файлы с этого компьютера")
     try:
         cards = trash.offers(path)
     except ValueError as exc:
@@ -596,7 +602,8 @@ def run_thinking_loop(
     limit = max(int(max_steps), 0)
     tool_steps = 0
     while tool_steps < limit and not _answered(steps):
-        prompt = _build_prompt(task, memory_text, history, language, before, may_leave=not first and not needs_approval)
+        may_leave = not first and not needs_approval and not any(step["observation"].get("owner_only") for step in steps)
+        prompt = _build_prompt(task, memory_text, history, language, before, may_leave=may_leave)
         decision = call_model(prompt, tools)
         decision = decision if isinstance(decision, dict) else {}
 
@@ -612,7 +619,7 @@ def run_thinking_loop(
             repeatable = bool(decision.get("repeatable"))
             break
 
-        if decision.get("hand_over") and not first and not needs_approval:
+        if decision.get("hand_over") and may_leave:
             break
 
         if decision.get("broken"):

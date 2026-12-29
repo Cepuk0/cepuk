@@ -316,7 +316,7 @@ def _workshop() -> str:
     import workshop_tool_runtime
 
     rule = workshop_tool_runtime.model_rule()
-    return ("A plan for the workshop, for what it is there for:\n"
+    return ("A plan for the workshop:\n"
             '{"mode": "plan", "reply": "", "needs_approval": true, "actions": [{"tool": "workshop", "args": {"task": "the whole wish", "files": ["a.csv"], "makes": ["b.xlsx"]}}]}\n'
             f"{rule}\n\n") if rule else ""
 
