@@ -1,6 +1,10 @@
 """Read attachments the owner sends in chat (files mount: inbox/<date>/<name>): text, pdf, docx, xlsx, images via the vision model, audio via the STT server."""
 import base64
+import json
 import os
+import shutil
+import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -98,6 +102,8 @@ def _get_file_type(path: str) -> str:
         return 'audio'
     elif extension in ('png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'tiff'):
         return 'image'
+    elif extension in ('mp4', 'mov', 'mkv', 'avi', 'm4v', '3gp'):
+        return 'video'
     else:
         return 'unsupported'
 
@@ -186,7 +192,7 @@ def _picture_reader() -> tuple:
     return "", "", False
 
 
-def _read_image_with_vision(full: Path) -> tuple:
+def _read_image_with_vision(full: Path, prompt: str = VISION_PROMPT) -> tuple:
     """Ask the vision model about the picture. Returns (text, error), exactly one of them is empty."""
     url, model, ollama = _picture_reader()
     if not url:
@@ -196,7 +202,7 @@ def _read_image_with_vision(full: Path) -> tuple:
         path = "/api/chat"
         payload = {
             "model": model,
-            "messages": [{"role": "user", "content": VISION_PROMPT, "images": [picture]}],
+            "messages": [{"role": "user", "content": prompt, "images": [picture]}],
             "stream": False,
             "think": False,
             "options": {"num_ctx": ollama_num_ctx(), "num_predict": 1500, "temperature": 0},
@@ -208,7 +214,7 @@ def _read_image_with_vision(full: Path) -> tuple:
             "messages": [{
                 "role": "user",
                 "content": [
-                    {"type": "text", "text": VISION_PROMPT},
+                    {"type": "text", "text": prompt},
                     {"type": "image_url", "image_url": {"url": f"data:{_vision_mime(str(full))};base64,{picture}"}},
                 ],
             }],
@@ -232,6 +238,47 @@ def _read_image_with_vision(full: Path) -> tuple:
     return content, ""
 
 
+NO_FFMPEG = "to look into a video the free program ffmpeg is needed on the computer where Cepuk lives, and it is not installed there"
+VIDEO_PROMPT = ("Six pictures from one video, in the order of time: the upper row from left to right, then the lower row. Say for each one, numbered 1 to 6, in one or two sentences what can be seen, "
+                "and quote only words that are large enough to be read for certain. Then one sentence: what the video is about. Never copy lists, tables or rows of numbers, and no guesses.")
+VIDEO_PICTURES, VIDEO_SOUND_SECONDS = 6, 180
+
+
+def _read_video(full: Path) -> tuple:
+    """Six pictures out of the film side by side for the model that sees, and what is said in its first minutes. (text, error)."""
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        return "", NO_FFMPEG
+    try:
+        told = json.loads(subprocess.run([ffprobe, "-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", str(full)],
+                                         capture_output=True, timeout=30, check=True).stdout)
+        length, sound = float(told["format"]["duration"]), any(one.get("codec_type") == "audio" for one in told.get("streams") or [])
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return "", "this video cannot be opened"
+    said = [f"A video of {int(length // 60)}:{int(length % 60):02d} minutes. You do not see it as a film: below is what {VIDEO_PICTURES} pictures from it show, and what is said in it. Small writing in them may be read wrong. Say so when it matters."]
+    with tempfile.TemporaryDirectory() as room:
+        moments = [length * (number + 0.5) / VIDEO_PICTURES for number in range(VIDEO_PICTURES)]
+        sheet = Path(room) / "sheet.jpg"
+        try:
+            for number, at in enumerate(moments):
+                subprocess.run([ffmpeg, "-v", "error", "-y", "-ss", f"{at:.2f}", "-i", str(full), "-frames:v", "1", "-vf", "scale=640:640:force_original_aspect_ratio=decrease,pad=640:640:(ow-iw)/2:(oh-ih)/2",
+                                str(Path(room) / f"{number}.jpg")], capture_output=True, timeout=60, check=True)
+            subprocess.run([ffmpeg, "-v", "error", "-y", "-i", str(Path(room) / "%d.jpg"), "-vf", "tile=3x2", "-frames:v", "1", "-q:v", "4", str(sheet)], capture_output=True, timeout=60, check=True)
+            seen, error = _read_image_with_vision(sheet, VIDEO_PROMPT)
+        except (OSError, subprocess.SubprocessError):
+            seen, error = "", "its pictures cannot be taken out"
+        said.append(f"The pictures, at {', '.join(f'{int(at // 60)}:{int(at % 60):02d}' for at in moments)}, from left to right and from top to bottom:\n{seen}" if seen else f"The pictures could not be read: {error}")
+        if sound:
+            clip = Path(room) / "sound.wav"
+            try:
+                subprocess.run([ffmpeg, "-v", "error", "-y", "-i", str(full), "-t", str(VIDEO_SOUND_SECONDS), "-vn", "-ac", "1", "-ar", "16000", str(clip)], capture_output=True, timeout=120, check=True)
+                heard = stt_runtime.transcribe(str(clip))
+            except (OSError, subprocess.SubprocessError):
+                heard = {"ok": False}
+            said.append(f"What is said{' in the first three minutes' if length > VIDEO_SOUND_SECONDS else ''}: {heard['text']}" if heard.get("ok") and heard.get("text") else "No words were understood in its sound.")
+    return "\n\n".join(said), "" if seen or len(said) > 2 and said[-1].startswith("What") else error
+
+
 # What pictures showed, so that the next question about one does not wait for the model again.
 _SEEN_PICTURES: dict = {}
 _SEEN_PICTURES_LIMIT = 32
@@ -253,7 +300,7 @@ def picture_seen(project: str, path: str) -> str:
 def text_of(full: Path) -> str | None:
     """A document of any place as text; None for what holds none, such as a picture."""
     kind = _get_file_type(full.name)
-    if kind in ("image", "audio"):
+    if kind in ("image", "audio", "video"):
         return None
     if kind == "unsupported":
         with open(full, "rb") as file:
@@ -298,13 +345,14 @@ def read_attachment(project: str, path: str, max_chars: int = 20000, language: s
                    transcript=transcript["text"][:max_chars],
                    language=transcript.get("language") or tts_runtime.guess_language(transcript["text"]))
         return out
-    if out["kind"] == "image":
+    if out["kind"] in ("image", "video"):
+        known = _SEEN_PICTURES.get(_picture_key(full), "") if out["kind"] == "video" else ""  # looking into it takes long
         size = full.stat().st_size
-        if size > MAX_IMAGE_BYTES:
+        if out["kind"] == "image" and size > MAX_IMAGE_BYTES:
             limit_mb = MAX_IMAGE_BYTES // (1024 * 1024)
             out["error"] = f"image too large: {size} bytes, limit is {limit_mb} MB"
             return out
-        text, error = _read_image_with_vision(full)
+        text, error = (known, "") if known else (_read_video if out["kind"] == "video" else _read_image_with_vision)(full)
         if error:
             out["error"] = error
             return out

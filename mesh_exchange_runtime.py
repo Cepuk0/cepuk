@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The calm hourly exchange of cards with the homes of friends.
+"""The calm hourly exchange of cards with other homes.
 
 One step is ``send_ready``, ``fetch_incoming`` and the acceptance of the clean cards. The rest
 (git, the quarantine, the filter for smuggled commands, the owner's yes and the check of the
@@ -9,8 +9,10 @@ of a step, how often it runs and the honest reason why there was none.
   * Quiet, not a race: a home takes at most one step within MESH_EXCHANGE_INTERVAL_SECONDS,
     counted from its last step, whatever that brought. A new choice of the owner ends the hour.
     Before its time not even git is called.
-  * Mesh never starts by itself: without the owner's choice, without the address of the shared
-    repository (``mesh.remote``) or with a changed build there is no step, and ``skipped`` says why.
+  * Two ways: friends with a repository of their own (``mesh.remote``) stay among themselves, everybody
+    else meets at the public board (``mesh_board_runtime``).
+  * Mesh never starts by itself: without the owner's choice, without either way or with a changed build
+    there is no step, and ``skipped`` says why.
   * A home is trusted while none of its cards is marked. When one card of this step carries a
     mark (a smuggled command, a wrong signature, another build), nothing of that home is
     accepted by itself: the owner decides about those cards.
@@ -26,17 +28,25 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import mesh_board_runtime as board
 import mesh_card_runtime as mesh
 import mesh_policy_runtime as mesh_policy
 import mesh_proof_runtime
 import mesh_transport_runtime as transport
 
+# A weak computer asks its model about a few foreign cards in one step, not about fifty in a row.
+CHECKS_PER_STEP = 5
 # At most one step of a home within an hour.
 MESH_EXCHANGE_INTERVAL_SECONDS = 3600
 STATE_FILE_NAME = "exchange_state.json"
 
 _REASON_NOT_CONFIGURED = ("Mesh не настроен: в настройках нет адреса mesh.remote — "
                           "нужна настройка, сам я репозиторий не выдумываю")
+
+
+def reachable() -> bool:
+    """Whether there is any way to another home: the repository of friends or the board."""
+    return transport.configured() or board.used()
 
 
 def _state_path(project: str) -> Path:
@@ -110,7 +120,7 @@ def _silent_reason(project: str) -> str:
     build = mesh_policy.verify_build()
     if not build.get("ok"):
         return "Mesh выключен: " + str(build.get("reason") or "самопроверка сборки не пройдена")
-    if not transport.configured():
+    if not reachable():
         return _REASON_NOT_CONFIGURED
     return ""
 
@@ -177,13 +187,19 @@ def run_mesh_exchange(project: str, now: Optional[int] = None) -> Dict[str, Any]
     if last and when - last < MESH_EXCHANGE_INTERVAL_SECONDS:
         return _quiet("рано")
 
-    sent = transport.send_ready(project)
-    fetched = transport.fetch_incoming(project)
-    accepted = _accept_round(project)
-    mesh_proof_runtime.check_unproven_cards(project)
+    if board.used():
+        sent = fetched = board.exchange(project)
+        accepted = int(sent["accepted"])
+    else:
+        sent = transport.send_ready(project)
+        fetched = transport.fetch_incoming(project)
+        accepted = _accept_round(project)
+    mesh_proof_runtime.check_unproven_cards(project, CHECKS_PER_STEP)
+    if board.used():
+        board.after_the_check(project)
     _mark_step(project, house, when)
 
-    errors = [str(e) for e in (sent.get("error"), fetched.get("error")) if str(e or "").strip()]
+    errors = list(dict.fromkeys(str(e) for e in (sent.get("error"), fetched.get("error")) if str(e or "").strip()))
     result: Dict[str, Any] = {
         "sent": int(sent.get("sent") or 0),
         "received": int(fetched.get("received") or 0),

@@ -26,7 +26,8 @@ BRAND_HEAD_PLACEHOLDER = brand_identity_runtime.HEAD_PLACEHOLDER
 
 # Where the chat page shows the house of the center, the strip of the five cards with its data area,
 # and the script that fills that data area from GET /home/api.
-HOME_LINK_PLACEHOLDER = "<!--home link-->"
+SECTIONS_PLACEHOLDER = "<!--sections-->"
+SECTIONS_CSS_PLACEHOLDER = "/*sections css*/"
 CARD_STRIP_PLACEHOLDER = "<!--card strip-->"
 CARD_STRIP_SCRIPT_PLACEHOLDER = "<!--card strip script-->"
 
@@ -168,7 +169,7 @@ def home(request: Request = None, project: Optional[str] = None) -> HTMLResponse
             name, cepuk_report_runtime.message_language(name)
         ),
     )
-    # The house, the strip and its data come from the pages of the center: the words are the words of
+    # The bar of the sections, the strip and its data come from the pages of the center: the words are the words of
     # the household or of this visit, the names and the targets of the cards are those of
     # home_cards_runtime.
     lang = home_page_runtime.page_language(
@@ -178,7 +179,8 @@ def home(request: Request = None, project: Optional[str] = None) -> HTMLResponse
         getattr(request, "cookies", {}).get(home_page_runtime.LANGUAGE_COOKIE),
     )
     page = page.replace('<html lang="ru">', '<html lang="%s">' % lang, 1)
-    page = page.replace(HOME_LINK_PLACEHOLDER, home_page_runtime.chat_home_link_html(lang)).replace(
+    page = page.replace(SECTIONS_CSS_PLACEHOLDER, home_page_runtime.NAV_CSS).replace(
+        SECTIONS_PLACEHOLDER, home_page_runtime.nav_html(lang, "chat")).replace(
         CARD_STRIP_PLACEHOLDER, home_page_runtime.card_strip_html(lang)
     ).replace(CARD_STRIP_SCRIPT_PLACEHOLDER, home_page_runtime.card_strip_script(lang)    ).replace(
         # The block of the version is the bottom of the settings gear and the one boundary of that

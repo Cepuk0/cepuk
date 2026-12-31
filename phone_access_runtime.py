@@ -172,6 +172,12 @@ def at_this_computer(scope: Dict[str, Any]) -> bool:
     return asking() is None and not handed_on and (client in ("127.0.0.1", "::1") or bool(client) and client == server)
 
 
+def address_of(scope: Dict[str, Any]) -> str:
+    """Where a request comes from, as a server in between says it. Good for a picture of the home, never for a right."""
+    headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers") or []}
+    return (headers.get("x-real-ip") or headers.get("x-forwarded-for", "").split(",")[0]).strip()[:45] or (scope.get("client") or ("",))[0]
+
+
 class Door:
     """Stands before the whole program on the second door. ASGI, so that streamed answers pass through untouched."""
 
@@ -201,6 +207,14 @@ class Door:
                     await self.app(scope, receive, _with_key(send, _key_in(headers.get("cookie", ""))) if phone and path == "/" else send)
             finally:
                 _PHONE.reset(token)
+        elif path.startswith("/computer/"):  # the program of another computer: it has a key of its own (computer_screen_runtime.py)
+            token = _PHONE.set({"id": "", "computer": False})
+            try:
+                await self.app(scope, receive, send)
+            finally:
+                _PHONE.reset(token)
+        elif path == PATH + "/app.apk" and method == "GET":  # the app is no secret; what it may see it gets only with a key
+            await self.app(scope, receive, send)
         elif path == PATH and method == "GET":
             await _answer(send, 200, _page_for_a_phone(headers))
         elif path == PATH + "/join" and method == "POST":
@@ -363,4 +377,6 @@ def start_phone_door() -> None:
 def _page_for_a_phone(headers: Dict[str, str], wrong: bool = False) -> str:
     import phone_page_runtime
 
-    return phone_page_runtime.for_a_phone(headers.get("accept-language", ""), wrong)
+    host = headers.get("host", "")
+    home = f"http://{host}" if re.fullmatch(r"[A-Za-z0-9.\-]+(:\d+)?|\[[0-9A-Fa-f:]+\](:\d+)?", host) else ""
+    return phone_page_runtime.for_a_phone(headers.get("accept-language", ""), wrong, headers.get("user-agent", ""), home)

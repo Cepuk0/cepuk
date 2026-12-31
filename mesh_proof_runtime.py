@@ -101,8 +101,8 @@ def run_card_check(project: str, card: Dict[str, Any]) -> Dict[str, Any]:
             "card_hash": card_hash, "proof": proof}
 
 
-def check_unproven_cards(project: str) -> int:
-    """Try every accepted card that has no proof yet; stop as soon as the model does not answer."""
+def check_unproven_cards(project: str, most: int = 1000) -> int:
+    """Try the accepted cards that have no proof yet, ``most`` of them; stop as soon as the model does not answer."""
     checked = 0
     for card in mesh_card_runtime._read_cards(project, mesh_card_runtime.RECEIVED_DIR_NAME):
         try:
@@ -111,6 +111,8 @@ def check_unproven_cards(project: str) -> int:
             continue
         if latest_proof(project, card_hash):
             continue
+        if checked >= most:
+            break
         if run_card_check(project, card)["outcome"] == OUTCOME_NOT_ASKED:
             break
         checked += 1

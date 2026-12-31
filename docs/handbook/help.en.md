@@ -122,11 +122,26 @@ Cepuk can read the manual of a program you use and then answer from it.
 - **See and forget.** “Which manuals have you read?” and “forget the manual of QGIS”. Each one is kept
   on your computer by itself; your questions are sent nowhere.
 
-## Sharing experience with friends (Mesh)
+## Sharing experience with other homes (Mesh)
 
-Cepuks of friends can give each other checked experience: what went wrong, what helped, how to check
-it. Mesh is off until you turn it on, and every card is shown to you before it leaves. It travels
-through a private git repository that belongs to you and your friends, not through us.
+One Cepuk can give another one checked experience: what went wrong, what helped, how to check it. Mesh
+is off until you turn it on.
+
+1. Tell Cepuk: “Turn Mesh on”.
+2. Tell it a case in your own words and ask for a card. You see the whole card, and it leaves only after
+   your yes, with the next exchange, once an hour.
+
+The cards lie on the common board mesh.cepuk.de, where everybody can read them. So Cepuk does not send a
+card with names, addresses, phone numbers or e-mails. Besides the cards you allowed it tells the board,
+under a random number: once a day that your home takes part, and whether somebody else's card helped. No
+names and no questions; the network address is visible while connecting, as with every website, and the
+board does not write it down.
+
+Cards from others are never run as a program. Cepuk first tries the advice itself and does not use it if
+it turns out wrong or dangerous. “How is Mesh doing?” shows what was sent and received and how many homes
+take part; “Turn Mesh off” stops it.
+
+**Only among friends.** Instead of the board you can use a private git repository of your own:
 
 1. One of you creates an empty **private** repository, for example on GitHub, and gives the others
    permission to write to it.
@@ -140,12 +155,38 @@ through a private git repository that belongs to you and your friends, not throu
      house: north        # the name your friends see; better not your family name
    ```
 
-4. Tell Cepuk: “Turn Mesh on”. Then tell it a case in your own words and ask for a card. It leaves only
-   after your yes, with the next exchange, once an hour.
+4. Turn Mesh on and make cards as above. The board is then not used at all.
 
-Cards from friends are never run as a program. Cepuk first tries the advice itself and does not use it
-if it turns out wrong or dangerous. “How is Mesh doing?” shows what was sent and received; “Turn
-Mesh off” stops it.
+## The phone app and your other computers
+
+The app is for Android 8 or newer. It is not in the Google store: your own Cepuk gives it out, and it talks to this
+Cepuk only.
+
+1. On the computer open the settings of the chat, “Access”, “Cepuk on the phone”, and point the camera of the phone at the code.
+2. On the page that opens touch “Download the app”, install it, come back and touch “Connect the app”.
+
+**The helper.** Switch it on in the app; Android asks for the accessibility right. A round sign then stands over other apps:
+touch it and say or write what you want. Cepuk reads the screen as text and presses one step at a time. It asks before
+it sends, buys or deletes; passwords and codes from messages you type yourself. Speaking needs a service for speech recognition at home, writing always works.
+
+**The screen of a Windows computer.** Settings, “Access”, “Devices and connection”, “Add a computer”. The program shows a code there.
+Looking and controlling are two rights: for the second one somebody presses “Allow” at that computer. Its screen always
+shows that somebody looks, with “Stop” beside it. Windows of the administrator and the lock screen stay with you.
+Two quick touches on the round sign open the map of your devices.
+
+**Sending a file.** In the gallery or another app choose “Share”, “Cepuk”. You can put the phone away: the file goes to your computer in pieces and
+goes on by itself after a break. When “Cepuk has it” appears, touch the notice: the chat opens with this file and you can ask. For a day you can
+also just ask: “What is in the video I sent you?” The files lie on the computer in the folder `projects/agent_core/files/inbox`, sorted by days.
+Of a video Cepuk looks at six pictures and hears the first three minutes; for this the computer needs the program ffmpeg and a model that sees pictures.
+
+**As administrator.** Say “open the command prompt as administrator”. Cepuk asks you, then Windows asks on the screen of that computer, where only a
+person can press yes. There is no way around it from afar, and that is on purpose.
+
+**From outside.** Set up WireGuard on your router, one connection for each phone, and give the file or the code to the app.
+Never open the port of Cepuk to the internet.
+
+**How fast.** With a strong graphics card a step takes a few seconds. A small model on a weak computer needs much
+longer and makes more mistakes: begin with short wishes.
 
 ## Nothing helps
 

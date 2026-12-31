@@ -5,6 +5,7 @@ so far, and what is remembered.
 
 from typing import Any, Dict, List, Optional
 import re
+import time
 import yaml
 from datetime import datetime
 
@@ -32,7 +33,8 @@ RECENT_UPLOAD_MAX_AGE_SECONDS = 24 * 3600
 # keeps running in the background so the next message already has its vectors.
 VECTOR_BUDGET_SECONDS = 2.0
 FILE_MENTION_RE = re.compile(
-    r"\b(pdf|docx|xlsx|файл\w*|документ\w*|datei\w*|dokument\w*|anhang\w*|file\w*|attachment\w*)\b",
+    r"\b(pdf|docx|xlsx|файл\w*|документ\w*|datei\w*|dokument\w*|anhang\w*|file\w*|attachment\w*|"
+    r"видео\w*|ролик\w*|фото\w*|скриншот\w*|video\w*|foto\w*|photo\w*|screenshot\w*)\b",
     re.IGNORECASE,
 )
 
@@ -286,6 +288,32 @@ def _recent_upload_path(project: str, user_id: str, max_age_seconds: int = RECEN
     return content[at + len(UPLOAD_PATH_MARKER):].split(" (", 1)[0].strip() or None
 
 
+def sent_from_the_phone(project: str, user_id: Optional[str], message: str) -> str:
+    """The files the person shared lately, beside the message: the person asks about «what I sent you», in any words, and no name."""
+    from infra.db import db_conn
+    from foundation_runtime import _uid
+
+    try:
+        conn = db_conn(project)
+        try:
+            rows = conn.execute("SELECT ts, content FROM episodes WHERE user_id=? AND content LIKE ? AND ts>=? ORDER BY ts DESC LIMIT 12",
+                                (_uid(user_id), UPLOAD_EPISODE_PREFIX + "%", int(time.time()) - RECENT_UPLOAD_MAX_AGE_SECONDS)).fetchall()
+        finally:
+            conn.close()
+    except Exception:  # noqa: BLE001  without it the talk goes on
+        return ""
+    import attachments_runtime
+
+    lines = []
+    for row in rows:
+        path = str(row["content"]).partition(UPLOAD_PATH_MARKER)[2].split(" (", 1)[0].strip()
+        kind = attachments_runtime._get_file_type(path) if path else "audio"
+        if kind != "audio" and path not in message:
+            lines.append(f"- files:{path} ({kind if kind != 'unsupported' else 'file'}, came {time.strftime('%d.%m. %H:%M', time.localtime(row['ts']))})")
+    return ("Files this person sent you from outside this talk, the newest first. They lie among your files. Only when the message is about one of them, read it by its path; "
+            "asked where it is, name the place:\n" + "\n".join(lines[:5])) if lines else ""
+
+
 def _read_attachments(project: str, message: str, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
     """Attachments of this message: markers first, else the most recent upload of this user.
 
@@ -332,7 +360,7 @@ def _earlier_files(project: str, last_episodes: List[Dict[str, Any]],
             if path in known or kind == "audio":
                 continue
             known.add(path)
-            if kind == "image":
+            if kind in ("image", "video"):
                 text = attachments_runtime.picture_seen(project, path)
             else:
                 text = attachments_runtime.read_attachment(project, path).get("text") or ""
@@ -577,6 +605,11 @@ def _files_line(project: str) -> str:
     return f"Files in your folder (mount=files): {shown}{more}. On this computer that folder is {folder.resolve()}"
 
 
+# What stands below it is about this very message. A server that keeps what it has read of the rules (llm_runtime)
+# gets that part beside the message, or the time of day alone would make it read everything again.
+CHANGES_BELOW = "(What follows is new in each message.)"
+
+
 def format_messages_for_llm(ctx: Dict[str, Any], user_message: str) -> List[Dict[str, str]]:
     d = _deps()
     _compact_working_memory_for_prompt = d["_compact_working_memory_for_prompt"]
@@ -650,6 +683,8 @@ def format_messages_for_llm(ctx: Dict[str, Any], user_message: str) -> List[Dict
         if block_text:
             parts.append(block_header + "\n" + block_text)
 
+    if not short:  # there the whole text stays as it is, a processor keeps it in its own way
+        parts.append(CHANGES_BELOW)
     ss = ctx.get("session_summary") or {}
     if ss.get("summary"):
         parts.append("Session Summary (scoped to current context_path):\n" + ss["summary"])

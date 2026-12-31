@@ -8,6 +8,7 @@ import uuid
 import context_runtime
 import foundation_runtime
 import made_files_runtime
+import phone_help_runtime
 import progress_runtime
 import window_look_runtime
 
@@ -54,8 +55,9 @@ def _begin(context, job, payload):
 def _work(job, payload):
     said = context_runtime._language_words(payload.get("message"))  # the name of a file has no language
     language = context_runtime.answer_language(said, ui_language=payload.get("ui_language"))
-    progress_runtime.bind(job["steps"], language, job["stop"])
+    progress_runtime.bind(job["steps"], language, job["stop"], job.get("draft"))
     window_look_runtime.lend(payload.pop("window", None))
+    phone_help_runtime.lend(payload.pop("phone", None), payload.get("user_id"), payload.pop("computer", None))
     try:
         result = run_chat(payload)  # module global, looked up at call time so tests can replace it
         if hasattr(result, "model_dump"):
@@ -71,13 +73,14 @@ def _work(job, payload):
     finally:
         progress_runtime.unbind()
         window_look_runtime.lend(None)
+        phone_help_runtime.lend(None)
         job["done_at"] = time.time()
 
 
 def start_job(payload: dict) -> str:
     _cleanup(time.time())
     jid = uuid.uuid4().hex[:16]
-    job = {"job_id": jid, "status": "running", "steps": [], "result": None, "error": None, "done_at": None,
+    job = {"job_id": jid, "status": "running", "steps": [], "draft": {"said": ""}, "result": None, "error": None, "done_at": None,
            "stop": progress_runtime.Stop()}
     with _lock:
         _jobs[jid] = job
@@ -92,6 +95,7 @@ def get_job(job_id: str, after: int = 0):
         return None
     result = job["result"]
     return {"job_id": job_id, "status": job["status"], "steps": [s for s in list(job["steps"]) if s["i"] > after],
+            "said": job["draft"]["said"] if result is None else "",  # the answer as far as it is written
             "reply": (result or {}).get("reply"), "result": result, "error": job["error"],
             "can_stop": job["stop"].possible and not job["stop"].pressed.is_set()}
 

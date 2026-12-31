@@ -62,61 +62,124 @@
       cursor: pointer;
     }
     
-    /* the switches fold behind the single ⚙ button on every screen: a sheet on a phone, a panel
-       under the button on a wide one */
+    /* the settings fold behind the single ⚙ button on every screen: a sheet on a phone, a panel under
+       the button on a wide one. A lit edge in the colours of the sign and a darkened page behind it
+       set the panel apart from the buttons of the chat; its sections are tabs. */
     .settings-menu {
+      --lit: #5fdcf5;
       display: none;
       position: absolute;
-      top: calc(100% + 4px);
-      left: 8px;
-      right: 8px;
+      top: calc(100% + 8px);
+      left: 10px;
+      right: 10px;
       z-index: 45;
       box-sizing: border-box;
       flex-direction: column;
-      gap: 8px;
-      padding: 10px 12px;
-      background: #141414;
-      border: 1px solid #2a2a2a;
-      border-radius: 12px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
-      font-size: 14px;
-      max-width: calc(100vw - 16px);
+      padding: 0 14px 14px;
+      background:
+        linear-gradient(#10171b, #0d1114) padding-box,
+        linear-gradient(150deg, #b8f6ff, #2fc7e6 28%, #0b6f8f 62%, #5fdcf5) border-box;
+      border: 1.5px solid transparent;
+      border-radius: 18px;
+      box-shadow: 0 0 10px rgba(95, 220, 245, .45), 0 0 34px rgba(47, 199, 230, .28), 0 18px 40px rgba(0, 0, 0, .7);
+      font-size: 15px;
+      line-height: 1.35;
+      max-width: calc(100vw - 20px);
       max-height: calc(100vh - 90px);
       max-height: calc(100dvh - 90px);
       overflow-y: auto;
-      /* a long mission name or commit token has no space to break on; let it wrap instead of
-         pushing the whole menu past the edge of the phone screen */
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #24505d transparent;
+      /* a long name has no space to break on; let it wrap instead of pushing the whole panel
+         past the edge of the phone screen */
       overflow-wrap: anywhere;
       word-break: break-word;
     }
-    /* one column: let each row shrink to the menu width so a long mission name wraps instead of
-       widening the flex line and pushing the block off the phone screen */
     .settings-menu > * { min-width: 0; }
-    .settings-menu > button { align-self: flex-start; }
-    .settings-version { min-width: 0; }
-    .settings-changelog { min-width: 0; }
     .settings-menu.open { display: flex; }
-    @media (min-width: 481px) {
-      .settings-menu { left: auto; width: 420px; }
+    .settings-shade { display: none; }
+    .settings-menu.open + .settings-shade {
+      display: block; position: absolute; z-index: 44; top: 100%; left: 0; right: 0;
+      height: calc(var(--app-h, 100dvh) - 100%); /* to the bottom of the window, never past it */
+      background: rgba(3, 7, 9, .72);
     }
-    
-    .settings-menu label { display: flex; align-items: center; gap: 6px; }
+    @media (min-width: 481px) {
+      .settings-menu { left: auto; width: 440px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      body:not(.reduce-motion) .settings-menu.open { animation: settings-in .18s ease-out; }
+      body:not(.reduce-motion) .settings-switch::before { transition: transform .15s; }
+    }
+    @keyframes settings-in { from { opacity: 0; transform: translateY(-8px); } }
+
+    /* the title and the tabs stay in place while a long section scrolls under them */
+    .settings-head { position: sticky; top: 0; z-index: 1; margin: 0 -14px; padding: 12px 14px 10px; background: #10171b; border-radius: 17px 17px 0 0; }
+    .settings-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .settings-title { font-size: 19px; font-weight: 600; }
+    .settings-close {
+      width: 40px; height: 40px; margin: -6px -8px -6px 0; border: 0; border-radius: 50%;
+      background: none; color: #a9bcc3; font-size: 24px; line-height: 1; cursor: pointer;
+    }
+    .settings-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .settings-tab {
+      display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 9px 2px 8px;
+      border: 1px solid transparent; border-radius: 12px; background: #182126; color: #a9bcc3;
+      font: inherit; font-size: 12.5px; line-height: 1.2; cursor: pointer; overflow-wrap: normal; word-break: normal;
+    }
+    .settings-tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .settings-tab[aria-selected="true"] {
+      background: #11303a; border-color: var(--lit); color: #d8f8ff; box-shadow: 0 0 12px rgba(95, 220, 245, .3);
+    }
+    .settings-menu :focus-visible { outline: 2px solid var(--lit); outline-offset: 2px; }
+
+    /* every tab is about equally high, so the panel does not jump under the finger */
+    .settings-pane { min-height: 292px; }
+    .settings-pane[hidden] { display: none; }
+
+    /* one row: what it is on the left, a few words under it, the switch or the choice on the right */
+    .settings-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      min-height: 52px; box-sizing: border-box; padding: 8px 2px; border-bottom: 1px solid #1f2b31;
+    }
+    .settings-row:last-child { border-bottom: 0; }
+    label.settings-row { cursor: pointer; }
+    .settings-row > span:first-child { min-width: 0; flex: 1 1 auto; }
+    .settings-hint { display: block; margin-top: 2px; color: #8fa3ab; font-size: 13px; }
+    .settings-value { color: var(--lit); }
+    .settings-switch {
+      appearance: none; -webkit-appearance: none; flex: 0 0 auto; position: relative; width: 46px; height: 26px; margin: 0;
+      border-radius: 13px; border: 1px solid #3b4a51; background: #222d33; cursor: pointer;
+    }
+    .settings-switch::before {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #93a5ac;
+    }
+    .settings-switch:checked { background: #1a92b3; border-color: var(--lit); box-shadow: 0 0 8px rgba(95, 220, 245, .4); }
+    .settings-switch:checked::before { transform: translateX(20px); background: #fff; }
+    .settings-menu select {
+      flex: 0 0 auto; max-width: 52%; min-height: 38px; padding: 6px 8px; border-radius: 10px;
+      border: 1px solid #34454c; background: #182126; color: #eee; font: inherit; cursor: pointer;
+    }
+    .settings-menu .mesh-change-btn {
+      flex: 0 0 auto; min-height: 38px; padding: 6px 14px; border-radius: 10px;
+      border: 1px solid #34454c; background: #182126; color: #d8f8ff; font: inherit; cursor: pointer;
+    }
 
     /* Mesh choice card: polite explanation + two buttons of equal width, no default selected.
        Pinned as its own flex row between the feed and the input (flex: 0 0 auto) so it keeps its
        place while the feed scrolls above it and is fully visible in the window without scrolling. */
     .mesh-choice-card {
-      flex: 0 0 auto;
+      display: flex; flex-direction: column;
+      flex: 0 1 auto; min-height: 130px; /* on a low screen the words scroll inside, the input stays in sight */
       border: 1px solid #2a2a2a; border-radius: 12px; padding: 14px; margin: 10px;
       background: #161616; color: #eee; box-sizing: border-box;
     }
-    .mesh-choice-text { white-space: pre-line; margin-bottom: 12px; line-height: 1.4; }
-    .mesh-choice-buttons { display: flex; gap: 10px; }
+    .mesh-choice-text { flex: 0 1 auto; min-height: 0; overflow-y: auto; white-space: pre-line; margin-bottom: 12px; line-height: 1.4; }
+    .mesh-choice-buttons { flex: 0 0 auto; display: flex; gap: 10px; }
     .mesh-choice-btn {
       flex: 1 1 0; box-sizing: border-box; padding: 10px; border-radius: 8px;
       border: 1px solid #2a2a2a; background: #1c1c1c; color: #eee; font-size: 16px; cursor: pointer;
     }
-    .mesh-setting-row { color: #eee; }
     .mesh-change-btn {
       background: #1c1c1c; color: #eee; border: 1px solid #2a2a2a; border-radius: 6px;
       padding: 4px 10px; cursor: pointer;
@@ -132,15 +195,18 @@
     }
     .lab-question-btn { flex: 1 1 0; text-align: center; }
     
-    #uninstall-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-    .settings-version { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; color: #9a9a9a; }
+    /* removal stands apart and in its own colour: nobody should press it on the way to something else */
+    #uninstall-row { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; padding: 12px; border: 1px solid #55302f; border-radius: 12px; }
+    #uninstall-label { color: #f0a7a0; }
+    .settings-menu #uninstall-row .mesh-change-btn { border-color: #55302f; background: #211718; color: #f3c9c5; text-align: left; }
+    .settings-version { padding: 12px 2px; color: #a9bcc3; }
     .update-row { display: flex; flex-direction: column; gap: 8px; max-width: 100%; }
     .update-text { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.4; }
     .update-text:empty { display: none; }
     .update-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-    .settings-changelog summary { cursor: pointer; color: #eee; }
+    .settings-changelog summary { cursor: pointer; color: var(--lit); padding: 8px 0; }
     .settings-changelog-deploy { color: #eee; margin-top: 4px; }
-    .settings-changelog-missions { margin: 2px 0 0 18px; padding: 0; color: #9a9a9a; }
+    .settings-changelog-missions { margin: 2px 0 10px 18px; padding: 0; color: #a9bcc3; }
     
     .chat-container {
       flex: 1;
@@ -152,14 +218,13 @@
       min-height: 0;
     }
     
-    .home-link {
-      color: #eee;
-      text-decoration: none;
-      font-size: 16px;
-    }
-    
+    /*sections css*/
+    .sections { flex: 0 0 auto; }
+    .typing .sections { display: none; } /* the keyboard is open: the room belongs to the talk */
+
     .card-strip {
       display: flex;
+      flex: 0 0 auto;
       flex-wrap: nowrap;
       gap: 8px;
       align-items: center;
@@ -362,6 +427,24 @@
     .small-window .lamp-wrap, .small-window #userId, .small-window #game-button { display: none !important; }
     .small-window .brand-wordmark { height: 32px; }
     #whole-button { display: none; }
+    /* the round helper of the phone app: its sign is lit while it is on. No other browser shows it. */
+    #assistant-button, #phone-app-row { display: none; }
+    .in-phone-app #assistant-button { display: block; padding: 3px; }
+    .in-phone-app #phone-app-row { display: flex; }
+    .in-phone-app #phone-row { display: none; }
+    /* something new waits: a trail of rings leads from the gear over the part to the row with the button */
+    .newer-app #settings-button, .newer-cepuk #settings-button, .newer-app #settings-tab-access[aria-selected="false"], .newer-cepuk #settings-tab-about[aria-selected="false"],
+    .newer-app #phone-app-row, .newer-cepuk #update-row { box-shadow: 0 0 0 2px #ffb042, 0 0 14px #ffb04266; animation: news-trail 2.4s ease-in-out infinite; }
+    .newer-app #phone-app-row, .newer-cepuk #update-row { border-radius: 14px; padding: 12px; }
+    @keyframes news-trail { 50% { box-shadow: 0 0 0 2px #ffb042, 0 0 4px #ffb04233; } }
+    @media (prefers-reduced-motion: reduce) { .newer-app *, .newer-cepuk * { animation: none !important; } }
+    /* for the browser of an old phone, which does not know the short form the film and the sign use */
+    .splash-overlay, .lava { top: 0; right: 0; bottom: 0; left: 0; }
+    .brand-lamp .lava { top: 4px; right: 4px; bottom: 4px; left: 4px; }
+    .in-phone-app button:focus { outline: none; }
+    #assistant-button img { display: block; width: 100%; height: 100%; opacity: .45; filter: grayscale(1); }
+    #assistant-button[aria-pressed="true"] { border-color: #5fdcf5; box-shadow: 0 0 10px rgba(95, 220, 245, .45); }
+    #assistant-button[aria-pressed="true"] img { opacity: 1; filter: none; }
     .small-window #whole-button { display: block; }
 
     @keyframes drop-box-breathe {
@@ -490,6 +573,13 @@
       font-size: 16px;
     }
     
+    @media (max-width: 480px) {
+      .input-area { padding: 8px 10px; }
+      .send-button, .input-button { padding: 10px 9px; font-size: 15px; }
+      .file-button { width: 42px; font-size: 0; vertical-align: bottom; }
+      .file-button::before { content: "\1F4CE\FE0E"; font-size: 19px; line-height: 18px; }
+    }
+
     .send-button:hover,
     .input-button:hover {
       background: #2a2a2a;
@@ -565,14 +655,6 @@
       margin-left: 6px;
     }
     
-    .auto-speak-setting {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      margin-right: 8px;
-      font-size: 14px;
-    }
-    
     input[type="file"] {
       margin-top: 8px;
       padding: 10px;
@@ -635,79 +717,113 @@
     </filter>
   </svg>
     <div class="header">
-      <!--home link-->
       <div id="headerText"><span class="lamp-wrap"><span class="brand-lamp logo"><span class="lava"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span></span></span></span><img src="/brand/wordmark_clear.svg" class="brand-wordmark" id="brand-wordmark" alt="Cepuk"><span class="agent-user-id" id="userId"></span></div>
       <button id="whole-button" class="settings-button" onclick="openWholeWindow()">⤢</button>
+      <button id="assistant-button" class="settings-button" aria-pressed="false" onclick="switchAssistant()"><img src="/brand/icon_clear_192.png" alt=""></button>
       <button id="settings-button" class="settings-button" onclick="toggleSettings()" aria-label="Settings">⚙</button>
       <button id="game-button" class="settings-button" style="display:none" onclick="gameMode('on')">🎮</button>
-      <div class="settings-menu" id="settings-menu">
-        <div class="settings-title" id="settings-title"></div>
-        <label><span><span id="language-label"></span>:</span>
-          <select id="lang" style="background: #141414; color: #eee; border: 1px solid #2a2a2a; padding: 4px; border-radius: 4px;" onchange="chooseLanguage(this.value)">
-            <option value="ru">Русский</option>
-            <option value="de">Deutsch</option>
-            <option value="en">English</option>
-          </select>
-        </label>
-        <label title="ui sounds"><span id="ui-sounds-label"></span>
-          <input type="checkbox" id="sound-toggle" checked onchange="rememberUiSetting(this)">🔈
-        </label>
-        <label title="chime"><span id="chime-label"></span>
-          <input type="checkbox" id="chime-toggle" checked onchange="rememberUiSetting(this)">🔔
-        </label>
-        <label title="think ticks"><span id="tick-label"></span> ⏱
-          <input type="checkbox" id="tick-toggle" checked onchange="rememberUiSetting(this)">⏱
-        </label>
-        <label><span id="splash-label"></span>
-          <select id="splash-mode" onchange="rememberSplashMode(this)">
-            <option value="always" id="splash-opt-always"></option>
-            <option value="on_start" id="splash-opt-on-start"></option>
-            <option value="off" id="splash-opt-off"></option>
-          </select>
-        </label>
-        <div class="mesh-setting-row" id="voice-off-row" style="display:none"></div>
-        <label class="talk-pause-setting" title="talk pause" data-setting="talk_pause_s">
-          <span id="pause-setting-label"></span>
-          <select id="talk-pause" data-setting="talk_pause_s" onchange="rememberTalkPause(this)">
-            <option value="1.2">1.2</option>
-            <option value="1.8">1.8</option>
-            <option value="2.5">2.5</option>
-          </select>
-        </label>
-        <label class="auto-speak-setting" title="auto-speak"><span id="auto-speak-label"></span>
-          <input type="checkbox" id="auto-speak" onchange="toggleAutoSpeak(this)">🔊
-        </label>
-        <label class="talk-fillers-setting" title="filler phrases" data-setting-label="talk_fillers">
-          <input type="checkbox" id="talk-fillers" data-setting="talk_fillers" onchange="rememberTalkFillers(this)">
-          <span id="fillers-setting-label"></span>
-        </label>
-        <label><span id="reduce-motion-label"></span>
-          <input type="checkbox" id="reduce-motion" onchange="applyReduceMotion(this)">
-        </label>
-        <div class="mesh-setting-row">Mesh: <span id="mesh-setting-value"></span></div>
-        <button type="button" class="mesh-change-btn" id="mesh-change-btn" onclick="showMeshCard()"></button>
-        <div class="mesh-setting-row"><span id="trust-mode-label"></span>: <span id="trust-mode-value"></span></div>
-        <button type="button" class="mesh-change-btn" id="trust-change-btn" onclick="showTrustCard()"></button>
-        <!--version block-->
-        <div id="update-row" class="update-row" style="display:none">
-          <div id="update-text" class="update-text" role="status"></div>
-          <div class="update-buttons">
-            <button type="button" class="mesh-change-btn" id="update-install-btn" onclick="updateAct('install')"></button>
-            <button type="button" class="mesh-change-btn" id="update-check-btn" onclick="updateAct('check')"></button>
-            <button type="button" class="mesh-change-btn" id="update-back-btn" onclick="updateAct('rollback')"></button>
+      <div class="settings-menu" id="settings-menu" role="dialog" aria-labelledby="settings-title">
+        <div class="settings-head">
+          <div class="settings-top">
+            <div class="settings-title" id="settings-title"></div>
+            <button type="button" class="settings-close" id="settings-close" onclick="closeSettings()">×</button>
           </div>
-          <label><input type="checkbox" id="update-auto" onchange="updateAct(this.checked ? 'auto_on' : 'auto_off')">
-            <span id="update-auto-label"></span></label>
+          <div class="settings-tabs" role="tablist" aria-labelledby="settings-title">
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-general" data-pane="general" aria-controls="settings-pane-general" onclick="showSettingsPane('general')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span></span></button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-sound" data-pane="sound" aria-controls="settings-pane-sound" onclick="showSettingsPane('sound')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><span></span></button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-access" data-pane="access" aria-controls="settings-pane-access" onclick="showSettingsPane('access')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span></span></button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-about" data-pane="about" aria-controls="settings-pane-about" onclick="showSettingsPane('about')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg><span></span></button>
+          </div>
         </div>
-        <label id="icon-row" style="display:none"><span id="icon-label"></span>
-          <input type="checkbox" id="icon-toggle" onchange="iconSwitch(this.checked)">
-        </label>
-        <div id="uninstall-row" class="mesh-setting-row">
-          <span id="uninstall-label"></span>
-          <button type="button" class="mesh-change-btn" id="uninstall-keep-btn" onclick="showUninstallCard()"></button>
-          <button type="button" class="mesh-change-btn" id="uninstall-all-btn" onclick="showUninstallCard()"></button>
+        <div class="settings-pane" role="tabpanel" id="settings-pane-general" aria-labelledby="settings-tab-general">
+          <label class="settings-row"><span><span id="language-label"></span></span>
+            <select id="lang" onchange="chooseLanguage(this.value)">
+              <option value="ru">Русский</option>
+              <option value="de">Deutsch</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <label class="settings-row"><span><span id="splash-label"></span><span class="settings-hint" id="splash-label-hint"></span></span>
+            <select id="splash-mode" onchange="rememberSplashMode(this)">
+              <option value="always" id="splash-opt-always"></option>
+              <option value="on_start" id="splash-opt-on-start"></option>
+              <option value="off" id="splash-opt-off"></option>
+            </select>
+          </label>
+          <label class="settings-row"><span><span id="reduce-motion-label"></span><span class="settings-hint" id="reduce-motion-label-hint"></span></span>
+            <input type="checkbox" class="settings-switch" role="switch" id="reduce-motion" onchange="applyReduceMotion(this)">
+          </label>
+          <label class="settings-row" id="icon-row" style="display:none"><span><span id="icon-label"></span><span class="settings-hint" id="icon-label-hint"></span></span>
+            <input type="checkbox" class="settings-switch" role="switch" id="icon-toggle" onchange="iconSwitch(this.checked)">
+          </label>
+        </div>
+        <div class="settings-pane" role="tabpanel" id="settings-pane-sound" aria-labelledby="settings-tab-sound">
+          <label class="settings-row"><span><span id="ui-sounds-label"></span><span class="settings-hint" id="ui-sounds-label-hint"></span></span>
+            <input type="checkbox" class="settings-switch" role="switch" id="sound-toggle" checked onchange="rememberUiSetting(this)">
+          </label>
+          <label class="settings-row"><span><span id="chime-label"></span><span class="settings-hint" id="chime-label-hint"></span></span>
+            <input type="checkbox" class="settings-switch" role="switch" id="chime-toggle" checked onchange="rememberUiSetting(this)">
+          </label>
+          <label class="settings-row"><span><span id="tick-label"></span><span class="settings-hint" id="tick-label-hint"></span></span>
+            <input type="checkbox" class="settings-switch" role="switch" id="tick-toggle" checked onchange="rememberUiSetting(this)">
+          </label>
+          <div class="settings-row" id="voice-off-row" style="display:none"></div>
+          <label class="settings-row auto-speak-setting"><span><span id="auto-speak-label"></span><span class="settings-hint" id="auto-speak-label-hint"></span></span>
+            <input type="checkbox" class="settings-switch" role="switch" id="auto-speak" onchange="toggleAutoSpeak(this)">
+          </label>
+          <label class="settings-row talk-pause-setting" data-setting="talk_pause_s"><span><span id="pause-setting-label"></span><span class="settings-hint" id="pause-setting-label-hint"></span></span>
+            <select id="talk-pause" data-setting="talk_pause_s" onchange="rememberTalkPause(this)">
+              <option value="1.2">1.2</option>
+              <option value="1.8">1.8</option>
+              <option value="2.5">2.5</option>
+            </select>
+          </label>
+          <label class="settings-row talk-fillers-setting" data-setting-label="talk_fillers"><span><span id="fillers-setting-label"></span><span class="settings-hint" id="fillers-setting-label-hint"></span></span>
+            <input type="checkbox" class="settings-switch" role="switch" id="talk-fillers" data-setting="talk_fillers" onchange="rememberTalkFillers(this)">
+          </label>
+        </div>
+        <div class="settings-pane" role="tabpanel" id="settings-pane-access" aria-labelledby="settings-tab-access">
+          <div class="settings-row" id="phone-row">
+            <span><span id="phone-row-label"></span><span class="settings-hint" id="phone-row-hint"></span></span>
+            <button type="button" class="mesh-change-btn" id="phone-row-btn" aria-describedby="phone-row-label" onclick="openPhonePage()"></button>
+          </div>
+          <div class="settings-row" id="computers-row">
+            <span><span id="computers-label"></span><span class="settings-hint" id="computers-hint"></span></span>
+            <button type="button" class="mesh-change-btn" id="computers-btn" aria-describedby="computers-label" onclick="window.location.href = '/computers'"></button>
+          </div>
+          <div class="settings-row" id="phone-app-row">
+            <span><span id="phone-app-label"></span><span class="settings-hint" id="phone-app-hint"></span></span>
+            <button type="button" class="mesh-change-btn" id="phone-app-btn" aria-describedby="phone-app-label" onclick="phoneAppButton()"></button>
+          </div>
+          <div class="settings-row">
+            <span><span id="trust-mode-label"></span><span class="settings-hint settings-value" id="trust-mode-value"></span></span>
+            <button type="button" class="mesh-change-btn" id="trust-change-btn" aria-describedby="trust-mode-label" onclick="showTrustCard()"></button>
+          </div>
+          <div class="settings-row">
+            <span><span id="mesh-setting-label"></span><span class="settings-hint settings-value" id="mesh-setting-value"></span></span>
+            <button type="button" class="mesh-change-btn" id="mesh-change-btn" aria-describedby="mesh-setting-label" onclick="showMeshCard()"></button>
+          </div>
+        </div>
+        <div class="settings-pane" role="tabpanel" id="settings-pane-about" aria-labelledby="settings-tab-about">
+          <!--version block-->
+          <div id="update-row" class="update-row" style="display:none">
+            <div id="update-text" class="update-text" role="status"></div>
+            <div class="update-buttons">
+              <button type="button" class="mesh-change-btn" id="update-install-btn" onclick="updateAct('install')"></button>
+              <button type="button" class="mesh-change-btn" id="update-check-btn" onclick="updateAct('check')"></button>
+              <button type="button" class="mesh-change-btn" id="update-back-btn" onclick="updateAct('rollback')"></button>
+            </div>
+            <label class="settings-row"><span id="update-auto-label"></span>
+              <input type="checkbox" class="settings-switch" role="switch" id="update-auto" onchange="updateAct(this.checked ? 'auto_on' : 'auto_off')"></label>
+          </div>
+          <div id="uninstall-row">
+            <span id="uninstall-label"></span>
+            <button type="button" class="mesh-change-btn" id="uninstall-keep-btn" onclick="showUninstallCard()"></button>
+            <button type="button" class="mesh-change-btn" id="uninstall-all-btn" onclick="showUninstallCard()"></button>
+          </div>
         </div>
       </div>
+      <div class="settings-shade"></div>
     </div>
   
   <!--card strip-->
@@ -777,7 +893,7 @@
     
     <div class="attachment-chips" id="attachmentChips"></div>
     
-    <button class="input-button" onclick="showFileSelection()"></button>
+    <button class="input-button file-button" onclick="showFileSelection()"></button>
     <button class="input-button mic-button" id="mic-button" onclick="toggleRecording()"></button>
     <button class="input-button talk-mode-button" id="talk-mode"></button>
     <input type="file" id="fileInput" multiple style="display: none;" />
@@ -786,6 +902,8 @@
     <div class="talk-state" id="talk-state"></div>
     <div class="debug-line" id="talk-counters"><span id="debug-flight">0 in flight</span> · <span id="debug-rustles">0 rustles dropped</span></div>
   </div>
+
+  <!--sections-->
 
   <!-- Debug panel, opened with ?debug=1: live RMS, noise floor, echo floor and the real state -->
   <div class="debug-panel" id="debug-panel" hidden>
@@ -890,17 +1008,32 @@
         "pause_setting": "Пауза перед отправкой",
         "fillers_setting": "Фразы-заполнители",
         "settings": "Настройки",
+        "settings_tab_general": "Общее",
+        "settings_tab_sound": "Звук и речь",
+        "settings_tab_access": "Доступ",
+        "settings_tab_about": "О Cepuk",
+        "settings_close": "Закрыть",
+        "settings_mesh_label": "Обмен опытом (Mesh)",
+        "settings_splash_hint": "Короткий фильм при открытии",
+        "settings_reduce_motion_hint": "Меньше анимации на экране",
+        "settings_icon_hint": "Cepuk всегда под рукой на этом компьютере",
+        "settings_ui_sounds_hint": "Тихие звуки кнопок и карточек",
+        "settings_chime_hint": "Когда готов ответ",
+        "settings_ticks_hint": "Тихие капли, пока Cepuk думает",
+        "settings_auto_speak_hint": "Каждый ответ сразу вслух",
+        "settings_pause_hint": "Секунды тишины, после которых фраза уходит",
+        "settings_fillers_hint": "В разговоре говорит «думаю…», пока готовит ответ",
         "uninstall_title": "Удаление Cepuk",
         "uninstall_dialog": "На этой странице ничего не удаляется: работающий Cepuk не может удалить сам себя.\n\nЧтобы удалить его, запустите на компьютере, где он установлен:\n{command}\n\nТам Cepuk сначала спросит, оставить ли память и настройки. Ваши собственные файлы он не трогает.",
         "language_label": "Язык",
         "ui_sounds": "Звуки интерфейса",
         "chime_setting": "Звук-уведомление",
         "think_ticks": "Тики-капли",
-        "splash_setting": "Заставка (splash)",
+        "splash_setting": "Заставка",
         "splash_always": "всегда",
         "splash_on_start": "только при запуске",
         "splash_off": "выкл",
-        "auto_speak_setting": "Речь: озвучивать ответы",
+        "auto_speak_setting": "Озвучивать ответы",
         "voice_off": "Голос пока не подключён",
         "reduce_motion": "Уменьшить движение",
         "mesh_yes": "Да",
@@ -928,6 +1061,16 @@
         "update_auto": "Обновляться самому, когда со мной не разговаривают",
         "icon_setting": "Значок поверх экрана",
         "whole_window": "Открыть большое окно",
+        "assistant_on": "Помощник поверх приложений: включить",
+        "assistant_off": "Помощник поверх приложений: выключить",
+        "phone_app": "Приложение на этом телефоне",
+        "phone_row": "Cepuk на телефоне",
+        "phone_row_hint": "Подключить телефон или планшет, приложение для Android",
+        "computers_row": "Устройства и связь", "computers_hint": "Карта: что с чем соединено, и экран другого компьютера",
+        "phone_app_newer": "Стоит {mine}, есть новая версия {version}",
+        "phone_app_get": "Скачать",
+        "phone_app_hint": "Версия {mine}. Адрес Cepuk дома и доступ для помощника",
+        "phone_app_open": "Открыть",
         "update_looking": "Проверяю…",
         "update_loading": "Скачиваю и проверяю новую версию…",
         "update_running": "Обновляюсь. Страница оживёт примерно через минуту…",
@@ -1000,17 +1143,32 @@
         "pause_setting": "Pause vor dem Senden",
         "fillers_setting": "Füllphrasen",
         "settings": "Einstellungen",
+        "settings_tab_general": "Allgemein",
+        "settings_tab_sound": "Ton",
+        "settings_tab_access": "Zugriff",
+        "settings_tab_about": "Über",
+        "settings_close": "Schließen",
+        "settings_mesh_label": "Erfahrungen teilen (Mesh)",
+        "settings_splash_hint": "Kurzer Film beim Öffnen",
+        "settings_reduce_motion_hint": "Weniger Animation auf dem Bildschirm",
+        "settings_icon_hint": "Cepuk immer griffbereit auf diesem Computer",
+        "settings_ui_sounds_hint": "Leise Klänge der Knöpfe und Karten",
+        "settings_chime_hint": "Wenn eine Antwort fertig ist",
+        "settings_ticks_hint": "Leise Tropfen, während Cepuk nachdenkt",
+        "settings_auto_speak_hint": "Jede Antwort gleich laut",
+        "settings_pause_hint": "Sekunden Stille, nach denen der Satz abgeht",
+        "settings_fillers_hint": "Sagt im Gespräch „ich überlege…“, bis die Antwort da ist",
         "uninstall_title": "Cepuk entfernen",
         "uninstall_dialog": "Auf dieser Seite wird nichts gelöscht: Solange Cepuk läuft, kann er sich nicht selbst entfernen.\n\nUm ihn zu entfernen, starte auf dem Computer, auf dem er installiert ist:\n{command}\n\nDort fragt Cepuk zuerst, ob Gedächtnis und Einstellungen bleiben sollen. Deine eigenen Dateien rührt er nicht an.",
         "language_label": "Sprache",
         "ui_sounds": "UI-Klänge",
         "chime_setting": "Klingelton",
         "think_ticks": "Tropf-Ticks",
-        "splash_setting": "Startfilm (splash)",
+        "splash_setting": "Startfilm",
         "splash_always": "immer",
         "splash_on_start": "nur beim Start",
         "splash_off": "aus",
-        "auto_speak_setting": "Sprache: Antworten vorlesen",
+        "auto_speak_setting": "Antworten vorlesen",
         "voice_off": "Sprachfunktion ist noch nicht eingerichtet",
         "reduce_motion": "Bewegung reduzieren",
         "mesh_yes": "Ja",
@@ -1038,6 +1196,16 @@
         "update_auto": "Selbst aktualisieren, wenn niemand mit mir spricht",
         "icon_setting": "Symbol über dem Bildschirm",
         "whole_window": "Großes Fenster öffnen",
+        "assistant_on": "Helfer über anderen Apps: einschalten",
+        "assistant_off": "Helfer über anderen Apps: ausschalten",
+        "phone_app": "App auf diesem Telefon",
+        "phone_row": "Cepuk auf dem Handy",
+        "phone_row_hint": "Handy oder Tablet verbinden, App für Android",
+        "computers_row": "Geräte und Verbindung", "computers_hint": "Karte: was womit verbunden ist, und der Bildschirm eines anderen Computers",
+        "phone_app_newer": "Installiert ist {mine}, neue Version {version} ist da",
+        "phone_app_get": "Laden",
+        "phone_app_hint": "Version {mine}. Adresse von Cepuk zu Hause und Zugriff für den Helfer",
+        "phone_app_open": "Öffnen",
         "update_looking": "Ich sehe nach…",
         "update_loading": "Ich lade und prüfe die neue Version…",
         "update_running": "Ich aktualisiere mich. Die Seite ist in etwa einer Minute wieder da…",
@@ -1114,17 +1282,32 @@
         "pause_setting": "Pause before sending",
         "fillers_setting": "Filler phrases",
         "settings": "Settings",
+        "settings_tab_general": "General",
+        "settings_tab_sound": "Sound",
+        "settings_tab_access": "Access",
+        "settings_tab_about": "About",
+        "settings_close": "Close",
+        "settings_mesh_label": "Sharing experience (Mesh)",
+        "settings_splash_hint": "A short film when opening",
+        "settings_reduce_motion_hint": "Less animation on the screen",
+        "settings_icon_hint": "Cepuk always at hand on this computer",
+        "settings_ui_sounds_hint": "Quiet sounds of buttons and cards",
+        "settings_chime_hint": "When an answer is ready",
+        "settings_ticks_hint": "Quiet drops while Cepuk is thinking",
+        "settings_auto_speak_hint": "Every answer aloud at once",
+        "settings_pause_hint": "Seconds of silence before the phrase is sent",
+        "settings_fillers_hint": "Says “let me think…” in a talk until the answer is ready",
         "uninstall_title": "Removing Cepuk",
         "uninstall_dialog": "Nothing is deleted on this page: Cepuk cannot remove itself while it is running.\n\nTo remove it, start this on the computer where it is installed:\n{command}\n\nCepuk first asks there whether to keep its memory and settings. It never touches your own files.",
         "language_label": "Language",
         "ui_sounds": "UI sounds",
         "chime_setting": "Chime sound",
         "think_ticks": "Drip ticks",
-        "splash_setting": "Splash",
+        "splash_setting": "Opening film",
         "splash_always": "always",
         "splash_on_start": "only at launch",
         "splash_off": "off",
-        "auto_speak_setting": "Speech: read answers aloud",
+        "auto_speak_setting": "Read answers aloud",
         "voice_off": "Voice is not set up yet",
         "reduce_motion": "Reduce motion",
         "mesh_yes": "Yes",
@@ -1152,6 +1335,16 @@
         "update_auto": "Update by myself when nobody is talking to me",
         "icon_setting": "Icon on top of the screen",
         "whole_window": "Open the large window",
+        "assistant_on": "Helper on top of other apps: switch on",
+        "assistant_off": "Helper on top of other apps: switch off",
+        "phone_app": "App on this phone",
+        "phone_row": "Cepuk on the phone",
+        "phone_row_hint": "Connect a phone or tablet, app for Android",
+        "computers_row": "Devices and connection", "computers_hint": "Map: what is connected with what, and the screen of another computer",
+        "phone_app_newer": "You have {mine}, version {version} is here",
+        "phone_app_get": "Get it",
+        "phone_app_hint": "Version {mine}. Address of Cepuk at home and access for the helper",
+        "phone_app_open": "Open",
         "update_looking": "Checking…",
         "update_loading": "Downloading and checking the new version…",
         "update_running": "Updating. The page will be back in about a minute…",
@@ -1178,7 +1371,7 @@
       const texts = translations[String(navigator.language).slice(0, 2).toLowerCase()] || translations.en;
       const note = document.createElement("div");
       note.id = "file-note";
-      note.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#0b0b0b;color:#eee;display:flex;align-items:center;justify-content:center;padding:24px;font:18px/1.5 sans-serif";
+      note.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;background:#0b0b0b;color:#eee;display:flex;align-items:center;justify-content:center;padding:24px;font:18px/1.5 sans-serif";
       note.innerHTML = `<div style="max-width:34em"><h1 style="font-size:26px">${texts.file_note_title}</h1><p>${texts.file_note_text}</p><p><a style="color:#7ab8ff" href="http://localhost:8000">http://localhost:8000</a></p></div>`;
       document.body.appendChild(note);
     }
@@ -1233,6 +1426,7 @@
           button.textContent = currentTranslations.send_button;
          } else if (button.onclick && button.onclick.toString().includes('showFileSelection')) {
            button.textContent = currentTranslations.attach_file;
+           button.title = currentTranslations.attach_file;
          } else if (button.onclick && button.onclick.toString().includes('toggleRecording')) {
            button.textContent = button.classList.contains('recording') ? currentTranslations.mic_recording : currentTranslations.mic_button;
          } else if (button.id === 'talk-mode') {
@@ -1303,6 +1497,16 @@
         ["reduce-motion-label", "reduce_motion"],
         ["uninstall-label", "uninstall_title"],
         ["icon-label", "icon_setting"],
+        ["mesh-setting-label", "settings_mesh_label"],
+        ["splash-label-hint", "settings_splash_hint"],
+        ["reduce-motion-label-hint", "settings_reduce_motion_hint"],
+        ["icon-label-hint", "settings_icon_hint"],
+        ["ui-sounds-label-hint", "settings_ui_sounds_hint"],
+        ["chime-label-hint", "settings_chime_hint"],
+        ["tick-label-hint", "settings_ticks_hint"],
+        ["auto-speak-label-hint", "settings_auto_speak_hint"],
+        ["pause-setting-label-hint", "settings_pause_hint"],
+        ["fillers-setting-label-hint", "settings_fillers_hint"],
       ];
       for (const [id, key] of menuLabels) {
         const el = document.getElementById(id);
@@ -1310,6 +1514,10 @@
       }
       const settingsButton = document.getElementById("settings-button");
       if (settingsButton) settingsButton.setAttribute("aria-label", currentTranslations.settings);
+      document.getElementById("settings-close").setAttribute("aria-label", currentTranslations.settings_close);
+      document.querySelectorAll(".settings-tab").forEach((tab) => {
+        tab.querySelector("span").textContent = currentTranslations["settings_tab_" + tab.dataset.pane];
+      });
       applyVoiceState();
       applyMeshState();
       loadUninstallInfo();
@@ -1321,6 +1529,16 @@
       const wholeButton = document.getElementById("whole-button");
       wholeButton.title = currentTranslations.whole_window;
       wholeButton.setAttribute("aria-label", currentTranslations.whole_window);
+      document.getElementById("computers-label").textContent = currentTranslations.computers_row;
+      document.getElementById("computers-hint").textContent = currentTranslations.computers_hint;
+      document.getElementById("computers-btn").textContent = currentTranslations.phone_app_open;
+      document.getElementById("phone-row-label").textContent = currentTranslations.phone_row;
+      document.getElementById("phone-row-hint").textContent = currentTranslations.phone_row_hint;
+      document.getElementById("phone-row-btn").textContent = currentTranslations.phone_app_open;
+      document.getElementById("phone-app-label").textContent = currentTranslations.phone_app;
+      document.getElementById("phone-app-btn").textContent = currentTranslations.phone_app_open;
+      namePhoneAppRow();
+      nameAssistantButton();
     }
 
     // Which voice services are set up is written by the page route into #voice-state; what cannot
@@ -1854,7 +2072,7 @@ function programTalk(file, start) {
   let lines = [];
 
   function tell(word, error) {
-    state.replaceChildren();
+    state.textContent = "";
     if (!word) return;
     const words = document.createElement("span");
     words.dataset.t = word;
@@ -1886,7 +2104,8 @@ function programTalk(file, start) {
     said.scrollTop = said.scrollHeight;
     form.hidden = !done.asks && !wrong;
     tell(done.asks ? "" : "run_" + (done.why || "done"), done.error);
-    made.replaceChildren(...done.files.map(madeFileCard));
+    made.textContent = "";
+    made.append(...done.files.map(madeFileCard));
     if (done.asks) line.focus();
     made.scrollIntoView({ block: "nearest" });  // the end of the talk, however long it has grown
   }
@@ -1924,7 +2143,8 @@ function madeFileCard(file) {
     start.dataset.t = "run_button";
     start.textContent = T().run_button;
     start.addEventListener("click", () => {
-      card.querySelector(":scope > .program-talk")?.remove();
+      const before = card.querySelector(":scope > .program-talk");
+      if (before) before.remove();
       card.append(programTalk(file, start));
     });
     buttons.append(start);
@@ -2101,10 +2321,35 @@ function addThinkingIndicator() {
 function removeThinkingIndicator() {
   stopThinkTicks();
   stopThinkingLine();
+  showWordsSoFar("");
   const indicator = document.getElementById("thinkingIndicator");
   if (indicator) {
     indicator.remove();
   }
+}
+
+// The answer as far as it is written stands above the thinking line; the finished one takes its place.
+// The feed follows the words only while the person is at its end: who reads further up is left alone.
+function showWordsSoFar(said) {
+  const indicator = document.getElementById("thinkingIndicator");
+  let words = document.getElementById("wordsSoFar");
+  if (!said || !indicator) {
+    if (words) words.remove();
+    return;
+  }
+  const feed = document.getElementById("chatContainer");
+  const atTheEnd = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+  if (!words) {
+    words = document.createElement("div");
+    words.id = "wordsSoFar";
+    words.className = "message agent";
+    words.appendChild(document.createElement("div")).className = "message-content";
+    feed.insertBefore(words, indicator);
+  }
+  if (words.dataset.said === said) return;
+  words.dataset.said = said;
+  words.firstChild.innerHTML = renderAnswerHtml(said);
+  if (atTheEnd) feed.scrollTop = feed.scrollHeight;
 }
 
 // Shown only while the work can really be stopped; pressed, it stays grey until the answer is there.
@@ -2789,6 +3034,26 @@ function applyReduceMotion(checkbox) {
   document.body.classList.toggle("reduce-motion", checkbox.checked);
 }
 
+// The sections of the settings. The last one opened is shown again until the page is loaded anew.
+function showSettingsPane(name) {
+  document.querySelectorAll(".settings-tab").forEach((tab) => {
+    const on = tab.dataset.pane === name;
+    tab.setAttribute("aria-selected", on ? "true" : "false");
+    tab.tabIndex = on ? 0 : -1;
+    document.getElementById("settings-pane-" + tab.dataset.pane).hidden = !on;
+  });
+  document.getElementById("settings-menu").scrollTop = 0;
+}
+showSettingsPane("general");
+document.querySelector(".settings-tabs").addEventListener("keydown", (e) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!step) return;
+  const tabs = Array.from(document.querySelectorAll(".settings-tab"));
+  const next = tabs[(tabs.indexOf(e.target.closest(".settings-tab")) + step + tabs.length) % tabs.length];
+  showSettingsPane(next.dataset.pane);
+  next.focus();
+});
+
 function toggleSettings() {
   document.getElementById("settings-menu").classList.toggle("open");
 }
@@ -2911,6 +3176,7 @@ function applyUpdateState(said) {
   const state = updateState;
   if (!row || !state) return;
   row.style.display = state.source ? "none" : "";
+  document.documentElement.classList.toggle("newer-cepuk", Boolean(!state.source && state.offer && !state.running));
   const label = function (id, words, shown) {
     const button = document.getElementById(id);
     button.textContent = words;
@@ -2937,6 +3203,8 @@ function loadUpdateState() {
     .then(function (state) { updateState = state; applyUpdateState(); })
     .catch(function () { applyUpdateState(); });
 }
+
+setTimeout(function () { if (!updateState) loadUpdateState(); }, 5000);  // the trail to a new version is there without opening the gear
 
 function updateAct(action) {
   document.querySelectorAll("#update-row button").forEach(function (b) { b.disabled = true; });
@@ -2974,6 +3242,71 @@ function iconSwitch(on) {
     .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
     .then(applyIconState)
     .catch(loadIconState);
+}
+
+// The phone app shows this page in its own window and has the round helper. The page asks it with an
+// address of its own (cepuk://…), which the app follows only after a touch; the app tells the page
+// whether the helper is on.
+const IN_PHONE_APP = /\bCepukApp\//.test(navigator.userAgent);
+const MY_APP = (navigator.userAgent.match(/\bCepukApp\/([\d.]+)/) || ["", ""])[1];
+document.documentElement.classList.toggle("in-phone-app", IN_PHONE_APP);
+
+let newerApp = "";  // the version this home gives out, when the one on the phone is older
+let askedForNewer = false;
+
+function openPhonePage() {
+  window.location.href = /Android|iPhone|iPad/.test(navigator.userAgent) ? "/phone/app" : "/phone";
+}
+
+function namePhoneAppRow() {
+  document.getElementById("phone-app-hint").textContent = (newerApp ? T().phone_app_newer.replace("{version}", newerApp) : T().phone_app_hint).replace("{mine}", MY_APP);
+  document.getElementById("phone-app-btn").textContent = newerApp ? T().phone_app_get : T().phone_app_open;
+  document.documentElement.classList.toggle("newer-app", Boolean(newerApp));
+}
+
+async function lookForNewerApp(mine) {
+  if (askedForNewer || !mine) return;
+  askedForNewer = true;
+  try {
+    const here = await (await fetch("/phone/app/version")).json();
+    if (here.code > mine) { newerApp = here.name || String(here.code); namePhoneAppRow(); }
+  } catch (e) { /* an older home gives out no app */ }
+}
+
+function phoneAppButton() {
+  if (newerApp) window.location.href = "/phone/app.apk"; else askPhoneApp("settings");
+}
+
+function askPhoneApp(what) {
+  window.location.href = "cepuk://" + what;
+}
+
+function assistantIsOn() {
+  return document.getElementById("assistant-button").getAttribute("aria-pressed") === "true";
+}
+
+function nameAssistantButton() {
+  const button = document.getElementById("assistant-button");
+  button.title = assistantIsOn() ? T().assistant_off : T().assistant_on;
+  button.setAttribute("aria-label", button.title);
+}
+
+function switchAssistant() {
+  askPhoneApp(assistantIsOn() ? "assistant/off" : "assistant/on");
+}
+
+if (IN_PHONE_APP) window.cepukApp = function (state) {
+  document.getElementById("assistant-button").setAttribute("aria-pressed", String(Boolean(state && state.assistant)));
+  nameAssistantButton();
+  lookForNewerApp(state && state.version);
+  try { return localStorage.getItem(LS.userId) || ""; } catch (e) { return ""; }
+};
+
+// Without https a page gets no microphone; the app has one of its own.
+function appListensInstead() {
+  if (!IN_PHONE_APP || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return false;
+  askPhoneApp("assistant/talk");
+  return true;
 }
 
 function openWholeWindow() {
@@ -3060,6 +3393,7 @@ let micRecorder = null;
 
 function toggleRecording() {
   const button = document.getElementById("mic-button");
+  if (appListensInstead()) return;
   playUiSound("cepuk_chime", 0.5);
   
   // Second click stops the recording; the recorded blob then goes through the normal upload path
@@ -3556,6 +3890,7 @@ function toggleTalkMode() {
     stopTalkMode();
     return;
   }
+  if (appListensInstead()) return;
   startTalkMode();
 }
 
@@ -3784,6 +4119,17 @@ async function retrySttUpload(plate, chip) {
   }
 }
 
+/* The app opens "/?file=inbox/…" after "Share": the file waits here for the question about it. */
+function sharedFileWaits() {
+  const at = new URLSearchParams(location.search).get("file") || "";
+  if (!/^inbox\/\d{4}-\d\d-\d\d\/[^\/\]\[]+$/.test(at)) return;
+  addAttachmentChip(at.split("/").pop(), false).dataset.lies = at;
+  history.replaceState(null, "", location.pathname);
+  document.getElementById("messageInput").focus();
+}
+
+sharedFileWaits();
+
 function clearAttachmentChips() {
   const chipsContainer = document.getElementById("attachmentChips");
   chipsContainer.innerHTML = "";
@@ -3806,8 +4152,10 @@ function sendMessage() {
   const chipElements = chipsContainer.children;
   const attachmentNames = [];
   const transcripts = [];
+  const lies = {};  // a file that came by "Share" lies there already
   for (let i = 0; i < chipElements.length; i++) {
     attachmentNames.push(chipElements[i].dataset.name || chipElements[i].textContent.trim());
+    if (chipElements[i].dataset.lies) lies[attachmentNames[i]] = chipElements[i].dataset.lies;
     if (chipElements[i].dataset.transcript !== undefined) transcripts.push(chipElements[i].dataset.transcript || "");
   }
   
@@ -3837,7 +4185,7 @@ function sendMessage() {
   let finalMessage = message;
   const dateStr = new Date().toISOString().slice(0, 10);
   for (const filename of attachmentNames) {
-    finalMessage += `\n[${T().attach_marker}: inbox/${dateStr}/${filename}]`;
+    finalMessage += `\n[${T().attach_marker}: ${lies[filename] || `inbox/${dateStr}/${filename}`}]`;
   }
   
   if (attachmentNames.length > 0) {
@@ -3964,6 +4312,7 @@ function pollForMessages(jobId) {
       // Update thinking indicator with collected steps only for new steps in this batch
       updateThinkingIndicator(jobSteps);
       showStopButton(jobId, data.can_stop === true);
+      showWordsSoFar(data.said);
     }
     
     // Check if job is complete 
@@ -3975,8 +4324,8 @@ function pollForMessages(jobId) {
       renderTalkQueue();
       return; // Stop polling this job
     } else if (data && data.status !== "error" && data.status !== "done") {
-      // Continue polling this concrete job while its answer has not arrived
-      setTimeout(() => pollForMessages(jobId), 1000);
+      // Continue polling this concrete job while its answer has not arrived; growing words are asked for more often
+      setTimeout(() => pollForMessages(jobId), data.said ? 400 : 1000);
     } else if (data && data.status === "error") {
       stopThinkTicks();
       playUiSound("oops", 0.5);
@@ -4039,10 +4388,16 @@ autosizeInput();
 // The visible part of the screen, not the layout viewport, is the height of the page: after
 // coming back from /home (or under the splash film) Android keeps the old layout height and
 // only the keyboard's resize reveals the bottom row again (the owner's phone, 21.11).
+let tallest = { width: 0, height: 0 };
 function recomputeAppHeight() {
   const vv = window.visualViewport;
   const h = (vv && vv.height) ? vv.height : window.innerHeight;
   document.documentElement.style.setProperty("--app-h", h + "px");
+  // A window much lower than it was at the same width, while somebody writes: that is the keyboard.
+  if (tallest.width !== window.innerWidth) tallest = { width: window.innerWidth, height: 0 };
+  tallest.height = Math.max(tallest.height, h);
+  const writes = document.activeElement && document.activeElement.id === "messageInput";
+  document.documentElement.classList.toggle("typing", Boolean(writes) && h < tallest.height - 140);
 }
 recomputeAppHeight();
 addEventListener("pageshow", recomputeAppHeight);

@@ -110,16 +110,19 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 
 # All font sizes in px, none below 16 px, the base is 18 px: readable on the 12" tablet and the phone.
 PAGE_CSS = """
-body { font-family: system-ui, sans-serif; font-size: 18px; margin: 16px; max-width: 720px; }
-h1 { font-size: 22px; }
-h2 { font-size: 20px; }
-section { font-size: 18px; margin: 14px 0; }
-.mission { font-size: 18px; margin: 8px 0; }
-.time { font-size: 16px; color: #555; }
-button { font-size: 18px; padding: 10px 16px; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, sans-serif; font-size: 18px; line-height: 1.4; margin: 0 auto; padding: 14px; max-width: 820px;
+  background: #0b0b0b; color: #eee; overflow-wrap: anywhere; }
+h1 { font-size: 22px; margin: 0 0 10px; }
+h2 { font-size: 20px; margin: 0 0 8px; }
+section { font-size: 18px; margin: 12px 0; padding: 14px; background: #141414; border: 1px solid #2a2a2a; border-radius: 14px; }
+.mission { font-size: 18px; padding: 10px 0; border-top: 1px solid #222; }
+.time { font-size: 16px; color: #9a9a9a; }
+.error { color: #ffb3b3; }
+button { font-size: 18px; padding: 10px 16px; border-radius: 14px; border: 1px solid #2a2a2a; background: #1f1f1f; color: #eee; cursor: pointer; }
 details { font-size: 16px; }
-a { font-size: 16px; }
-summary { font-size: 16px; }
+a { font-size: 16px; color: #8fd0ff; }
+summary { font-size: 16px; color: #9a9a9a; cursor: pointer; }
 """
 
 # The page refreshes itself every 30 s from GET /status/api; the button and the time stay.

@@ -1,0 +1,33 @@
+<resources><string name="helper_about">Cepuk видит экран как текст и нажимает за тебя, только пока выполняется твоё задание. Пароли он не читает.</string>
+<string name="home">Адрес Cepuk дома</string><string name="go">Открыть Cepuk</string><string name="allow">Разрешить доступ: найди Cepuk в списке и включи</string>
+<string name="ready">Доступ разрешён. Помощник включается и выключается круглой кнопкой в чате.</string><string name="yes">Да</string><string name="no">Нет</string><string name="done">Готово</string><string name="stop">Стоп</string><string name="send">Отправить</string><string name="close">Закрыть</string><string name="thinking">Думаю…</string>
+<string name="away">Не могу связаться с Cepuk дома. Телефон в домашней сети, через Wi-Fi или VPN?</string><string name="unknown">Cepuk ещё не знает этот телефон. Введи код с экрана компьютера.</string><string name="code">Код (только если Cepuk попросит)</string>
+<string name="write">Напиши Cepuk …</string><string name="voice">Голос включить или выключить</string><string name="speak">Говорить</string><string name="stopped">Остановился.</string><string name="greeting">Чем помочь?</string><string name="deaf">Ничего не слышу: возможно, микрофон занят другим приложением.</string><string name="hearing">Слушаю запись…</string><string name="nothing">Я ничего не разобрал. Повторишь?</string><string name="attached">вложение</string><string name="listening">Слушаю, говори…</string><string name="lines">Одна строка или несколько</string><string name="hush">Выключить разговор</string><string name="carries">Отправляю Cepuk домой. Телефон можно убрать, напишу, когда дойдёт.</string><string name="carry_none">Здесь нечего отправить.</string><string name="carry_home">Сначала открой Cepuk и укажи его домашний адрес.</string><string name="carry_about">Отправка файлов домой</string><string name="carry_waits">Нет связи. Продолжу сам, как только появится.</string><string name="carry_done">Уже у Cepuk: %1$s</string><string name="carry_refused">%1$s отправить не получается.</string>    <string name="goon">Говори дальше, я слушаю…</string>
+    <string name="more">Добавить</string>
+<string name="again">Попробовать ещё раз</string><string name="where">Адрес и доступ</string><string name="saves">Сохраняю в загрузки: %1$s</string><string name="saves_not">Этот файл сохранить не получилось.</string>
+<string name="part_home">Твой Cepuk дома</string><string name="part_helper">Помощник поверх приложений</string><string name="home_wrong">Адрес выглядит неправильно. Пример: http://192.168.1.20:8000</string>
+<string name="join_title">Соединиться с этим Cepuk?</string><string name="join_ask">%1$s\n\nПриложение будет говорить только с этим компьютером. Отвечай «Да», только если он твой или ты доверяешь хозяину.</string><string name="code_old">Этот код уже использован или устарел. Наведи камеру на новый на экране компьютера.</string>
+<string name="looks">Ищу дорогу домой…</string><string name="saved">Сохранено в загрузках: %1$s</string><string name="scan_home">Сканировать код с компьютера</string><string name="scan_hint">Наведи камеру на код</string><string name="scan_blind">Камера сейчас недоступна.</string><string name="scan_other">Это не код от Cepuk.</string><string name="part_road">Когда ты не дома</string><string name="road_about">Твой роутер может создать для этого телефона подключение WireGuard. С ним Cepuk работает и вне дома. Через него идёт только это приложение, остальной телефон остаётся как есть.</string><string name="road_ready">Готово. Дома Cepuk идёт напрямую, вне дома через твой туннель. Им пользуется только это приложение.</string><string name="road_not_allowed">Подключение есть, но телефон его ещё не разрешил.</string><string name="road_scan">Сканировать код роутера</string><string name="road_file">Выбрать файл роутера</string><string name="road_forget">Убрать подключение</string><string name="road_allow">Разрешить подключение</string><string name="road_wrong">Это не подключение WireGuard от роутера.</string>
+<string name="helper_off">Дома помощник для этого телефона выключен.</string>
+<string name="join_not">Соединиться не получилось</string><string name="join_still">Приложение пока открывает прежний адрес: %1$s</string>
+<string name="road_which">Какое подключение ведёт домой?</string>
+<string name="net">Твои устройства</string>
+<string name="net_works">работаю здесь</string>
+<string name="net_this">этот телефон</string>
+<string name="net_home">дома</string>
+<string name="net_you">ты сейчас здесь</string>
+<string name="net_on">на связи</string>
+<string name="net_off">нет связи</string>
+<string name="net_seen">был %1$s</string>
+<string name="net_tunnel">закрытый туннель</string>
+<string name="net_house">домашняя сеть</string>
+<string name="net_lost">дом не отвечает</string>
+<string name="net_news">Новая версия %1$s</string>
+<string name="far_waits">Соединяюсь с %1$s…</string>
+<string name="far_ask">Что сделать на %1$s? Скажи или напиши. Можно и самому касаться картинки.</string>
+<string name="far_control">Пока я могу только смотреть на %1$s. Нажми под картинкой «Управлять» и разреши это там, на экране.</string>
+<string name="far_asks">На %1$s Windows спрашивает, можно ли запустить программу от имени администратора. Нажать «Да» может только человек за тем компьютером. Потом скажи мне, что дальше.</string><string name="carry_ask">Нажми сюда и спроси его об этом файле.</string><string name="far_locked">Экран %1$s заблокирован. Сначала его надо разблокировать там.</string>
+<string name="far_paused">На %1$s показ экрана остановлен.</string>
+<string name="far_away">Связь с %1$s пропала.</string>
+<string name="far_slow">%1$s сейчас не отвечает. Возможно, там зависла программа.</string>
+</resources>

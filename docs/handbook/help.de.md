@@ -126,11 +126,26 @@ Cepuk kann die Anleitung eines Programms lesen, das ihr benutzt, und danach aus 
 - **Ansehen und vergessen.** „Welche Anleitungen hast du gelesen?“ und „Vergiss die Anleitung von QGIS“.
   Jede liegt für sich auf eurem Computer; eure Fragen gehen nirgendwohin.
 
-## Erfahrungen mit Freunden teilen (Mesh)
+## Erfahrungen mit anderen Häusern teilen (Mesh)
 
-Die Cepuks von Freunden können einander geprüfte Erfahrungen geben: was schiefging, was geholfen hat,
-wie man es prüft. Mesh ist aus, bis ihr es einschaltet, und jede Karte seht ihr, bevor sie hinausgeht.
-Sie reist über einen privaten Git-Speicher, der euch und euren Freunden gehört, nicht über uns.
+Ein Cepuk kann einem anderen geprüfte Erfahrung geben: was schiefging, was geholfen hat, wie man es
+prüft. Mesh ist aus, bis ihr es einschaltet.
+
+1. Sagt Cepuk: „Schalte Mesh ein“.
+2. Erzählt ihm einen Fall mit euren Worten und bittet um eine Karte. Ihr seht sie ganz, und sie geht erst
+   nach eurem Ja hinaus, mit dem nächsten Austausch, einmal pro Stunde.
+
+Die Karten liegen auf der gemeinsamen Tafel mesh.cepuk.de, jeder kann sie lesen. Eine Karte mit Namen,
+Adressen, Telefonnummern oder E-Mails schickt Cepuk deshalb nicht hinaus. Außer den erlaubten Karten sagt
+er der Tafel unter einer zufälligen Nummer: einmal am Tag, dass euer Haus mitmacht, und ob eine fremde
+Karte geholfen hat. Namen und Fragen sind nicht dabei; die Netzadresse ist wie bei jeder Webseite beim
+Verbinden sichtbar, die Tafel schreibt sie nicht auf.
+
+Fremde Karten werden nie als Programm ausgeführt. Cepuk probiert den Rat zuerst selbst aus und nutzt ihn
+nicht, wenn er falsch oder gefährlich ist. „Wie läuft Mesh?“ zeigt, was gesendet und empfangen wurde und
+wie viele Häuser mitmachen; „Schalte Mesh aus“ beendet es.
+
+**Nur unter Freunden.** Statt der Tafel geht auch ein eigener privater Git-Speicher:
 
 1. Einer von euch legt ein leeres **privates** Repository an, zum Beispiel bei GitHub, und gibt den
    anderen Schreibrechte.
@@ -144,12 +159,39 @@ Sie reist über einen privaten Git-Speicher, der euch und euren Freunden gehört
      house: nord         # der Name, den eure Freunde sehen; besser nicht der Familienname
    ```
 
-4. Sagt Cepuk: „Schalte Mesh ein“. Erzählt ihm dann einen Fall mit euren Worten und bittet um eine
-   Karte. Sie geht erst nach eurem Ja hinaus, mit dem nächsten Austausch, einmal pro Stunde.
+4. Schaltet Mesh ein und macht Karten wie oben. Die Tafel wird dann gar nicht benutzt.
 
-Karten von Freunden werden nie als Programm ausgeführt. Cepuk probiert den Rat zuerst selbst aus und
-nutzt ihn nicht, wenn er falsch oder gefährlich ist. „Wie läuft Mesh?“ zeigt, was gesendet und
-empfangen wurde; „Schalte Mesh aus“ beendet es.
+## Die Handy-App und eure anderen Computer
+
+Die App ist für Android 8 oder neuer. Im Google-Store gibt es sie nicht: Euer eigener Cepuk gibt sie heraus, und sie
+spricht nur mit ihm.
+
+1. Öffnet am Computer im Chat die Einstellungen, „Zugriff“, „Cepuk auf dem Handy“, und haltet die Handykamera auf den Code.
+2. Tippt auf der Seite, die aufgeht, auf „App herunterladen“, installiert sie, kommt zurück und tippt auf „App verbinden“.
+
+**Der Helfer.** Schaltet ihn in der App ein; Android fragt nach dem Recht für Bedienungshilfen. Dann steht ein rundes Zeichen über
+anderen Apps: antippen und sagen oder schreiben, was ihr wollt. Cepuk liest den Bildschirm als Text und drückt Schritt für Schritt.
+Bevor er etwas sendet, kauft oder löscht, fragt er; Passwörter und Codes aus Nachrichten tippt ihr selbst. Sprechen braucht zu Hause einen Dienst für Spracherkennung, schreiben geht immer.
+
+**Der Bildschirm eines Windows-Computers.** Einstellungen, „Zugriff“, „Geräte und Verbindung“, „Computer hinzufügen“. Das Programm zeigt
+dort einen Code. Ansehen und Steuern sind zwei Rechte: Für das zweite drückt jemand an diesem Computer „Erlauben“. Man sieht dort
+immer, wenn jemand zuschaut, daneben steht „Stopp“. Fenster des Administrators und der Sperrbildschirm bleiben bei euch.
+Zweimal schnell auf das runde Zeichen tippen öffnet die Karte eurer Geräte.
+
+**Eine Datei schicken.** Wählt in der Galerie oder einer anderen App „Teilen“, „Cepuk“. Das Handy könnt ihr weglegen: Die Datei geht in Teilen
+zu eurem Computer und macht nach einer Unterbrechung von selbst weiter. Steht da „Ist bei Cepuk“, tippt auf die Nachricht: Der Chat öffnet
+sich mit dieser Datei, und ihr könnt fragen. Einen Tag lang geht es auch einfach so: „Was ist in dem Video, das ich dir geschickt habe?“ Die Dateien
+liegen auf dem Computer im Ordner `projects/agent_core/files/inbox`, nach Tagen geordnet. Aus einem Video sieht Cepuk sechs Bilder an und hört die
+ersten drei Minuten; dafür braucht der Computer das Programm ffmpeg und ein Modell, das Bilder sieht.
+
+**Als Administrator.** Sagt „Öffne die Eingabeaufforderung als Administrator“. Cepuk fragt euch, danach fragt Windows am Bildschirm dieses Computers,
+und „Ja“ kann dort nur ein Mensch drücken. Aus der Ferne lässt sich das nicht umgehen, und so ist es gedacht.
+
+**Von unterwegs.** Richtet am Router WireGuard ein, für jedes Handy eine eigene Verbindung, und gebt der App die Datei oder den Code.
+Öffnet nie den Port von Cepuk zum Internet.
+
+**Wie schnell.** Mit einer starken Grafikkarte dauert ein Schritt wenige Sekunden. Ein kleines Modell auf einem schwachen
+Computer braucht viel länger und macht mehr Fehler: Fangt mit kurzen Wünschen an.
 
 ## Nichts hilft
 

@@ -8,6 +8,8 @@ Long work can be stopped by the person: it says so by stoppable(), asks stopped(
 takes long through unless_stopped().
 """
 import contextlib
+import json
+import re
 import threading
 import time
 
@@ -38,7 +40,9 @@ class Stop:
         self.pressed = threading.Event()
 
 
-def bind(steps, language=None, stop=None):
+def bind(steps, language=None, stop=None, draft=None):
+    _local.draft = draft
+    _local.writes = False
     _local.steps = steps
     _local.stop = stop
     _local.language = language if language in _STEP_WORDS else "ru"
@@ -46,6 +50,7 @@ def bind(steps, language=None, stop=None):
 
 def unbind():
     _local.steps = None
+    _local.draft = None
     _local.stop = None
     _local.language = None  # the thread serves another person next
 
@@ -74,10 +79,10 @@ def unless_stopped(work, *args, **kwargs):
     stop = getattr(_local, "stop", None)
     if not stop:
         return work(*args, **kwargs)
-    came, steps, tongue = {}, _local.steps, language()
+    came, steps, tongue, draft = {}, _local.steps, language(), getattr(_local, "draft", None)
 
     def _aside():
-        bind(steps, tongue)
+        bind(steps, tongue, draft=draft)
         _local.break_off = stop.pressed
         try:
             came["back"] = work(*args, **kwargs)
@@ -93,6 +98,48 @@ def unless_stopped(work, *args, **kwargs):
     if "error" in came:
         raise came["error"]
     return came["back"]
+
+
+_REPLY = re.compile(r'"mode"\s*:\s*"chat".*?"reply"\s*:\s*"((?:[^"\\]|\\.)*)', re.S)
+
+
+def reply_so_far(raw: str) -> str:
+    """The words for the person in an answer of the model that is still being written; "" while there are none, and for
+    a plan, which is shown only whole."""
+    found = _REPLY.search(raw)
+    if not found:
+        plain = raw.lstrip()  # now and then a model simply talks, without the form
+        return plain if len(plain) > 20 and plain[0] not in "{[`<" and '"mode"' not in plain else ""
+    said = found.group(1)
+    for less in (0, 1, 2, 3, 4, 5):  # a sign written as \\u00e4 may be only half there
+        try:
+            return json.loads(f'"{said[:len(said) - less]}"', strict=False)
+        except ValueError:
+            continue
+    return ""
+
+
+@contextlib.contextmanager
+def showing_words():
+    """While this lasts the person reads the answer as the model writes it. It is a draft: the program still looks
+    it over, and what counts is the result of the job."""
+    draft = getattr(_local, "draft", None)
+    if draft is not None:
+        draft["said"] = ""
+        _local.writes = True
+    try:
+        yield
+    finally:
+        _local.writes = False
+
+
+def words_wanted():
+    """What to call with the text of the model so far, or None when nobody reads along."""
+    draft = getattr(_local, "draft", None) if getattr(_local, "writes", False) else None
+
+    def written(raw: str) -> None:
+        draft["said"] = reply_so_far(raw)
+    return written if draft is not None else None
 
 
 def break_off():

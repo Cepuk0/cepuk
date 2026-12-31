@@ -5,6 +5,10 @@
 | Component | Where | Licence |
 | --- | --- | --- |
 | Quicksand font | `web/brand/Quicksand.ttf` | SIL Open Font License 1.1 (`web/brand/OFL-Quicksand.txt`) |
+| [WireGuard tunnel library](https://git.zx2c4.com/wireguard-android) 1.0.20260102, unchanged | inside the phone app `web/phone/cepuk.apk` | Apache-2.0; its part in Go (wireguard-go): MIT |
+| [ZXing core](https://github.com/zxing/zxing) 3.5.3, unchanged | inside the phone app `web/phone/cepuk.apk` | Apache-2.0 |
+
+The source of the phone app lies in `phone_app/`. "WireGuard" is a registered trademark of Jason A. Donenfeld.
 
 ## Downloaded by the installer
 

@@ -62,9 +62,10 @@ The installer checks the computer before it changes anything, installs
 [Ollama](https://ollama.com) if it is missing, downloads the one model that suits your computer and
 opens the chat. `--try-anyway` tries the smallest model on a weaker computer.
 
-**On the phone and tablet** there is nothing to install: Cepuk runs on the computer, and the phone opens it
-in the browser over your home Wi-Fi. Ask Cepuk how, and it shows a code for the camera
-of the phone; devices without a code stay outside.
+**On the phone and tablet** Cepuk opens in the browser over your home Wi-Fi. Ask Cepuk how, and it shows a code
+for the camera of the phone; devices without a code stay outside. For Android there is also an app, which your own
+Cepuk gives out: with a helper on top of other apps and the screen of your Windows computers on the phone. More:
+[phone app and other computers](docs/handbook/help.en.md#the-phone-app-and-your-other-computers).
 
 Everything step by step: [English](docs/handbook/install.en.md) ·
 [Deutsch](docs/handbook/install.de.md) · [Русский](docs/handbook/install.ru.md).

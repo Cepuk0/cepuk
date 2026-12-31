@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Tuple
 import model_profile_runtime
 import program_book_runtime
 import window_look_runtime
+import phone_help_runtime
 from foundation_runtime import ABOUT_CEPUK
 from table_tool_runtime import MODEL_RULE
 
@@ -82,8 +83,11 @@ SKILLS: Dict[str, str] = {
         'offered update) | rollback | auto_on | auto_off. "gibt es eine neue Version von dir?" is check; '
         '"aktualisiere dich", "обновись" are install'),
     "reach_cepuk": (
-        'to reach Cepuk, this talk or a page it made from a phone or tablet. action: open (they want that, ask how) | '
-        'list (which devices can) | close (none shall any more). "wie öffne ich das am Handy?" is open'),
+        'to reach Cepuk or its page from a phone or tablet, or while away. action: open (they want that, ask how) | '
+        'list (which devices can) | close (none shall any more) | outside (travelling, at work, by VPN). "wie öffne ich das am Handy?" is open'),
+    "phone": (
+        'do something now on the phone they write from: open an app or a page, change a setting, look what is there, fill in a '
+        'form. task: the whole wish in their words. "mach die Schrift größer", "открой ютуб"'),
     "program_book": (
         'manuals of programs, read by Cepuk from the internet; never for opening, installing or writing a program, '
         'never for a fact about the person. action: learn (Cepuk shall read a manual or learn a program that is there) | '
@@ -112,7 +116,8 @@ SLOTS: Dict[str, Dict[str, Any]] = {
     "mesh_report": {"action": ("on", "off", "explain", "")},
     "voice_library": {"action": ("status", "delete_mine"), "who": str},
     "core_update": {"action": ("check", "install", "rollback", "auto_on", "auto_off")},
-    "reach_cepuk": {"action": ("open", "list", "close")},
+    "reach_cepuk": {"action": ("open", "list", "close", "outside")},
+    "phone": {"task": str},
     "program_book": {"action": ("answer", "learn", "list", "forget"), "program": str, "address": str, "question": str},
     "thinking_loop": {"task": str},
     "reflection": {"intent": ("stop", "deeper", "list"), "topic": str},
@@ -123,10 +128,10 @@ SLOTS: Dict[str, Dict[str, Any]] = {
 _LOOKS_ONLY: Dict[str, tuple] = {
     "notes": ("show",), "shopping": ("show",), "files": ("read", "list"), "memory": ("ask",), "mesh_card": ("show", ""),
     "mesh_report": ("explain", ""), "voice_library": ("status",), "core_update": ("check",), "reflection": ("list",),
-    "program_book": ("answer", "list"), "reach_cepuk": ("open", "list"),
+    "program_book": ("answer", "list"), "reach_cepuk": ("open", "list", "outside"),
 }
 _KEPT = ("notes", "shopping", "files", "memory")  # what they look into was written or told here
-_DEEDS = ("computer", "lab_mission")  # these have no words for looking only
+_DEEDS = ("computer", "lab_mission", "phone")  # these have no words for looking only
 _WANTS = ("to know what was kept here", "to know something else", "a deed")
 
 # Whole answers to learn from; a small model follows a sample better than a rule.
@@ -156,6 +161,13 @@ _SAMPLES_AT_A_WINDOW = (
     ("was soll ich da eintragen?", [("screen", {})]),
     ("super, danke", [("conversation", {})]),
     ("wie hoch ist der Eiffelturm?", [("conversation", {})]),
+)
+
+# Only for a message from the app of a phone.
+_SAMPLES_ON_A_PHONE = (
+    ("öffne YouTube", [("phone", {"task": "öffne YouTube"})]),
+    ("включи тёмную тему", [("phone", {"task": "включи тёмную тему"})]),
+    ("wie geht es dir?", [("conversation", {})]),
 )
 
 # Only when the manual of a program was read; the program in the last one is one of those.
@@ -260,8 +272,9 @@ def answer_form(skills: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
 # Measured on 29.12.2026: a lost phone or somebody's number went to the skill as well. Asked once more, right after its
 # answer, the model tells them apart; that comes only with this rare skill, and what it has read before stays read.
 _ABOUT_A_PHONE = {
-    "open": 'they want to use you, Cepuk, or this page from a phone or tablet, or ask whether or how that goes',
+    "open": 'they want to use you, Cepuk, or this page on a phone or tablet, or add a new one, and say nothing of being away',
     "close": 'phones shall not reach you any more, "no more phones", "wieder zumachen"',
+    "outside": 'they are away and want to reach you, Cepuk: "unterwegs", "не из дома", travelling, at work, by VPN',
     "list": "which phones or tablets can reach you now",
     "device": "a phone or tablet itself: it is lost, broken, empty, or how something else is done on it",
     "person": "whose phone it is, or somebody's number"}
@@ -291,6 +304,12 @@ def understanding_message(text: str, context: str, file_came_along: bool) -> str
                      "What they ask about it or want done with what stands in it, translating too, is screen. Thanks, a "
                      "greeting and all that has nothing to do with it are not. Samples:\n"
                      + "\n".join(f'"{said}" {_sample(chosen)}' for said, chosen in _SAMPLES_AT_A_WINDOW))
+    if phone_help_runtime.lent():
+        parts.append("The person writes this in the Cepuk app on their phone. What they want opened, switched, looked at or filled in there "
+                     "is phone, not computer. A question, a greeting, the shopping list, notes and the weather are as always. Samples:\n"
+                     + "\n".join(f'"{said}" {_sample(chosen)}' for said, chosen in _SAMPLES_ON_A_PHONE))
+        if phone_help_runtime.computer_open():
+            parts.append(f"On that phone the screen of their computer «{phone_help_runtime.computer_open()}» is open now. What they want opened, done, written or looked at on that computer is phone too.")
     books = program_book_runtime.names()
     if books:
         parts.append(f"The manuals Cepuk has read: {', '.join(books)}. How something is done in one of these programs is "

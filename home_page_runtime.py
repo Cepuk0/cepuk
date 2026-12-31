@@ -44,24 +44,24 @@ HOUSEHOLD_LANGUAGE = "ru"
 # Words of the page itself: the title, the button, the link words. The placeholder labels come
 # from home_cards_runtime.PLACEHOLDER_LABELS, so they are not repeated here.
 PAGE_WORDS: Dict[str, Dict[str, Any]] = {
-    "ru": {"title": "Дом", "button": "Обновить", "more": "подробнее", "show_all": "Показать все",
-           "hours": "часы сегодня", "home": "Дом", "shown_of": "показаны {shown} из {total}",
+    "ru": {"title": "Обзор", "button": "Обновить", "more": "подробнее", "show_all": "Показать все",
+           "hours": "часы сегодня", "home": "Обзор", "shown_of": "показаны {shown} из {total}",
            "hour_line": "{time} {t} °C",
            "cards": {"weather": "Погода", "shopping": "Список покупок", "robot": "Робот", "lab": "Лаборатория"},
            "state": "состояние", "battery": "заряд", "room": "комната", "problems": "проблемы базы",
            "places": "места", "lab_link": "статус лаборатории", "empty": "пусто",
               "queued": "очередь", "answer": "ждёт ответа", "back": "назад", "cap": "ждём ответ",
               "fallback": "источник не ответил"},
-    "de": {"title": "Zuhause", "button": "Aktualisieren", "more": "Details", "show_all": "Alle zeigen",
-           "hours": "Stunden heute", "home": "Zuhause", "shown_of": "gezeigt {shown} von {total}",
+    "de": {"title": "Übersicht", "button": "Aktualisieren", "more": "Details", "show_all": "Alle zeigen",
+           "hours": "Stunden heute", "home": "Übersicht", "shown_of": "gezeigt {shown} von {total}",
            "hour_line": "{time} {t} °C",
            "cards": {"weather": "Wetter", "shopping": "Einkaufsliste", "robot": "Roboter", "lab": "Labor"},
            "state": "Zustand", "battery": "Akku", "room": "Raum", "problems": "Probleme der Basis",
            "places": "Orte", "lab_link": "Labor-Status", "empty": "leer",
               "queued": "Warteschlange", "answer": "Antwort nötig", "back": "zurück", "cap": "Antwort kommt",
               "fallback": "die Quelle hat nicht geantwortet"},
-    "en": {"title": "Home", "button": "Refresh", "more": "details", "show_all": "Show all",
-          "hours": "hours of today", "home": "Home", "shown_of": "shown {shown} of {total}",
+    "en": {"title": "Overview", "button": "Refresh", "more": "details", "show_all": "Show all",
+          "hours": "hours of today", "home": "Overview", "shown_of": "shown {shown} of {total}",
           "hour_line": "{time} {t} °C",
            "cards": {"weather": "Weather", "shopping": "Shopping list", "robot": "Robot", "lab": "Lab"},
            "state": "state", "battery": "battery", "room": "room", "problems": "dock problems",
@@ -88,9 +88,47 @@ ACCENT_COLORS: Dict[str, str] = {
     "sell": "#e0b3ff",
 }
 
-HOUSE_ICON = ('<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">'
-              '<path d="M3 11 12 3l9 8v8a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" '
-              'fill="none" stroke="currentColor" stroke-width="2"/></svg>')
+# The bar at the bottom of every page: the sections of Cepuk, the present one lit. A page of a single
+# card belongs to the overview. Without a lab there is no section for it.
+NAV_WORDS: Dict[str, Dict[str, str]] = {
+    "ru": {"bar": "Разделы", "chat": "Чат", "overview": "Обзор", "lab": "Лаборатория", "me": "Cepuk"},
+    "de": {"bar": "Bereiche", "chat": "Chat", "overview": "Übersicht", "lab": "Labor", "me": "Cepuk"},
+    "en": {"bar": "Sections", "chat": "Chat", "overview": "Overview", "lab": "Lab", "me": "Cepuk"},
+}
+NAV_LINKS = {"chat": "/", "overview": "/home", "lab": "/status", "me": "/mind"}
+NAV_ICONS = {
+    "chat": '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
+    "overview": '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/>'
+                '<rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    "lab": '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/>',
+    "me": '<path d="M17.5 7.5A7 7 0 1 0 17.5 16.5"/><path d="M19 9.5c1.3 1.8 1.8 2.6 1.8 3.5a1.8 1.8 0 0 1-3.6 0c0-.9.5-1.7 1.8-3.5z"/>',
+}
+NAV_HEIGHT = 58
+NAV_CSS = """
+.sections { display: flex; justify-content: center; box-sizing: border-box; height: %(high)dpx; padding: 5px 8px; padding: 5px max(8px, calc(50%% - 320px));
+  background: #0d1316; border-top: 1px solid #1f2b31; font-family: system-ui, sans-serif; }
+.sections a { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 3px; border-radius: 12px; color: #93a5ac; font-size: 16px; line-height: 1.1; text-decoration: none; }
+.sections svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sections a[aria-current] { color: #d8f8ff; background: #11303a; box-shadow: inset 0 0 0 1px #5fdcf5, 0 0 12px rgba(95, 220, 245, .3); }
+/* four names side by side do not fit a phone in the size of the text; the picture above helps */
+@media (max-width: 560px) { .sections a { font-size: 13px; } }
+.sections a:focus-visible { outline: 2px solid #5fdcf5; outline-offset: -2px; }
+""" % {"high": NAV_HEIGHT}
+# A page that scrolls as a whole keeps the bar at the bottom of the window.
+NAV_FIXED_CSS = NAV_CSS + """
+.sections { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; }
+body { padding-bottom: %dpx !important; }
+""" % (NAV_HEIGHT + 14)
+
+DEVICES_CSS = """
+a.devices { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 0 14px 14px; padding: 10px 16px; border: 1px solid #5fdcf5; border-radius: 14px; background: #11303a; color: #d8f8ff; text-decoration: none; font-weight: 600; }
+a.devices:focus-visible { outline: 3px solid #5fdcf5; outline-offset: 2px; }
+"""
+
+BACK_ICON = ('<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">'
+             '<path d="M14.5 5 8 12l6.5 7" fill="none" stroke="currentColor" stroke-width="2" '
+             'stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 # The live brand lamp of the header: byte for byte the markup the shared web/brand/drop.js
 # module answers from lampHTML(), kept here as the server-rendered shape of the same lamp so
@@ -150,11 +188,12 @@ header.page { margin: 0 0 6px; }
 """
 
 
-def document_page(title: str, body: str, lang: str, script: str = "") -> str:
-    """One whole page of that dress: the link home, the name of the page and its blocks."""
+def document_page(title: str, body: str, lang: str, script: str = "", here: str = "overview") -> str:
+    """One whole page of that dress: the way back or the section it is, its name and its blocks."""
     return with_splash(PAGE_TEMPLATE.format(
-        lang=lang, head=brand_identity_runtime.head(title), css=HOME_HEADER_CSS + DOCUMENT_CSS,
-        body=f"{page_header_html(lang)}<h1>{esc(title)}</h1>{body}", script=script))
+        lang=lang, head=brand_identity_runtime.head(title), css=HOME_HEADER_CSS + DOCUMENT_CSS + NAV_FIXED_CSS,
+        body=(page_header_html(lang) if here == "overview" else "")
+        + f"<h1>{esc(title)}</h1>{body}{nav_html(lang, here)}", script=script))
 
 
 PAGE_TEMPLATE = "<!DOCTYPE html>\n<html lang=\"{lang}\">\n<head>\n" \
@@ -178,6 +217,15 @@ select.lang-switch { font-size: 18px; padding: 8px 10px; margin: 0 14px 12px; bo
 .stamp { font-size: 18px; margin: 0 14px 10px; color: #9a9a9a; }
 button { font-size: 18px; padding: 10px 14px; margin: 0 14px 12px; border-radius: 14px;
   border: 1px solid #2a2a2a; background: #1f1f1f; color: #eee; cursor: pointer; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 14px 4px; }
+.top h1 { margin: 0 auto 0 0; }
+.top .home-link { font-size: 22px; }
+.top .home-link svg { display: none; }
+.top button, .top select.lang-switch { margin: 0; font-size: 16px; padding: 8px 10px; }
+.splash-overlay, .lava, body.drops article.card .drop-box { top: 0; right: 0; bottom: 0; left: 0; }
+.brand-lamp .lava { top: 4px; right: 4px; bottom: 4px; left: 4px; }
+.top.second { padding: 0 14px 12px; }
+.top .stamp { font-size: 16px; margin: 0 auto 0 0; }
 main.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 0; padding: 0 14px 14px; }
 article.card { position: relative; background: #141414; border: 1px solid #2a2a2a; border-radius: 14px; padding: 14px;
@@ -532,18 +580,30 @@ def language_switch_html(lang: str) -> str:
             f"{options}</select>")
 
 
+def nav_html(lang: str, here: str) -> str:
+    """The bar of the sections with ``here`` as the present one."""
+    words = NAV_WORDS[honesty.template_language(lang)]
+    links = "".join(
+        f'<a href="{NAV_LINKS[key]}"{" aria-current=\'page\'" if key == here else ""}>'
+        f'<svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[key]}</svg>{esc(words[key])}</a>'
+        for key in NAV_LINKS if key != "lab" or "lab" in home_cards_runtime.visible_card_keys())
+    return f'<nav class="sections" aria-label="{esc(words["bar"])}">{links}</nav>'
+
+
 def home_link_html(lang: str) -> str:
-    """The house link of the page: the house icon and the word of the page for its own page."""
+    """The way back from the page of one card to the overview."""
     code = honesty.template_language(lang)
     words = PAGE_WORDS[code]
-    return f'<a class="home-link" href="/home">{HOUSE_ICON}{esc(words["home"])}</a>'
+    return f'<a class="home-link" href="/home">{BACK_ICON}{esc(words["home"])}</a>'
 
 
-def chat_home_link_html(lang: str) -> str:
-    """The house link as the chat page wears it: the icon only. The chat's header belongs to the
-    chat and already carries its name; on the phone every word there costs the person width, and
-    the house he tapped is the house he means."""
-    return f'<a class="home-link" href="/home">{HOUSE_ICON}</a>'
+DEVICES_WORDS = {"ru": "Устройства и связь", "de": "Geräte und Verbindung", "en": "Devices and connection"}
+
+
+def devices_link_html(lang: str) -> str:
+    """The way to the map of the devices (computer_page_runtime.py)."""
+    return (f'<a class="devices" href="/computers"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 9.5v-3M9.8 13.2 6.5 16M14.2 13.2l3.3 2.8M12 12h.01M12 4h.01M5 18h.01M19 18h.01" '
+            f'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>{esc(DEVICES_WORDS[honesty.template_language(lang)])}</a>')
 
 
 def page_header_html(lang: str) -> str:
@@ -552,15 +612,15 @@ def page_header_html(lang: str) -> str:
     return f'<header class="page">{home_link_html(lang)}</header>'
 
 
-def insert_page_header(html: str, lang: str) -> str:
-    """Put the house header of this language into a page another module built: its house rules go
-    into the style block of that page, and the house itself goes at the start of the body content,
-    after the indentation the template of that page keeps. The template of the page stays as it is:
+def insert_page_header(html: str, lang: str, here: str = "overview") -> str:
+    """Put the bar of the sections and, on the page of one card, the way back to the overview into a page
+    another module built: the rules go into the style block of that page, the marks at the start of the
+    body content, after the indentation the template of that page keeps. The template of the page stays as it is:
     its own lines are not broken, so a test that reads the page as the template plus the content
     still reads the same template."""
-    header = page_header_html(lang)
+    header = (page_header_html(lang) if here == "overview" else "") + nav_html(lang, here)
     if "</style>" in html:
-        html = html.replace("</style>", "\n" + HOME_HEADER_CSS + "\n</style>", 1)
+        html = html.replace("</style>", "\n" + HOME_HEADER_CSS + NAV_FIXED_CSS + "</style>", 1)
     start = html.find("<body>\n")
     if start < 0:
         return html.replace("<body>", "<body>" + header, 1)
@@ -689,11 +749,14 @@ def render_home_page(payload: Any) -> str:
     shown = _shown_time(blocks.get("generatedAt"))
     body = (
         f"{SPLASH_SCRIPT}"
-        f"<h1>{home_link_html(lang)}</h1>"
+        f'<div class="top"><h1>{home_link_html(lang)}</h1>'
         f"{language_switch_html(lang)}"
+        '</div><div class="top second">'
         f'<p class="stamp"><span id="stamp">{esc(shown)}</span> &middot; {esc(weather_runtime.timezone())}</p>'
-        f'<button type="button" onclick="refresh()">{esc(words["button"])}</button>'
+        f'<button type="button" onclick="refresh()">{esc(words["button"])}</button></div>'
+        f'{devices_link_html(lang)}'
         f'<main class="grid">{cards_html}</main>'
+        f'{nav_html(lang, "overview")}'
     )
     script = CARD_DATA_JS + "\n" + REFRESH_SCRIPT.format(
         tz=json.dumps(weather_runtime.timezone()),
@@ -703,7 +766,7 @@ def render_home_page(payload: Any) -> str:
     )
     # The tab title of the page is the brand title of the page word this module already owns.
     return PAGE_TEMPLATE.format(lang=lang, head=brand_identity_runtime.head(words["title"]),
-                                css=PAGE_CSS, body=body, script=script)
+                                css=PAGE_CSS + DEVICES_CSS + NAV_FIXED_CSS, body=body, script=script)
 
 
 def render_home_skeleton(payload: Any) -> str:
@@ -719,11 +782,14 @@ def render_home_skeleton(payload: Any) -> str:
     cards_html = "".join(_skeleton_card(key, lang) for key in home_cards_runtime.visible_card_keys())
     body = (
         f"{SPLASH_SCRIPT}{drop_script}{GOO_SVG}"
-        f"<h1>{LAMP_HTML}{home_link_html(lang)}</h1>"
+        f'<div class="top"><h1>{LAMP_HTML}{home_link_html(lang)}</h1>'
         f"{language_switch_html(lang)}"
+        '</div><div class="top second">'
         f'<p class="stamp"><span id="stamp"></span> &middot; {esc(weather_runtime.timezone())}</p>'
-        f'<button type="button" onclick="refresh(true)">{esc(words["button"])}</button>'
+        f'<button type="button" onclick="refresh(true)">{esc(words["button"])}</button></div>'
+        f'{devices_link_html(lang)}'
         f'<main class="grid">{cards_html}</main>'
+        f'{nav_html(lang, "overview")}'
     )
     script = SKELETON_SCRIPT.format(
         tz=json.dumps(weather_runtime.timezone()),
@@ -736,7 +802,7 @@ def render_home_skeleton(payload: Any) -> str:
     )
     # The tab title of the page is the brand title of the page word this module already owns.
     return PAGE_TEMPLATE.format(lang=lang, head=brand_identity_runtime.head(words["title"]),
-                                css=PAGE_CSS, body=body, script=script)
+                                css=PAGE_CSS + DEVICES_CSS + NAV_FIXED_CSS, body=body, script=script)
 
 
 def _skeleton_card(key: str, lang: str) -> str:
@@ -860,6 +926,9 @@ def _show_all_counts(key: str, block: Dict[str, Any]):
     return (total, shown) if total and shown < total else (None, shown)
 
 
+WEATHER_CSS = "body > h2, body > p, body > ul { margin-left: 14px; margin-right: 14px; }\n"
+
+
 def render_weather_page(payload: Any) -> str:
     """The simple weather page: the now the source reports, the hours of today, tomorrow, and the
     advice each person of the family has. Every word here is a word the weather and clothing owners
@@ -883,8 +952,8 @@ def render_weather_page(payload: Any) -> str:
         parts.append(f"<p>{esc(block.get('tomorrow'))}</p>")
         for person in block.get("people") or []:
             parts.append(f"<p>{esc(person.get('full'))}</p>")
-    return PAGE_TEMPLATE.format(lang=lang, head=brand_identity_runtime.head(label), css=PAGE_CSS,
-                                body="".join(parts), script="")
+    return PAGE_TEMPLATE.format(lang=lang, head=brand_identity_runtime.head(label), css=PAGE_CSS + WEATHER_CSS + NAV_FIXED_CSS,
+                                body="".join(parts) + nav_html(lang, "overview"), script="")
 
 
 def _day_of(value: Any):

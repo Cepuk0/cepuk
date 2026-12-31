@@ -35,6 +35,8 @@ def register_main_routes(
     from routes.update_routes import register_update_routes
     from routes.floating_icon_routes import register_floating_icon_routes
     from routes.phone_routes import register_phone_routes
+    from routes.phone_help_routes import register_phone_help_routes
+    from routes.computer_routes import register_computer_routes
 
     register_basic_routes(app)
     register_status_json_routes(app)
@@ -55,6 +57,8 @@ def register_main_routes(
     register_update_routes(app)
     register_floating_icon_routes(app)
     register_phone_routes(app)
+    register_phone_help_routes(app)
+    register_computer_routes(app)
     # The plugins add the routes of what they brought (the /places page, the sell pages);
     # a plugin that is not attached simply adds nothing.
     plugin_runtime.register_routes(app)

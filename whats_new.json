@@ -1,5 +1,42 @@
 [
  {
+  "version": "1.1.15",
+  "date": "31.12.2026",
+  "ru": [
+   "Приложение для Android. Его отдаёт ваш собственный Cepuk: настройки, «Доступ», «Cepuk на телефоне», навести камеру на код. В нём чат, обзор и помощник под одним значком, и говорит оно только с вашим Cepuk.",
+   "Помощник поверх других приложений: нажмите круглый значок и скажите, что сделать на телефоне. Cepuk читает экран как текст и нажимает по одному шагу. Перед тем как отправить, купить или удалить, он спросит; пароли вводите вы сами.",
+   "Экран компьютера с Windows на телефоне: настройки, «Доступ», «Устройства и связь». Управлять можно самому или попросить Cepuk: «открой браузер», «поставь два окна рядом». Право на управление дают за тем компьютером, и там же есть «Стоп».",
+   "Файл с телефона: «Поделиться», «Cepuk». Когда придёт «Уже у Cepuk», нажмите на уведомление и спросите о нём в чате. Лежит он на вашем компьютере в папке projects/agent_core/files/inbox. В видео Cepuk тоже может заглянуть, если на компьютере есть программа ffmpeg и модель видит картинки.",
+   "Карта ваших устройств: видно, что с чем связано, есть ли связь и каким путём.",
+   "Вне дома приложение подключается через WireGuard вашего роутера. Порт Cepuk в интернет открывать не нужно и нельзя.",
+   "Mesh, обмен опытом между домами, теперь работает через общую доску. Cepuk один раз спросит, хотите ли вы участвовать. Каждую карточку вы видите до отправки, личных данных в них нет.",
+   "Ответ в чате видно, пока он пишется, а настройки разложены по четырём разделам.",
+   "Честно о скорости: с сильной видеокартой шаг на телефоне или другом компьютере занимает несколько секунд, на слабом компьютере намного дольше, и ошибок там больше."
+  ],
+  "de": [
+   "App für Android. Euer eigener Cepuk gibt sie heraus: Einstellungen, „Zugriff“, „Cepuk auf dem Handy“, Kamera auf den Code halten. Chat, Übersicht und Helfer unter einem Symbol, und die App spricht nur mit eurem Cepuk.",
+   "Helfer über anderen Apps: Tippt auf das runde Zeichen und sagt, was auf dem Handy zu tun ist. Cepuk liest den Bildschirm als Text und drückt Schritt für Schritt. Bevor er etwas sendet, kauft oder löscht, fragt er; Passwörter tippt ihr selbst.",
+   "Der Bildschirm eines Windows-Computers auf dem Handy: Einstellungen, „Zugriff“, „Geräte und Verbindung“. Steuert selbst oder bittet Cepuk: „Öffne den Browser“, „Setz zwei Fenster nebeneinander“. Das Recht dazu gibt man an diesem Computer, dort steht auch „Stopp“.",
+   "Dateien vom Handy: „Teilen“, „Cepuk“. Steht da „Ist bei Cepuk“, tippt auf die Nachricht und fragt im Chat danach. Die Datei liegt auf eurem Computer im Ordner projects/agent_core/files/inbox. Auch in ein Video kann Cepuk schauen, wenn auf dem Computer das Programm ffmpeg ist und das Modell Bilder sieht.",
+   "Eine Karte eurer Geräte: was womit verbunden ist, ob die Verbindung steht und auf welchem Weg.",
+   "Von unterwegs verbindet sich die App über WireGuard eures Routers. Den Port von Cepuk müsst und dürft ihr nicht zum Internet öffnen.",
+   "Mesh, der Austausch von Erfahrungen zwischen Häusern, läuft jetzt über ein gemeinsames Brett. Cepuk fragt einmal, ob ihr mitmachen wollt. Jede Karte seht ihr vor dem Senden, persönliche Daten stehen nicht darin.",
+   "Die Antwort im Chat ist zu sehen, während sie entsteht, und die Einstellungen haben vier Bereiche.",
+   "Ehrlich zum Tempo: Mit einer starken Grafikkarte dauert ein Schritt auf dem Handy oder einem anderen Computer wenige Sekunden, auf einem schwachen Computer viel länger, und dort passieren mehr Fehler."
+  ],
+  "en": [
+   "An app for Android. Your own Cepuk gives it out: settings, “Access”, “Cepuk on the phone”, point the camera at the code. Chat, overview and helper under one icon, and the app talks to your Cepuk only.",
+   "A helper on top of other apps: touch the round sign and say what to do on the phone. Cepuk reads the screen as text and presses one step at a time. It asks before it sends, buys or deletes; passwords you type yourself.",
+   "The screen of a Windows computer on the phone: settings, “Access”, “Devices and connection”. Control it yourself or ask Cepuk: “open the browser”, “put two windows side by side”. The right to do so is given at that computer, where there is also “Stop”.",
+   "Files from the phone: “Share”, “Cepuk”. When “Cepuk has it” appears, touch the notice and ask about it in the chat. The file lies on your computer in the folder projects/agent_core/files/inbox. Cepuk can look into a video too, if the computer has the program ffmpeg and the model sees pictures.",
+   "A map of your devices: what is connected with what, whether the connection stands and by which way.",
+   "From outside the app connects through WireGuard on your router. The port of Cepuk need not and must not be opened to the internet.",
+   "Mesh, the exchange of experience between homes, now works over a common board. Cepuk asks once whether you want to take part. You see every card before it is sent, and there is no personal data in them.",
+   "The answer in the chat can be read while it is written, and the settings have four sections.",
+   "Honest about speed: with a strong graphics card a step on the phone or on another computer takes a few seconds, on a weak computer much longer, and it makes more mistakes there."
+  ]
+ },
+ {
   "version": "1.1.14",
   "date": "29.12.2026",
   "ru": [

@@ -44,9 +44,10 @@ update:
 think:
   between_talks: true      # after a talk Cepuk may think about it once more and come back to it
 
-mesh:                      # sharing checked experience with friends; see "Sharing experience" in
+mesh:                      # sharing checked experience with other homes; see "Sharing experience" in
                            # docs/handbook/help.en.md. Nothing leaves before you turn Mesh on
-  remote: ""               # the private git repository you share, for example
-                           #   https://github.com/you/our-mesh.git
+  board: ""                # the common board; empty: https://mesh.cepuk.de, "off": never use it
+  remote: ""               # only among friends: a private git repository of your own instead of the
+                           #   board, for example https://github.com/you/our-mesh.git
   house: ""                # the name your friends see; empty: one made from the key of this home
   repo: ""                 # folder for the local copy; empty: inside the folder projects

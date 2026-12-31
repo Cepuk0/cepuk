@@ -199,7 +199,9 @@ def propose_trash(project: str, user_id: str, path: str) -> Dict[str, Any]:
     except ValueError as exc:
         error = str(exc)
         if error == trash.NOT_THERE:
-            error += f". What is there: {trash.names_near(path) or 'nothing to show'}"
+            error += (f". What is there: {trash.names_near(path) or 'nothing to show'}. Почему его нет, неизвестно, и гадать "
+                      "не надо: ни «уже удалён», ни «в другом месте». В answer одно-два предложения на языке человека: такого "
+                      "файла там нет, поэтому ничего не удалено; если есть похожее имя, спроси, не его ли имели в виду")
         return {"ok": False, "error": error}
     if len(cards) > 1:
         return {"ok": False, "error": "файлов с таким именем несколько: " + ", ".join(card["path"] for card in cards)

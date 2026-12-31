@@ -1,0 +1,33 @@
+<resources><string name="helper_about">Cepuk sees the screen as text and presses for you, only while a task of yours is running. Passwords are never read.</string>
+<string name="home">Address of Cepuk at home</string><string name="go">Open Cepuk</string><string name="allow">Allow the access: find Cepuk in the list and switch it on</string>
+<string name="ready">The access is allowed. The helper is switched on and off with the round button in the chat.</string><string name="yes">Yes</string><string name="no">No</string><string name="done">Done</string><string name="stop">Stop</string><string name="send">Send</string><string name="close">Close</string><string name="thinking">Thinking…</string>
+<string name="away">I cannot reach Cepuk at home. Is the phone in your home network, by Wi-Fi or VPN?</string><string name="unknown">Cepuk does not know this phone yet. Type in the code from the screen of the computer.</string><string name="code">Code (only if Cepuk asks for it)</string>
+<string name="write">Write to Cepuk …</string><string name="voice">Voice on or off</string><string name="speak">Speak</string><string name="stopped">Stopped.</string><string name="greeting">What can I do for you?</string><string name="deaf">I cannot hear anything: another app may be using the microphone.</string><string name="hearing">Listening closely…</string><string name="nothing">I did not understand anything. Say it once more?</string><string name="attached">attachment</string><string name="listening">Listening, go ahead…</string><string name="lines">One line or several</string><string name="hush">Switch the talk off</string><string name="carries">Sending it home to Cepuk. You can put the phone away, I tell you when it has arrived.</string><string name="carry_none">Nothing here that can be sent.</string><string name="carry_home">First open Cepuk and say where it lives.</string><string name="carry_about">Sending files home</string><string name="carry_waits">No connection. I go on by myself as soon as it is back.</string><string name="carry_done">Cepuk has it: %1$s</string><string name="carry_refused">%1$s cannot be sent.</string>    <string name="goon">Go on, I am listening …</string>
+    <string name="more">Say more</string>
+<string name="again">Try again</string><string name="where">Address and access</string><string name="saves">Saving to the downloads: %1$s</string><string name="saves_not">This file could not be saved.</string>
+<string name="part_home">Your Cepuk at home</string><string name="part_helper">Helper on top of other apps</string><string name="home_wrong">This address does not look right. Example: http://192.168.1.20:8000</string>
+<string name="join_title">Connect to this Cepuk?</string><string name="join_ask">%1$s\n\nThe app will then talk to this computer only. Say yes only if it is yours or you trust its owner.</string><string name="code_old">This code is used up or too old. Point the camera at a new one on the computer.</string>
+<string name="looks">Looking for the way home…</string><string name="saved">Saved in the downloads: %1$s</string><string name="scan_home">Scan the code on the computer</string><string name="scan_hint">Hold the camera on the code</string><string name="scan_blind">The camera cannot be used right now.</string><string name="scan_other">This is not the code of a Cepuk.</string><string name="part_road">From outside your home</string><string name="road_about">Your router can make a WireGuard connection for this phone. With it Cepuk also works on the road. Only this app uses it, the rest of the phone stays as it is.</string><string name="road_ready">Ready. At home Cepuk goes the straight way, on the road through your tunnel. Only this app uses it.</string><string name="road_not_allowed">The connection is here, but the phone does not allow it yet.</string><string name="road_scan">Scan the code of the router</string><string name="road_file">Choose the file of the router</string><string name="road_forget">Remove the connection</string><string name="road_allow">Allow the connection</string><string name="road_wrong">This is no WireGuard connection of a router.</string>
+<string name="helper_off">At home the helper is switched off for this phone.</string>
+<string name="join_not">Not connected</string><string name="join_still">The app still opens: %1$s</string>
+<string name="road_which">Which connection leads home?</string>
+<string name="net">Your devices</string>
+<string name="net_works">I work here</string>
+<string name="net_this">this phone</string>
+<string name="net_home">at home</string>
+<string name="net_you">you are here now</string>
+<string name="net_on">connected</string>
+<string name="net_off">no connection</string>
+<string name="net_seen">last %1$s</string>
+<string name="net_tunnel">private tunnel</string>
+<string name="net_house">home network</string>
+<string name="net_lost">home does not answer</string>
+<string name="net_news">New version %1$s</string>
+<string name="far_waits">Connecting with %1$s…</string>
+<string name="far_ask">What shall I do on %1$s? Say it or write it. You can also touch the picture yourself.</string>
+<string name="far_control">I may only look at %1$s so far. Touch “Control” below the picture and allow it on the screen there.</string>
+<string name="far_asks">On %1$s Windows asks whether the program may start as administrator. Only a person at that computer can press yes. Then tell me how to go on.</string><string name="carry_ask">Touch here and ask about this file.</string><string name="far_locked">The screen of %1$s is locked. Somebody has to unlock it there first.</string>
+<string name="far_paused">On %1$s showing the screen is paused.</string>
+<string name="far_away">I have lost the connection to %1$s.</string>
+<string name="far_slow">%1$s does not answer me right now. The program in front there may be stuck.</string>
+</resources>

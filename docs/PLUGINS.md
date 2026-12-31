@@ -27,6 +27,8 @@ offers exactly these methods — nothing else of the core is public:
   answer, empty for none.
 - `api.add_command_recognizer(fn)` — `fn(text, language) -> bool`; claims a message as the
   plugin's own command so understanding treats it as known.
+- `api.add_understanding_hint(fn)` — `fn(text) -> bool`; the message may be about the plugin, in
+  words its examples do not have (another language): the model gets to read it. It decides nothing.
 - `api.add_skill(name, entry)` — adds an entry to the skill registry (the same registry
   the mission skills use; a plugin does not start a second one).
 - `api.add_home_card(key, handler, link="", labels=None, seconds=None, silent=None)` — a

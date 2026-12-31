@@ -23,6 +23,8 @@ from typing import Any, Dict, List, Optional
 import consent_runtime
 import main_parsing_runtime
 import mesh_card_runtime as mesh
+import mesh_board_runtime as board
+import mesh_exchange_runtime
 import mesh_policy_runtime as mesh_policy
 import mesh_transport_runtime as transport
 from tools import privacy_scan
@@ -62,6 +64,7 @@ _TEXTS: Dict[str, Dict[str, str]] = {
         "no_address": "Но обмениваться пока не с кем: я ещё не знаю адреса общего закрытого "
                       "хранилища, одного на всех друзей. Как его завести и подключить, по шагам "
                       "написано в справке, глава про обмен опытом с друзьями.",
+        "failed_board": "Последний обмен с общей доской не удался, через час попробую снова.",
         "failed": "Последний обмен не удался: проверь адрес общего хранилища и есть ли у меня "
                   "туда доступ.",
     },
@@ -105,6 +108,7 @@ _TEXTS: Dict[str, Dict[str, str]] = {
                       "gemeinsamen privaten Speichers noch nicht, eines für alle Freunde. Wie man "
                       "ihn anlegt und verbindet, steht Schritt für Schritt in der Hilfe im Kapitel "
                       "über den Austausch mit Freunden.",
+        "failed_board": "Der letzte Austausch mit der gemeinsamen Tafel ist gescheitert, in einer Stunde versuche ich es wieder.",
         "failed": "Der letzte Austausch ist gescheitert: Prüf bitte die Adresse des gemeinsamen "
                   "Speichers und ob ich dort Zugriff habe.",
     },
@@ -145,6 +149,7 @@ _TEXTS: Dict[str, Dict[str, str]] = {
                       "the shared private repository, one for all friends. How to create and "
                       "connect it is explained step by step in the help, in the chapter about "
                       "sharing experience with friends.",
+        "failed_board": "The last exchange with the common board failed; I will try again in an hour.",
         "failed": "The last exchange failed: please check the address of the shared repository and "
                   "whether I have access to it.",
     },
@@ -222,8 +227,8 @@ def _env_block() -> Dict[str, Any]:
     return {
         "model": model or "unknown",
         "quant": quant.group() if quant else "unknown",
-        "ram_gb": machine["ram_gb"] or "unknown",
-        "vram_gb": machine["vram_gb"],
+        "ram_gb": round(machine["ram_gb"]) if machine["ram_gb"] else "unknown",
+        "vram_gb": round(machine["vram_gb"] or 0),
         "cepuk": build_version_runtime.released_version() or "source",
     }
 
@@ -452,17 +457,30 @@ def _answer_yes_no(answer: str, slots: Dict[str, Any], project: str, language: s
     return _say(language, "rejected")
 
 
-def pending_card_answer(text: Any, project: str, language: str = "ru") -> Optional[str]:
+def asked_in(last_answer: Any) -> bool:
+    """Did Cepuk ask about a card in his last answer."""
+    said = str(last_answer or "")
+    return any(words["title"] in said for words in mesh.CARD_WORDS.values())
+
+
+def pending_card_answer(text: Any, project: str, language: str = "ru", asked_just_now: bool = True) -> Optional[str]:
     """The short way without the model: a card waits and the owner answered yes or no.
 
     Yes only when the whole short phrase agrees: "yes, but without the town" sends nothing, the model
     reads it. For a no the first word is enough, because a refusal lets nothing out. Anything else is no
-    answer: None, and the usual way with understanding decides."""
+    answer: None, and the usual way with understanding decides.
+
+    A card may wait for days. «Nein, ich möchte, dass du löschst» (30.12.) was about quite another thing: when the
+    card is not what Cepuk has just asked about, only a few words are an answer to it, and from a phone at work not even those."""
     if not waiting_for_answer(project):
+        return None
+    import phone_help_runtime
+
+    if not asked_just_now and phone_help_runtime.lent():
         return None
     said = str(text or "")
     answer = consent_runtime.classify_consent(said)
-    if answer == "other" and consent_runtime.classify_consent(said.split(",")[0]) == "no":
+    if (asked_just_now or len(said.split()) <= 4) and answer == "other" and consent_runtime.classify_consent(said.split(",")[0]) == "no":
         answer = "no"
     if answer == "other":
         return None
@@ -590,6 +608,7 @@ def _proof_usable_count(project: str) -> int:
 # The sentences of the report by language; the code puts in numbers and reasons.
 _REPORT_T = {
     "ru": {
+        "unset": "Mesh стоит и ждёт твоего выбора: скажи «включи Mesh» или «выключи Mesh».",
         "yes_on": "Ты выбрал участвовать в Mesh {date} — Mesh включён: обмен идёт раз в час; "
                   "передумать: скажи «выключи обмен».",
         "yes_alone": "Ты выбрал участвовать в Mesh {date}; обмен пойдёт раз в час, когда будет "
@@ -602,6 +621,8 @@ _REPORT_T = {
         "passport_broken": "Паспорт нашей сборки не подтвердился: {reason}.",
         "houses_none": "Других домов в Mesh пока нет — получать нечего.",
         "houses_some": "В Mesh видно {n} {houses} — от них пока ничего не приходило.",
+        "not_taken": "Не ушли, хотя ты разрешил: {n}. Фильтр нашёл в них что-то похожее на команду или на личное; расскажи этот случай другими словами.",
+        "homes_week": "Домов в Mesh за неделю, вместе с этим: примерно {n}.",
         "own_none": "К отправке {ready}, наружу ещё не уходило ни одной.",
         "own_sent": "К отправке {ready}, наружу отправлено {sent}.",
         "exchange": "Наружу отправлено {sent}, принято {received}.",
@@ -616,6 +637,7 @@ _REPORT_T = {
         "used": "Чужой опыт пригодился в ответах, раз: {n}.",
     },
     "de": {
+        "unset": "Mesh steht still und wartet auf deine Wahl: sag «schalte Mesh ein» oder «schalte Mesh aus».",
         "yes_on": "Du hast am {date} «Ja» gewählt — der Austausch läuft einmal pro Stunde; zum "
                   "Umdenken sage «schalte Mesh aus».",
         "yes_alone": "Du hast am {date} «Ja» gewählt; der Austausch läuft einmal pro Stunde, sobald es "
@@ -629,6 +651,8 @@ _REPORT_T = {
         "houses_none": "Es sind keine anderen Häuser sichtbar — es gibt nichts zu empfangen.",
         "houses_some": "Im Mesh sind {n} {houses} sichtbar — von ihnen ist noch nichts "
                        "gekommen.",
+        "not_taken": "Trotz deiner Zustimmung nicht hinausgegangen: {n}. Der Filter fand darin etwas wie einen Befehl oder etwas Persönliches; erzähl mir den Fall in anderen Worten.",
+        "homes_week": "Häuser im Mesh in dieser Woche, dieses eingeschlossen: ungefähr {n}.",
         "own_none": "Bereit zum Senden: {ready} — nach außen ist noch nichts gesendet.",
         "own_sent": "Bereit zum Senden: {ready} — gesendet: {sent}.",
         "exchange": "Hinaus gesendet: {sent}, angekommen: {received}.",
@@ -642,6 +666,7 @@ _REPORT_T = {
         "used": "Fremde Erfahrung hat in meinen Antworten geholfen, Mal: {n}.",
     },
     "en": {
+        "unset": "Mesh stands still and waits for your choice: say «turn Mesh on» or «turn Mesh off».",
         "yes_on": "You chose «Yes» on {date} — the exchange runs once an hour; to change your "
                   "mind say «turn Mesh off».",
         "yes_alone": "You chose «Yes» on {date}; the exchange will run once an hour as soon as there "
@@ -653,6 +678,8 @@ _REPORT_T = {
         "passport_broken": "The passport is not verified: {reason}.",
         "houses_none": "No other house is visible yet — there is nothing to receive.",
         "houses_some": "Mesh shows {n} other {houses} — nothing arrived from them yet.",
+        "not_taken": "Not sent although you agreed: {n}. The filter found something like a command or something personal in them; tell me the case in other words.",
+        "homes_week": "Homes in Mesh this week, this one included: about {n}.",
         "own_none": "Ready to send: {ready} — not sent yet.",
         "own_sent": "Ready to send: {ready} — sent: {sent}.",
         "exchange": "Sent: {sent}, received: {received}.",
@@ -716,7 +743,7 @@ def _report_sentences(project: str, lang: str) -> List[str]:
         if choice == "no":
             out.append(t["no"].format(date=date))
         elif status.get("on"):
-            out.append(t["yes_on" if transport.configured() else "yes_alone"].format(date=date))
+            out.append(t["yes_on" if mesh_exchange_runtime.reachable() else "yes_alone"].format(date=date))
         else:
             off_reason = str(status.get("reason") or "").strip().rstrip(".")
             out.append(t["yes_off"].format(date=date, reason=off_reason))
@@ -737,8 +764,10 @@ def _report_sentences(project: str, lang: str) -> List[str]:
         out.append(t["proof"].format(usable=_proof_usable_count(project), received=received))
     else:
         houses = transport.known_houses(project)
-        if choice == "yes" and not transport.configured():
+        if choice == "yes" and not mesh_exchange_runtime.reachable():
             out.append(_say(lang, "no_address"))
+        elif board.used():
+            pass  # how many homes there are is said below
         elif houses:
             n = len(houses)
             houses_word = (_ru_count(n, "дом", "дома", "домов") if lang == "ru"
@@ -753,8 +782,13 @@ def _report_sentences(project: str, lang: str) -> List[str]:
         else:
             out.append(t["own_none"].format(ready=numbers["ready"]))
 
-    if choice == "yes" and transport.configured() and numbers.get("failed"):
-        out.append(_say(lang, "failed"))
+    refused = board.state(project).get("refused") if board.used() else None
+    if refused:
+        out.append(t["not_taken"].format(n=len(refused)))
+    if choice == "yes" and board.used() and board.homes_seen(project):
+        out.append(t["homes_week"].format(n=board.homes_seen(project)))
+    if choice == "yes" and mesh_exchange_runtime.reachable() and numbers.get("failed"):
+        out.append(_say(lang, "failed_board" if board.used() else "failed"))
     out.append(_quarantine_sentence(project, lang, t))
     out.append(_used_sentence(project, t))
     return out
@@ -767,7 +801,7 @@ def mesh_report_text(project: str, question: str, language: str = "") -> str:
     choice with its date and how to change it, the passport of the build, how many homes are seen and
     why nothing can come in, the own cards (waiting, sent, accepted with a proof), the quarantine and
     the use. While nothing is chosen, the reminder with two equal answers stands in place of the
-    sentence about the choice."""
+    sentence about the choice; it is shown once, and after it one sentence says what Mesh waits for."""
     import chat_honesty_runtime
 
     lang = language or chat_honesty_runtime.language_of(question)
@@ -775,7 +809,10 @@ def mesh_report_text(project: str, question: str, language: str = "") -> str:
     reminder = mesh_policy.pending_reminder(project, lang)
     if reminder:
         parts.append(reminder)
-    parts.append(" ".join(_report_sentences(project, lang)))
+    said = _report_sentences(project, lang)
+    if not reminder and mesh_policy.mesh_choice(project) == "unset":
+        said.insert(0, (_REPORT_T.get(lang) or _REPORT_T["en"])["unset"])
+    parts.append(" ".join(said))
     return "\n".join(parts)
 
 
@@ -796,7 +833,7 @@ def handle_mesh_report(slots: Any, text: str, project: str, user_id: str,
         return mesh_policy.explain(project, lang) + "\n\n" + " ".join(_report_sentences(project, lang))
     if wanted in ("consent", "on", "off"):
         mesh_policy.set_mesh_choice(project, "no" if wanted == "off" else "yes")
-        if wanted != "off" and not transport.configured():
+        if wanted != "off" and not mesh_exchange_runtime.reachable():
             return _say(lang, "on_alone") + " " + _say(lang, "no_address")
         return _say(lang, wanted)
     return mesh_report_text(project, text, lang)

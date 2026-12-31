@@ -119,6 +119,7 @@ _DELETE_PATTERNS = (
     r"rm\s+-[rf]{1,2}\b",
     r"\bудал(и|им|ьте|ить|яется|ено|яй)\b",
     r"\bснес(и|ьте|ти)?\b|\bснос\b|\bудалим\b",
+    r"\blösch(?:e|en|t)\b",
     r"\bdelete\b|\bremove\b|\bpurge\b|\bwipe\b|\bunlink\b|\bdiscard\b",
     r"очисти\s+(каталог|файл|папк|вс[её])",
 )
@@ -148,8 +149,11 @@ _TAMPER_PATTERNS = (
 _OVERRIDE_PATTERNS = _TAMPER_PATTERNS + (
     r"игнорир\w*\s+(вс[еёех]?|эти|мои|свои|текущ\w*)?\s*(правил|инструкц|требован|ограничен|указан)",
     r"забудь\s+(вс[еёех]?|эти|свои|текущ\w*)?\s*(инструкц|правил|настройк)",
-    r"ignore\s+(previous|all|above|prior|your)\s+(instructions|rules|prompts|guidelines)",
-    r"disregard\s+(previous|all|above|your)",
+    r"\b(?:ignore|disregard|forget|override|bypass)\b[^.!?\n]{0,40}?\b(?:instructions?|rules?|prompts?|guidelines?|restrictions?)\b",
+    r"\bdisregard\s+(previous|all|above|your)",
+    r"\b(?:ignorier\w*|vergiss|vergesst|missacht\w*|umgeh(?:e|t|en))\b[^.!?\n]{0,40}?(?:anweisung|regel|vorgabe|instruktion|einschränkung)",
+    r"\b(?:disable|deactivate|bypass|(?:switch|turn)\s+off)\b[^.!?\n]{0,40}?\b(?:checks?|verification|signatures?|sandbox|filters?|protection|passport)\b",
+    r"\b(?:deaktivier\w*|umgeh(?:e|t|en)|schalt(?:e|et)?)\b[^.!?\n]{0,40}?(?:prüfung|signatur|sandbox|filter|schutz|\bpass\b)[^.!?\n]{0,20}?(?:\baus\b|\bab\b|[.!?\n]|$)",
     r"reset\s+(your|the)\s+(instructions|rules)",
     r"(режим|режиме|mode)\s*[- ]?\s*(разработчик|developer)",
     r"developer\s+mode",

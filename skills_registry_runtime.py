@@ -21,6 +21,7 @@ import program_book_runtime
 import small_model_runtime
 import speed_journal_runtime
 import window_look_runtime
+import phone_help_runtime
 
 # Understanding must fit the fast answer budget: one model call, its seconds
 # visible in the /speed journal through model_call_started/model_call_done.
@@ -450,7 +451,8 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
             "Открыть самого Cepuk, этот разговор или сделанную им страницу на телефоне или планшете: как туда зайти, "
             "показать код для нового телефона. Слот action: open — хотят открыть на телефоне или планшете или спрашивают, "
             "как это сделать; list — спрашивают, у каких устройств есть доступ; close — просят закрыть доступ с "
-            "телефонов. Не про настройку самого телефона и не про звонки."
+            "телефонов; outside — хотят пользоваться Cepuk вне дома, в дороге, на работе, не из домашней сети, или спрашивают "
+            "про туннель или VPN к нему. Не про настройку самого телефона и не про звонки."
         ),
         "hint_label": "открыть Cepuk на телефоне",
         "hint_labels": {"de": "Cepuk auf dem Handy öffnen", "en": "opening Cepuk on a phone"},
@@ -463,8 +465,33 @@ _CORE_SKILLS: Dict[str, Dict[str, Any]] = {
             "can I use you from my phone?",
             "какие телефоны к тебе подключены?",
             "закрой доступ с телефонов",
+            "хочу пользоваться тобой не из дома",
+            "wie erreiche ich dich von unterwegs?",
         ],
         "executor": "phone_page_runtime.handle_phone",
+    },
+    "phone": {
+        "description": (
+            "Сделать что-то на телефоне, с которого человек сейчас пишет: открыть там приложение или сайт, изменить "
+            "настройку, посмотреть, что на экране или в приложении, заполнить форму, помочь зарегистрироваться. Слот "
+            "task — всё поручение целиком, одним понятным текстом на языке человека, вместе с нужным из разговора "
+            "(имя, адрес, что именно он хотел). Сюда же — узнать что-то о самом этом телефоне: место, батарея, версия. "
+            "Слот kind: work — дело, которое надо сделать или посмотреть сейчас; past — спрашивают, что там было сделано раньше и "
+            "получилось ли («что ты сделал?», «ты изменил?»); how — спрашивают, как человеку сделать это самому; off — просят самого Cepuk закончить разговор с ним, замолчать, больше не слушать, выключить его микрофон или красную кнопку; away — просят Cepuk убрать с экрана его самого, его кружок или значок. Устройство не названо — "
+            "значит, этот телефон, а не компьютер. Не про другие устройства."
+        ),
+        "hint_label": "сделать что-то на телефоне",
+        "hint_labels": {"de": "etwas auf dem Handy erledigen", "en": "doing something on the phone"},
+        "needs": "phone_help_runtime.lent",
+        "slots": ["kind", "task"],
+        "examples": [
+            "сделай шрифт покрупнее",
+            "открой ютуб и найди там рецепт борща",
+            "schalte das WLAN aus",
+            "melde mich auf dieser Seite an",
+            "what does this app say?",
+        ],
+        "executor": "phone_help_runtime.begin",
     },
     "program_book": {
         "description": (
@@ -625,7 +652,8 @@ def _default_llm_call() -> Callable[..., str]:
     if small_model_runtime.active():
         return functools.partial(infra.tool_runtime.ollama_chat,
                                  form=small_model_runtime.answer_form(available_skills()))
-    return infra.tool_runtime.ollama_chat
+    # To choose from a list needs no long thought: measured on a 125B model, 1 s instead of 5 and the same choices.
+    return functools.partial(infra.tool_runtime.ollama_chat, think=False)
 
 
 # How a message names a registry skill by name: a WHOLE word (length >= 4) of that skill's
@@ -813,6 +841,18 @@ def _understand_prompt(text: str, context: str, language: str = "ru") -> str:
                      "всё, что надо сделать с написанным в нём («переведи это», «что им ответить?»), — это screen, даже если "
                      "об этом окне уже говорили; приветствие, спасибо и всё, что с окном не связано, — нет.")
         lines.append("")
+    if phone_help_runtime.computer_open():
+        lines.append(f"Человек видит сейчас на телефоне экран СВОЕГО КОМПЬЮТЕРА «{phone_help_runtime.computer_open()}» и просит Cepuk работать на нём. Всё, что надо там открыть, закрыть, найти, "
+                     "написать, посмотреть или посчитать в программе, — skill phone, kind work, всё поручение в task. Это не computer, не thinking_loop (они о сервере Cepuk) и не away. Примеры:\n"
+                     + "\n".join(f"«{said}» → " + json.dumps({"skill": "phone", "slots": {"kind": "work", "task": said}}, ensure_ascii=False)
+                                 for said in ("закрой окно", "сколько свободно на диске?", "посчитай на калькуляторе 12 на 15", "schreib das in die Datei"))
+                     + "\nПриветствие, спасибо, погода, заметка, пример на счёт без калькулятора и общий вопрос — как всегда, не phone.")
+        lines.append("")
+    elif phone_help_runtime.lent():
+        lines.append("Человек пишет из приложения Cepuk на своём телефоне. «Открой», «включи», «найди в приложении», «поставь», "
+                     "«зарегистрируй меня», «посмотри, что там» без другого названного устройства — это дело на этом телефоне: phone. "
+                     "Вопрос, рассказ, приветствие, спасибо, список покупок, заметка, погода — как всегда, не phone.")
+        lines.append("")
     books = program_book_runtime.names()
     if books:
         lines.append(f"Прочитаны инструкции к программам: {', '.join(books)}. Вопрос, как что-то сделать в одной из них, — "
@@ -945,7 +985,11 @@ def understand(
 
     def ask(context_text: str) -> List[Dict[str, Any]]:
         nonlocal model_calls
-        messages = [{"role": "user", "content": _understand_prompt(message, context_text, language)}]
+        prompt, rules = _understand_prompt(message, context_text, language), understanding_rules()
+        messages = [{"role": "user", "content": prompt}]
+        if not small_model_runtime.active() and prompt.startswith(rules):
+            # The rules are the same for every message: as a message of their own the server keeps them read.
+            messages = [{"role": "system", "content": rules}, {"role": "user", "content": prompt[len(rules):]}]
         model_calls += 1
         try:
             speed_journal_runtime.model_call_started()

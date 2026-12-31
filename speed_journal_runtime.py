@@ -37,6 +37,9 @@ KEEP_DAYS = 14
 # answer is tens of seconds (even long chains, minutes), so a live neighbour never crosses it.
 # Read from this module global at check time, so tests can lower it.
 SPEED_QUEUE_STALE_SECONDS = 600
+# A talk or a work on a screen goes on a moment after each answer. Begun in that gap, a pass of the memory was cut off by
+# the next step and begun anew after it, while the model went on writing the lost answer: every step waited ten seconds (31.12.).
+SILENCE_AFTER_ANSWER = 25.0
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,6 +81,7 @@ _CALLING = threading.local()
 _FIRST_CALL_ORDER = 0
 _FIRST_CALL_LOCK = threading.Lock()
 _FIRST_CALL_COND = threading.Condition(_FIRST_CALL_LOCK)
+MOST_ASIDE = 8  # so often one memory pass makes room; then it finishes, or nothing would be remembered in a long talk
 _LAST_ANSWER_AT = float("-inf")  # when the last answer to a person ended
 
 _PATH_BY_SOURCE = {"shopping_list": "shopping", "chat_multi_request": "multi"}
@@ -180,14 +184,42 @@ def bind_speed_request(project: str, user_id: str, *, background: bool = False) 
             "queue_position": sum(1 for c in _ACTIVE.values() if not c.get("background")),
             "first_call_started": False,
             "background": bool(background),
+            "person_waits": threading.Event(),
+            "stepped_aside": 0,
         }
         _ACTIVE[thread_id] = ctx
+        if not background:
+            for other in _ACTIVE.values():
+                if other.get("background"):
+                    other["person_waits"].set()
     return ctx
 
 
+def person_waits():
+    """The sign that a person asks something while the memory pass on this thread has the model; None for
+    a call somebody waits for, and for one that has made room so often that it may finish now."""
+    ctx = getattr(_CALLING, "ctx", None)
+    return ctx["person_waits"] if ctx and ctx.get("background") and ctx["stepped_aside"] < MOST_ASIDE else None
+
+
+def step_aside() -> None:
+    """The memory pass leaves the model to the person and comes back when their answer is there."""
+    global _MODEL_IN_FLIGHT
+    ctx = _CALLING.ctx
+    ctx["stepped_aside"] += 1
+    with _MODEL_COUNT_LOCK:
+        _MODEL_IN_FLIGHT -= 1
+    _MODEL_CALL_LOCK.release()
+    ctx["person_waits"].clear()
+    wait_for_human_quiet()
+    _MODEL_CALL_LOCK.acquire()
+    with _MODEL_COUNT_LOCK:
+        _MODEL_IN_FLIGHT += 1
+
+
 def wait_for_human_quiet() -> bool:
-    """True when no human answer is being formed and no model call is in flight. Without a graphics
-    card the last answer must also be a while ago: the person reads it and then asks again.
+    """True when no human answer is being formed and no model call is in flight, and the last
+    answer is a while ago: the person reads it and then asks again. Without a graphics card that while is longer.
 
     The background memory pass asks here before its own model call: the person waiting
     for an answer always goes first, the background never talks over it. Bounded by
@@ -197,8 +229,8 @@ def wait_for_human_quiet() -> bool:
     call in the middle of a long talk costs the person a minute."""
     import small_model_runtime
 
-    silence = small_model_runtime.SILENCE_SECONDS if small_model_runtime.active() else 0.0
-    deadline = time.perf_counter() + float(SPEED_QUEUE_STALE_SECONDS) * (6 if silence else 1)
+    silence = small_model_runtime.SILENCE_SECONDS if small_model_runtime.active() else SILENCE_AFTER_ANSWER
+    deadline = time.perf_counter() + float(SPEED_QUEUE_STALE_SECONDS) * (6 if small_model_runtime.active() else 1)
     while True:
         with _FIRST_CALL_COND:
             now = time.perf_counter()

@@ -38,6 +38,7 @@ import shopping_list_runtime
 import small_model_runtime
 import mesh_chat_runtime
 import window_look_runtime
+import phone_help_runtime
 from weather_runtime import handle_natural_weather_question
 from memory_runtime import add_episode, summary_update_needed, update_session_summary_if_needed
 from plan_answer_runtime import answer_plan
@@ -51,7 +52,7 @@ router = APIRouter()
 # skills keep their own deterministic gate here until their own chunk moves them.
 UNDERSTANDING_SKILLS = ("notes", "shopping", "lab_status", "mesh_card", "mesh_report", "install",
                         "files", "computer", "memory", "voice_library", "core_update", "home_city", "weather",
-                        "clothing", "thinking_loop", "reflection", "screen", "program_book", "reach_cepuk")
+                        "clothing", "thinking_loop", "reflection", "screen", "program_book", "reach_cepuk", "phone")
 UNDERSTAND_CONTEXT_TURNS = 6
 UNDERSTAND_CONTEXT_CHARS = 400
 # Only a model CRASH blacks understanding out, and only for a short pause: a model that is
@@ -87,7 +88,8 @@ def _understanding_skills() -> tuple:
     """
     import skills_registry_runtime
 
-    names = [name for name in UNDERSTANDING_SKILLS if name != "screen" or window_look_runtime.lent()]
+    absent = {name for name, lent in (("screen", window_look_runtime.lent()), ("phone", phone_help_runtime.lent())) if not lent}
+    names = [name for name in UNDERSTANDING_SKILLS if name not in absent]
     for name in sorted(plugin_runtime.plugin_skills()):
         if name not in names and name in skills_registry_runtime.SKILLS:
             names.append(name)
@@ -286,6 +288,11 @@ def _rules_own_the_message(text, language, project, user_id, session_id, cpath, 
     # model to say.
     if skills_registry_runtime.names_a_skill(t, ("files", "memory")):
         return False
+    # From the app of a phone most messages are wishes for that phone: asked first, the answering model takes ten
+    # times as long to leave them to the program.
+    if phone_help_runtime.lent() and consent_runtime.classify_consent(t) == "other":
+        from chat_phase_runtime import only_greets
+        return only_greets(t)
     if (command_ctx or {}).get("cmd"):
         return True
     try:
@@ -353,7 +360,7 @@ def _rules_own_the_message(text, language, project, user_id, session_id, cpath, 
             return False
         # A message that names none of the moved skills has nothing for them to
         # understand: the route ends at the model once for it, exactly as before.
-        if not _mentions_a_moved_skill(t):
+        if not _mentions_a_moved_skill(t) and not plugin_runtime.may_mean_a_plugin(t):
             # Until the home has its town, the home page asks for it in no particular chat: a
             # short statement may be the answer, in words no example foresaw. A greeting and
             # a question are not, and a first «привет» must not wait for a second model call.
@@ -794,6 +801,9 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
             project=project, user_id=user_id, session_id=session_id, cpath=cpath, raw_msg=decision_text,
             reply="", actions=to_delete, source="understanding")[0]
     named = {str(d.get("skill")) for d in mine}
+    if "phone" in named:
+        named -= {"computer", "files", "thinking_loop", "weather", "clothing"}  # «open the browser» and «open the weather» are meant on that phone
+        mine = [d for d in mine if str(d.get("skill")) in named]
     work = " and ".join(name for name in ("files", "computer") if name in named and (
         name == "files" or computer_control_runtime.allowed()))
     ours = named - {"files", "computer"}
@@ -803,7 +813,7 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
         # Switched off, the computer is still for the model: it says so, there is nothing it could do.
         return PartlyDone(work=work)
     # «Put tea on the list and tell me a joke»: the program does its part, the model answers the rest.
-    a_rest = ours != named or any(str(d.get("skill")) == "conversation" for d in decisions)
+    a_rest = "phone" not in ours and (ours != named or any(str(d.get("skill")) == "conversation" for d in decisions))
     mine = [d for d in mine if str(d.get("skill")) in ours]
     # The model read a task it cannot answer with a ready reflex and routed it to the
     # thinking loop: the loop does it with tools and answers here, source thinking_loop.
@@ -855,6 +865,7 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
     replies, skills = [], []
     pending_notes = None
     pending_memory = None
+    phone_task = phone_talk = ""
     remembered, for_the_model = [], False
     for decision in mine:
         skill = str(decision.get("skill"))
@@ -913,6 +924,9 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
             import phone_page_runtime
 
             reply = phone_page_runtime.handle_phone(slots, decision_text, project, user_id, session_id, cpath, language)
+        elif skill == "phone":
+            reply, phone_task, phone_talk = phone_help_runtime.begin(slots, decision_text, language)
+            for_the_model = for_the_model or not reply
         elif skill == "home_city":
             import weather_runtime
 
@@ -967,6 +981,8 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
             "model_understood": True,
             "real_write_attempted": True,
             "human_confirmation_required": bool(question_id),
+            **({"phone_task": phone_task} if phone_task else {}),
+            **({"phone_talk": phone_talk} if phone_talk else {}),
         },
         context_path=cpath,
     )
@@ -1152,7 +1168,8 @@ def register_chat_routes(app_obj, stats_for, semantic_writeback):
             # could take it for small talk and leave the card waiting for ever.
             _spoken = context_runtime.conversation_language(
                 project, decision_text, user_id, session_id, cpath, ui_language=ctx.get("ui_language"))
-            _card_answer = mesh_chat_runtime.pending_card_answer(decision_text, project, _spoken)
+            _card_answer = mesh_chat_runtime.pending_card_answer(
+                decision_text, project, _spoken, mesh_chat_runtime.asked_in(_last_answer(project, session_id)))
             if _card_answer is not None:
                 add_episode(project, "user", ctx["stored_msg"], session_id, user_id, cpath)
                 add_episode(project, "assistant", _card_answer, session_id, user_id, cpath)

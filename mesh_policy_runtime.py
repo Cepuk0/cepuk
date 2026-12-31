@@ -43,13 +43,16 @@ _logger = logging.getLogger("mesh_policy_runtime")
 _TEST_RELEASE_KEY = False
 _LOGGED_IGNORED_SETTING: set = set()
 
-# The core files covered by the manifest of an official build.
+# The core files in the part ``files`` of the manifest. This list never changes: a home checks a new
+# version with the list of its OLD one before installing it, and refuses a name it does not know.
 CORE_PY = (
     "mesh_policy_runtime.py",
     "mesh_card_runtime.py",
     "mesh_chat_runtime.py",
     "mesh_transport_runtime.py",
 )
+# Core files that came later: signed and checked the same way in the part ``later``, which versions up to 1.1.14 skip.
+LATER_PY = ("mesh_board_runtime.py",)
 # The folder of the plugins, listed in the part ``plugins`` of the manifest: a plugin is loaded only
 # when the signed manifest names it with its hashes. Same name as ``plugin_runtime.PLUGINS_DIRNAME``,
 # repeated here so that the module of trust does not import the loader of plugins.
@@ -80,9 +83,18 @@ def _write_policy(project: str, data: Dict[str, Any]) -> None:
                     encoding="utf-8")
 
 
+def _by_the_board() -> bool:
+    import mesh_board_runtime  # imports this module
+
+    return mesh_board_runtime.used()
+
+
 def mesh_choice(project: str) -> str:
     """The owner's choice: ``yes``, ``no`` or ``unset``. There is no default."""
-    choice = _read_policy(project).get("choice")
+    policy = _read_policy(project)
+    choice = policy.get("choice")
+    if choice == "yes" and _by_the_board() and policy.get("way") != "board":
+        return "unset"  # that yes was given to an exchange among friends; the public board is asked about anew
     return choice if choice in _CHOICES else "unset"
 
 
@@ -92,6 +104,7 @@ def set_mesh_choice(project: str, choice: str) -> Dict[str, Any]:
         raise ValueError("choice: Mesh — только «yes» или «no», а не %r" % (choice,))
     policy = _read_policy(project)
     policy["choice"] = choice
+    policy["way"] = "board" if _by_the_board() else "friends"
     _write_policy(project, policy)
     # A new choice ends the running hour of the exchange: right after switching it on, the next step
     # must not hear "too early". Imported here because the exchange imports this module.
@@ -167,6 +180,27 @@ QUESTION_WORDS: Dict[str, Dict[str, str]] = {
 }
 
 
+# What taking part means with the public board: who sees a card, and everything that leaves.
+BOARD_WORDS: Dict[str, str] = {
+    "ru": ("Карточки лежат на общей доске mesh.cepuk.de, их могут прочитать все. Свою карточку ты сначала "
+           "видишь целиком, и без твоего «да» она не уходит. Ещё Cepuk раз в день под случайным номером "
+           "говорит доске, что этот дом участвует, и помогли ли ему чужие карточки: так видно, сколько домов в Mesh."),
+    "de": ("Die Karten liegen auf der gemeinsamen Tafel mesh.cepuk.de, jeder kann sie lesen. Deine eigene Karte "
+           "siehst du vorher ganz, und ohne dein «Ja» geht sie nicht hinaus. Außerdem sagt Cepuk der Tafel einmal am "
+           "Tag unter einer zufälligen Nummer, dass dieses Haus mitmacht und ob fremde Karten geholfen haben: So "
+           "sieht man, wie viele Häuser im Mesh sind."),
+    "en": ("The cards lie on the common board mesh.cepuk.de, where everybody can read them. You see your own card "
+           "in full first, and without your yes it does not leave. Once a day Cepuk also tells the board, under a "
+           "random number, that this home takes part and whether other people's cards helped: that shows how many "
+           "homes are in Mesh."),
+}
+
+
+def _intro(language: str) -> str:
+    intro = (QUESTION_WORDS.get(language) or QUESTION_WORDS["ru"])["intro"]
+    return intro + (" " + (BOARD_WORDS.get(language) or BOARD_WORDS["ru"]) if _by_the_board() else "")
+
+
 def _choice_options_block(language: str = "ru") -> str:
     """The lead and the two equal answers, without the sentence that explains what Mesh is."""
     words = QUESTION_WORDS.get(language) or QUESTION_WORDS["ru"]
@@ -178,8 +212,7 @@ def choice_question(language: str = "ru") -> str:
 
     The texts are those of ``QUESTION_WORDS``; an unknown language is read as Russian.
     """
-    words = QUESTION_WORDS.get(language) or QUESTION_WORDS["ru"]
-    return words["intro"] + "\n\n" + _choice_options_block(language)
+    return _intro(language) + "\n\n" + _choice_options_block(language)
 
 
 def pending_reminder(project: str, language: str = "ru") -> str:
@@ -191,9 +224,10 @@ def pending_reminder(project: str, language: str = "ru") -> str:
     if mesh_choice(project) != "unset":
         return ""
     policy = _read_policy(project)
-    if policy.get("reminder_shown"):
+    way = "board" if _by_the_board() else True
+    if policy.get("reminder_shown") == way or (policy.get("reminder_shown") and policy.get("choice") != "yes"):
         return ""
-    policy["reminder_shown"] = True
+    policy["reminder_shown"] = way
     _write_policy(project, policy)
     return _choice_options_block(language)
 
@@ -202,7 +236,7 @@ def explain(project: str, language: str = "ru") -> str:
     """What Mesh is, and the question with its two answers for as long as nobody has chosen."""
     if mesh_choice(project) == "unset":
         return choice_question(language)
-    return (QUESTION_WORDS.get(language) or QUESTION_WORDS["ru"])["intro"]
+    return _intro(language)
 
 
 # --------------------------------------------------------- the manifest of the build
@@ -221,6 +255,12 @@ def core_files(root: Optional[Path] = None) -> List[str]:
     """The relative paths of the core files."""
     base = _root_or_app(root)
     return [name for name in CORE_PY if (base / name).is_file()]
+
+
+def later_files(root: Optional[Path] = None) -> List[str]:
+    """The core files that joined after 1.1.14."""
+    base = _root_or_app(root)
+    return [name for name in LATER_PY if (base / name).is_file()]
 
 
 def _plugins_section_from_disk(base: Path) -> Dict[str, Dict[str, str]]:
@@ -278,9 +318,9 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _files_hash_map(base: Path) -> Dict[str, str]:
+def _files_hash_map(base: Path, names: Optional[Sequence[str]] = None) -> Dict[str, str]:
     result: Dict[str, str] = {}
-    for rel in core_files(base):
+    for rel in core_files(base) if names is None else names:
         path = base / rel
         try:
             result[rel] = _sha256_bytes(path.read_bytes())
@@ -374,6 +414,7 @@ def write_manifest(root: Path, release_private_key: Any) -> Path:
     base = Path(root)
     files = _files_hash_map(base)
     manifest = {"build_id": _build_id(files), "files": files,
+                "later": _files_hash_map(base, later_files(base)),
                 "plugins": _existing_plugins_section(base)}
     text = _canonical(manifest)
     manifest_path = base / MANIFEST_FILE_NAME
@@ -487,8 +528,10 @@ def verify_build(root: Optional[Path] = None, language: str = "ru") -> Dict[str,
         return refused("wrong_signature", manifest_build)
 
     actual = _files_hash_map(base)
-    changed = sorted(rel for rel in set(declared) | set(actual)
-                     if declared.get(rel) != actual.get(rel))
+    later = manifest.get("later") if isinstance(manifest.get("later"), dict) else {}
+    actual_later = _files_hash_map(base, later_files(base))
+    changed = sorted([rel for rel in set(declared) | set(actual) if declared.get(rel) != actual.get(rel)]
+                     + [rel for rel in set(later) | set(actual_later) if later.get(rel) != actual_later.get(rel)])
     real_build = _build_id(actual)
     if changed:
         return refused("changed", manifest_build, changed)

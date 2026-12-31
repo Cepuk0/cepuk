@@ -1,0 +1,33 @@
+<resources><string name="helper_about">Cepuk sieht den Bildschirm als Text und tippt für dich, nur solange eine Aufgabe von dir läuft. Passwörter liest er nie.</string>
+<string name="home">Adresse von Cepuk zu Hause</string><string name="go">Cepuk öffnen</string><string name="allow">Zugriff erlauben: Cepuk in der Liste suchen und einschalten</string>
+<string name="ready">Der Zugriff ist erlaubt. Den Helfer schaltest du mit dem runden Knopf im Chat ein und aus.</string><string name="yes">Ja</string><string name="no">Nein</string><string name="done">Fertig</string><string name="stop">Stopp</string><string name="send">Senden</string><string name="close">Schließen</string><string name="thinking">Ich überlege…</string>
+<string name="away">Ich erreiche Cepuk zu Hause nicht. Ist das Handy im Heimnetz, über WLAN oder VPN?</string><string name="unknown">Cepuk kennt dieses Handy noch nicht. Gib den Code vom Bildschirm des Computers ein.</string><string name="code">Code (nur wenn Cepuk danach fragt)</string>
+<string name="write">Schreib Cepuk …</string><string name="voice">Stimme an oder aus</string><string name="speak">Sprechen</string><string name="stopped">Angehalten.</string><string name="greeting">Was kann ich für dich tun?</string><string name="deaf">Ich höre nichts: Vielleicht benutzt gerade eine andere App das Mikrofon.</string><string name="hearing">Ich höre genau hin…</string><string name="nothing">Ich habe nichts verstanden. Sagst du es noch einmal?</string><string name="attached">Anhang</string><string name="listening">Ich höre zu, sprich …</string><string name="lines">Eine Zeile oder mehrere</string><string name="hush">Gespräch ausschalten</string><string name="carries">Ich schicke es nach Hause zu Cepuk. Du kannst das Handy weglegen, ich melde mich, wenn es da ist.</string><string name="carry_none">Hier ist nichts, was ich schicken kann.</string><string name="carry_home">Öffne zuerst Cepuk und sag, wo er wohnt.</string><string name="carry_about">Dateien nach Hause schicken</string><string name="carry_waits">Keine Verbindung. Ich mache von selbst weiter, sobald sie wieder da ist.</string><string name="carry_done">Ist bei Cepuk: %1$s</string><string name="carry_refused">%1$s kann nicht geschickt werden.</string>    <string name="goon">Sprich weiter, ich höre zu …</string>
+    <string name="more">Noch etwas sagen</string>
+<string name="again">Noch einmal versuchen</string><string name="where">Adresse und Zugriff</string><string name="saves">Wird in den Downloads gespeichert: %1$s</string><string name="saves_not">Diese Datei ließ sich nicht speichern.</string>
+<string name="part_home">Dein Cepuk zu Hause</string><string name="part_helper">Helfer über anderen Apps</string><string name="home_wrong">Diese Adresse stimmt so nicht. Beispiel: http://192.168.1.20:8000</string>
+<string name="join_title">Mit diesem Cepuk verbinden?</string><string name="join_ask">%1$s\n\nDie App spricht dann nur mit diesem Computer. Sag nur Ja, wenn er dir gehört oder du dem Besitzer vertraust.</string><string name="code_old">Dieser Code ist verbraucht oder abgelaufen. Halte die Kamera auf einen neuen am Computer.</string>
+<string name="looks">Suche den Weg nach Hause…</string><string name="saved">In den Downloads gespeichert: %1$s</string><string name="scan_home">Code am Computer scannen</string><string name="scan_hint">Halte die Kamera auf den Code</string><string name="scan_blind">Die Kamera lässt sich gerade nicht benutzen.</string><string name="scan_other">Das ist nicht der Code eines Cepuk.</string><string name="part_road">Von unterwegs</string><string name="road_about">Dein Router kann für dieses Handy eine WireGuard-Verbindung anlegen. Damit geht Cepuk auch unterwegs. Nur diese App benutzt sie, das übrige Handy bleibt, wie es ist.</string><string name="road_ready">Bereit. Zu Hause geht Cepuk den direkten Weg, unterwegs durch deinen Tunnel. Nur diese App benutzt ihn.</string><string name="road_not_allowed">Die Verbindung ist da, aber das Handy erlaubt sie noch nicht.</string><string name="road_scan">Code des Routers scannen</string><string name="road_file">Datei des Routers wählen</string><string name="road_forget">Verbindung entfernen</string><string name="road_allow">Verbindung erlauben</string><string name="road_wrong">Das ist keine WireGuard-Verbindung eines Routers.</string>
+<string name="helper_off">Zu Hause ist der Helfer für dieses Handy ausgeschaltet.</string>
+<string name="join_not">Nicht verbunden</string><string name="join_still">Die App öffnet weiterhin: %1$s</string>
+<string name="road_which">Welche Verbindung führt nach Hause?</string>
+<string name="net">Deine Geräte</string>
+<string name="net_works">hier arbeite ich</string>
+<string name="net_this">dieses Handy</string>
+<string name="net_home">zu Hause</string>
+<string name="net_you">hier bist du gerade</string>
+<string name="net_on">verbunden</string>
+<string name="net_off">keine Verbindung</string>
+<string name="net_seen">zuletzt %1$s</string>
+<string name="net_tunnel">sicherer Tunnel</string>
+<string name="net_house">Heimnetz</string>
+<string name="net_lost">Zuhause antwortet nicht</string>
+<string name="net_news">Neue Version %1$s</string>
+<string name="far_waits">Verbinde mit %1$s…</string>
+<string name="far_ask">Was soll ich auf %1$s tun? Sag es oder schreib es. Du kannst auch selbst auf das Bild tippen.</string>
+<string name="far_control">Ich darf %1$s bisher nur sehen. Tippe unter dem Bild auf „Steuern“ und erlaube es dort am Bildschirm.</string>
+<string name="far_asks">Auf %1$s fragt Windows, ob das Programm als Administrator starten darf. „Ja“ kann nur ein Mensch an diesem Computer drücken. Sag mir danach, wie es weitergeht.</string><string name="carry_ask">Tippe hier und frag ihn nach dieser Datei.</string><string name="far_locked">Der Bildschirm von %1$s ist gesperrt. Jemand muss ihn dort erst entsperren.</string>
+<string name="far_paused">Auf %1$s ist das Zeigen des Bildschirms angehalten.</string>
+<string name="far_away">Ich habe die Verbindung zu %1$s verloren.</string>
+<string name="far_slow">%1$s antwortet mir gerade nicht. Vielleicht hängt dort das Programm im Vordergrund.</string>
+</resources>

@@ -667,7 +667,7 @@ def mind_page(project: Optional[str], language: Optional[str] = None,
         f'<section><h2>{escape(decisions_title)}</h2><ul>{decision_items}</ul></section>'
         f'{mentor_html}'
     )
-    return home_page_runtime.document_page(title, body, lang)
+    return home_page_runtime.document_page(title, body, lang, here="me")
 
 
 def _journal_fields(row: Dict[str, Any]) -> Dict[str, Any]:

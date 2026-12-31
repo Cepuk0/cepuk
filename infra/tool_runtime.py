@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import pathlib
+import threading
 from typing import Any, Dict, List, Optional
 
 import requests
@@ -261,13 +262,14 @@ def merge_system_messages(messages: List[Dict[str, str]]) -> List[Dict[str, str]
 
 def ollama_chat(messages: List[Dict[str, str]], model: Optional[str] = None, num_predict: Optional[int] = None,
                 temperature: Optional[float] = None, form: Optional[Dict[str, Any]] = None, patience: int = 180,
-                step: str = "think", until: str = "") -> str:
+                step: str = "think", until: str = "", think: Optional[bool] = None) -> str:
     """One answer of the model. `form` is a JSON schema the answer has to fit, `patience` how many seconds it may take,
-    `step` what the person reads meanwhile, `until` the text before which it breaks off."""
+    `step` what the person reads meanwhile, `until` the text before which it breaks off, `think` False when
+    a hidden chain of thought before this answer is not worth its time."""
     import game_mode_runtime
 
     game_mode_runtime.refuse_while_playing()
-    from progress_runtime import break_off, report_step
+    from progress_runtime import break_off, report_step, words_wanted
     report_step(step)
     given_up = break_off()
     model = resolve_chat_model(model)
@@ -285,7 +287,7 @@ def ollama_chat(messages: List[Dict[str, str]], model: Optional[str] = None, num
     import model_profile_runtime
 
     family = model_profile_runtime.active_profile()["family"]
-    think = cepuk_settings_runtime.get("model_think")
+    think = cepuk_settings_runtime.get("model_think") if think is None else think
     if think is False or (family != "own_server" and think is not True):
         # Without the top-level key `think` a model that can think writes a hidden chain of
         # thought first; on a home computer that takes longer than the answer itself.
@@ -295,17 +297,26 @@ def ollama_chat(messages: List[Dict[str, str]], model: Optional[str] = None, num
     timeout = max(patience, 600) if family == "cpu" else patience
     url = ollama_base_url()
     import prompt_start_runtime
+    import speed_journal_runtime
     with prompt_start_runtime.around(url, payload) if family == "cpu" else contextlib.nullcontext():
         if given_up:
-            return _chat_until(given_up, url, payload, timeout)
+            return _chat_until(given_up, url, payload, timeout, words_wanted())
+        while waits := speed_journal_runtime.person_waits():
+            said = _chat_until(waits, url, payload, timeout)
+            if not waits.is_set():
+                return said
+            speed_journal_runtime.step_aside()  # what was said so far is lost: a second later the person has the model
+        written = words_wanted()
+        if written:
+            return _chat_until(threading.Event(), url, payload, timeout, written)
         r = requests.post(f"{url}/api/chat", json=payload, timeout=timeout)
     r.raise_for_status()
     data = r.json()
     return data["message"]["content"]
 
 
-def _chat_until(given_up, url: str, payload: Dict[str, Any], timeout: float) -> str:
-    """The answer word by word. When it is not wanted any more the line is cut, and the computer stops working on it."""
+def _chat_until(given_up, url: str, payload: Dict[str, Any], timeout: float, written=None) -> str:
+    """The answer word by word, told to `written` as it grows. When it is not wanted any more the line is cut, and the computer stops working on it."""
     said = []
     with requests.post(f"{url}/api/chat", json=dict(payload, stream=True), timeout=timeout, stream=True) as r:
         r.raise_for_status()
@@ -316,6 +327,8 @@ def _chat_until(given_up, url: str, payload: Dict[str, Any], timeout: float) -> 
             if part.get("error"):
                 raise requests.RequestException(str(part["error"]))
             said.append(str((part.get("message") or {}).get("content") or ""))
+            if written and said[-1]:
+                written("".join(said))
             if len(said) % 100 == 0 and _goes_in_circles("".join(said)):
                 logging.getLogger(__name__).warning("the model said the same again and again, the answer was cut")
                 break

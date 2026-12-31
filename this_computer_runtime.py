@@ -255,6 +255,7 @@ def _told(look: _Look, top: Path, name: str) -> str:
                  + ": say what it looks like and what the person should check first. Programs also keep things they "
                  "work with in caches (models for speech, for example), so call nothing safe or free of risk; only "
                  "the trash is. Unasked, write no commands, neither rm nor one that cleans a cache. If the person "
-                 "wants one certain file gone, offer exactly that one with propose_trash, its path written from the "
+                 "wants one certain file gone, call propose_trash for it, also when it is not named above: only the biggest "
+                 "are named here, and propose_trash looks whether it is there. Its path is written from the "
                  "home folder; for a folder say how to remove it in the file manager.")
     return "\n".join(lines)

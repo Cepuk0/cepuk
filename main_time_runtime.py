@@ -114,6 +114,12 @@ def _run_in_background(update, key) -> None:
         speed_journal_runtime.release_speed_request()
 
 
+def flush_pending_behind_the_talk() -> None:
+    """The remembered updates after an upload: the words of the clip are asked about at once, so these leave the model to that answer."""
+    while (item := _take_pending_item()) is not None:
+        _run_in_background(*item)
+
+
 def _summary_worker_loop() -> None:
     while not _WORKER_STOP.is_set():
         _QUEUE_EVENT.wait()

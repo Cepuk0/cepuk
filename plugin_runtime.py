@@ -50,6 +50,7 @@ class Api:
         self._gates: List[Tuple[str, Callable, str]] = []
         self._followups: List[Callable] = []
         self._recognizers: List[Callable] = []
+        self._hints: List[Callable] = []
         self._skills: Dict[str, Dict[str, Any]] = {}
         self._cards: Dict[str, Dict[str, Any]] = {}
         self._routes: List[Callable] = []
@@ -65,6 +66,11 @@ class Api:
 
     def add_command_recognizer(self, fn: Callable) -> None:
         self._recognizers.append(fn)
+
+    def add_understanding_hint(self, fn: Callable) -> None:
+        """``fn(text) -> bool``: the message may be about this plugin, so the model gets a chance to read
+        it. The hint decides nothing: which skill answers, or none, stays the model's choice."""
+        self._hints.append(fn)
 
     def add_skill(self, name: str, entry: Dict[str, Any]) -> None:
         self._skills[str(name)] = dict(entry)
@@ -111,6 +117,7 @@ _LOADING = False
 _GATES: Dict[str, List[Tuple[str, Callable]]] = {}
 _FOLLOWUPS: List[Callable] = []
 _RECOGNIZERS: List[Callable] = []
+_HINTS: List[Callable] = []
 _SKILLS: Dict[str, Dict[str, Any]] = {}
 _CARDS: Dict[str, Dict[str, Any]] = {}
 _WATCH_STEPS: List[Tuple[str, Callable]] = []
@@ -195,7 +202,7 @@ def _publish(apis: List[Api]) -> None:
     """Fill the core registries from these apis, and tell the registries that live in core
     modules (skills, home cards) what the plugins contributed."""
     global _GATES, _FOLLOWUPS, _RECOGNIZERS, _SKILLS, _CARDS, _APIS_ORDER
-    global _WATCH_STEPS, _CONTEXT_BLOCKS, _LOOP_TOOLS
+    global _WATCH_STEPS, _CONTEXT_BLOCKS, _LOOP_TOOLS, _HINTS
     gates: Dict[str, List[Tuple[str, Callable]]] = {}
     followups: List[Callable] = []
     recognizers: List[Callable] = []
@@ -217,6 +224,7 @@ def _publish(apis: List[Api]) -> None:
     _GATES, _FOLLOWUPS, _RECOGNIZERS = gates, followups, recognizers
     _SKILLS, _CARDS, _APIS_ORDER = skills, cards, list(apis)
     _WATCH_STEPS = watch_steps
+    _HINTS = [hint for api in apis for hint in api._hints]
     _CONTEXT_BLOCKS = context_blocks
     _LOOP_TOOLS = loop_tools
     try:
@@ -395,6 +403,12 @@ def knows_message(text: str, language: str = "ru") -> bool:
         if recognizer(text, language):
             return True
     return False
+
+
+def may_mean_a_plugin(text: str) -> bool:
+    """Whether a plugin asks the model to read this message."""
+    _ensure()
+    return any(hint(text) for hint in _HINTS)
 
 
 def plugin_skills() -> Dict[str, Dict[str, Any]]:

@@ -16,6 +16,8 @@ import small_model_runtime
 import speed_journal_runtime
 import table_tool_runtime
 import window_look_runtime
+import phone_help_runtime
+import progress_runtime
 import workshop_runtime
 import workshop_tool_runtime
 from action_format_runtime import asks_for_a_yes
@@ -351,6 +353,21 @@ def _done_already_rule(said: str) -> str:
         "Do not do, announce or mention that part again. Do or answer only the rest of the message, in its language.)")
 
 
+_NEW = "(Data of the program for this message, not words of the person. The system message says how to use it.)"
+_SAID = "The message of the person:"
+
+
+def _what_is_new_beside_the_message(rules: str, user_turn: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
+    """The rules, the same for every message, and the turn with all that is not. The model server keeps what it has
+    read of a system message only while not a letter in it changes: 9,000 words read anew cost seconds each time."""
+    from context_runtime import CHANGES_BELOW
+
+    same, mark, new = rules.partition(CHANGES_BELOW)
+    if not mark or not new.strip():
+        return rules, user_turn
+    return same.strip(), dict(user_turn, content=f"{_NEW}\n\n{new.strip()}\n\n{_SAID}\n{user_turn['content']}")
+
+
 def llm_auto(project: str, user_id: str, session_id: str, context_path: str, message: str, app_obj=None,
              ui_language=None, asked_to_act: str = "",
              own_skills: str = "", done_already: str = "",
@@ -445,11 +462,19 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
     unread = [path.relative_to(root).as_posix() for path in made_files_runtime.named_in(project, message) if path.name.casefold() not in whole]
     if unread and isinstance(user_turn.get("content"), str):
         user_turn = dict(user_turn, content=f"{user_turn['content']}\n\n{_where_they_lie(unread)}")
-    unseen = window_look_runtime.beside_the_message()
+    import context_runtime
+
+    sent = context_runtime.sent_from_the_phone(project, ctx.get("user_id"), message)
+    if sent and isinstance(user_turn.get("content"), str):
+        user_turn = dict(user_turn, content=f"{user_turn['content']}\n\n{sent}")
+    unseen = window_look_runtime.beside_the_message() or phone_help_runtime.beside_the_message()
     if unseen and isinstance(user_turn.get("content"), str):
         user_turn = dict(user_turn, content=f"{user_turn['content']}\n\n{unseen}")
+    rules = "\n\n".join(part for part in system_parts if part)
+    if not small_model_runtime.active() and isinstance(user_turn.get("content"), str):
+        rules, user_turn = _what_is_new_beside_the_message(rules, user_turn)
     msgs = [
-        {"role": "system", "content": "\n\n".join(part for part in system_parts if part)},
+        {"role": "system", "content": rules},
         *talk_so_far,
         user_turn,
     ]
@@ -470,7 +495,9 @@ def llm_auto(project: str, user_id: str, session_id: str, context_path: str, mes
     try:
         # No model is named here: resolve_chat_model inside ollama_chat takes env OLLAMA_MODEL,
         # then the model of the active profile, then DEFAULT_MODEL.
-        raw = _asked_again(ollama_chat, msgs, ollama_chat(msgs) or "", asked_to_act, own_skills, project=project, plan_waits=may_change_it,
+        with progress_runtime.showing_words():
+            first = ollama_chat(msgs) or ""
+        raw = _asked_again(ollama_chat, msgs, first, asked_to_act, own_skills, project=project, plan_waits=may_change_it,
                            unread=unread)
         told = _answer(raw) or {"reply": raw}
         if not told.get("actions") and _out_of_the_air(str(told.get("reply") or ""), prompt_text, unread):

@@ -7,9 +7,9 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Uploa
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from foundation_runtime import DEFAULT_CONTEXT_PATH, DEFAULT_SESSION_ID, DEFAULT_USER_ID
+from foundation_runtime import DEFAULT_CONTEXT_PATH, DEFAULT_SESSION_ID, DEFAULT_USER_ID, OWNER_USER_ID
 from infra.tools import _get_root, safe_join
-from main_time_runtime import defer_session_summary_update, flush_pending_session_summary_updates
+from main_time_runtime import defer_session_summary_update, flush_pending_behind_the_talk, flush_pending_session_summary_updates
 from memory_runtime import add_episode, update_session_summary_if_needed
 import voice_identity_runtime
 
@@ -34,7 +34,7 @@ def _defer_upload_summary(project, session_id, user_id, context_path, background
     # same work, remembered here and run after the response (the fast-answer pattern).
     defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, context_path)
     if background is not None:
-        background.add_task(flush_pending_session_summary_updates)
+        background.add_task(flush_pending_behind_the_talk)
     else:
         flush_pending_session_summary_updates()
 
@@ -49,8 +49,11 @@ async def upload_file(
     context_path: str = Form(DEFAULT_CONTEXT_PATH),
     language: str = Form(""),
     duration: float = Form(0.0),
+    phone: bool = Form(False),
     background: BackgroundTasks = _DEFAULT_BACKGROUND,
 ):
+    if phone is True and user_id == DEFAULT_USER_ID:
+        user_id = OWNER_USER_ID  # as in the chat: else its words are not found there and the clip is heard again
     # enforce mount=files
     root = _get_root(project, "files")
     p = safe_join(root, path)

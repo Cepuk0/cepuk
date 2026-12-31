@@ -68,6 +68,6 @@ def register_status_page_routes(app_obj):
             request.query_params.get("lang"),
             request.cookies.get(home_page_runtime.LANGUAGE_COOKIE),
         )
-        return home_page_runtime.insert_page_header(sp.render_status_page(_api_payload(), lang), lang)
+        return home_page_runtime.insert_page_header(sp.render_status_page(_api_payload(), lang), lang, "lab")
 
     app_obj.include_router(router)

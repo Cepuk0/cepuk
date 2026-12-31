@@ -6,10 +6,11 @@ from urllib.parse import parse_qs
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 import home_page_runtime
 import phone_access_runtime as phones
+import phone_app_runtime
 import phone_page_runtime
 from foundation_runtime import _p
 
@@ -29,7 +30,7 @@ def _away(request: Request) -> HTMLResponse:
 def register_phone_routes(app: FastAPI) -> None:
     @router.get(phones.PATH)
     def page(request: Request, trouble: str = "") -> HTMLResponse:
-        if not phones.at_this_computer(request.scope):
+        if not phones.at_this_computer(request.scope) and not phones.open_to_all():  # open to all it shows no code
             return _away(request)
         return HTMLResponse(phone_page_runtime.for_the_computer(_language(request), trouble if trouble in ("busy", "no_network") else ""), headers=_HEADERS)
 
@@ -39,11 +40,16 @@ def register_phone_routes(app: FastAPI) -> None:
 
     @router.post(phones.PATH + "/do")
     async def do(request: Request):
-        if not phones.at_this_computer(request.scope):
+        here = phones.at_this_computer(request.scope)
+        if not here and not phones.open_to_all():
             return _away(request)
         asked = {name: values[0] for name, values in parse_qs((await request.body()).decode("utf-8", "replace")).items()}
         action, device, trouble = asked.get("action"), asked.get("device", ""), ""
-        if action == "open":
+        if action in ("helper_on", "helper_off", "app_forget"):
+            phone_app_runtime.change(device, None if action == "app_forget" else action == "helper_on")
+        elif not here:  # where the whole home may do everything, the way in is still changed at the computer only
+            return _away(request)
+        elif action == "open":
             trouble = await run_in_threadpool(phones.open_door)
         elif action == "close":
             await run_in_threadpool(phones.close_door)
@@ -52,5 +58,23 @@ def register_phone_routes(app: FastAPI) -> None:
         elif action in ("control", "hold"):
             phones.change(device, computer=action == "control")
         return RedirectResponse(phones.PATH + (f"?trouble={trouble}" if trouble else ""), status_code=303)
+
+    @router.get(phone_app_runtime.PATH)
+    def app_page(request: Request) -> HTMLResponse:
+        return HTMLResponse(phone_app_runtime.page(_language(request), request.headers.get("user-agent", ""), str(request.base_url).rstrip("/"), phones.open_to_all()), headers=_HEADERS)
+
+    @router.get(phone_app_runtime.FILE)
+    def app_file():
+        if not phone_app_runtime.there():
+            return JSONResponse({"error": "no app here"}, status_code=404)
+        return FileResponse(phone_app_runtime.APK, media_type="application/vnd.android.package-archive", filename="cepuk.apk", headers={"Cache-Control": "no-store"})
+
+    @router.get(phone_app_runtime.PATH + "/version")
+    def app_version():
+        return phone_app_runtime.version()
+
+    @router.get(phone_app_runtime.PATH + "/hello")
+    def app_hello(request: Request):
+        return {**phone_app_runtime.version(), "helper": phone_app_runtime.helper_allowed(request.headers.get(phone_app_runtime.HEADER, ""), phones.address_of(request.scope))}
 
     app.include_router(router)

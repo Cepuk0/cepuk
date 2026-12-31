@@ -164,4 +164,4 @@ def render_speed_page(project: str, hours: int = 24, language: str = "ru") -> Op
         + f'</section><section data-group="paths"><h2>{escape(words["paths"].format(hours=hours))}</h2>'
         + (_table([words[key] for key in ("path", "count", "median", "p90")], paths) if paths else empty)
         + "</section>")
-    return home_page_runtime.document_page(words["title"], body, lang)
+    return home_page_runtime.document_page(words["title"], body, lang, here="me")

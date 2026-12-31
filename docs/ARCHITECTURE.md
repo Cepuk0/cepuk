@@ -176,12 +176,15 @@ Homes can share experience, not data and not commands. Mesh has no default: unti
 chosen, it stays silent (`mesh_policy_runtime.py:mesh_choice`).
 
 1. `mesh_card_runtime.py:propose_card` shows the whole card to the owner. Only after a yes does it lie ready.
-2. `mesh_exchange_runtime.py:run_mesh_exchange` sends and fetches through a private git repository of the friends,
-   at most once an hour. There is no server that accepts connections.
+2. `mesh_exchange_runtime.py:run_mesh_exchange` sends and fetches at most once an hour: over the public board
+   (`mesh_board_runtime.py:exchange`), or, for friends who have one, over a private git repository. The home only
+   calls out; it never accepts a connection. The board stores and checks signatures; it decides nothing for a home.
+   A yes given to friends is no yes to the board: `mesh_choice` asks anew.
 3. `mesh_transport_runtime.py:injection_findings` puts cards with smuggled commands into quarantine.
 4. `mesh_proof_runtime.py:run_card_check` asks the model of this home the question of the card, together with
    its experience, and signs the result. The model may refuse what is false or dangerous. A card is never a program: one that carries code is refused.
-5. `mesh_utility_runtime.py:experience_hint` gives a proven card to the model as a hint.
+5. `mesh_utility_runtime.py:experience_hint` gives a proven card to the model as a hint. The
+   model is asked only about the few cards that are near the message (`mesh_utility_runtime.py:_fitting`).
 
 `mesh_policy_runtime.py:verify_build` compares the files with the signed list of the release. A changed core
 keeps working at home but takes no part in Mesh.

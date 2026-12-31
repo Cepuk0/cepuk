@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="where" android:enabled="true" android:icon="@drawable/sign" android:shortcutShortLabel="@string/where">
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="de.cepuk.phone" android:targetClass="de.cepuk.phone.Setup"/>
+  </shortcut>
+</shortcuts>

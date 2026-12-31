@@ -1,0 +1,10 @@
+<!-- The sign of Cepuk, the shapes of web/brand/icon_clear.svg. The drop is a little smaller than there and hangs
+     midway between the two ends of the ring: at the size of a finger it must not touch them. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="48dp" android:height="48dp" android:viewportWidth="512" android:viewportHeight="512">
+<group android:pivotX="256" android:pivotY="256" android:scaleX="0.92" android:scaleY="0.92">
+<path android:pathData="M256,2a254,254 0 1,0 0.01,0z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="256" android:centerY="235" android:gradientRadius="300"><item android:offset="0" android:color="#FF17495D"/><item android:offset="1" android:color="#FF0A2735"/></gradient></aapt:attr></path>
+<group android:translateX="-10.6" android:translateY="0">
+<path android:pathData="M374.2,163.7A150,150 0 1,0 374.2,348.3" android:strokeWidth="54" android:strokeLineCap="round"><aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="256" android:startY="79" android:endX="256" android:endY="433"><item android:offset="0" android:color="#FFECFDFF"/><item android:offset="0.45" android:color="#FF86ECFF"/><item android:offset="1" android:color="#FF169CC2"/></gradient></aapt:attr></path>
+<group android:translateX="396" android:translateY="258" android:scaleX="1.1" android:scaleY="1.1">
+<path android:pathData="M0,-44C13,-18 30,-5 30,13A30,30 0 0,1 -30,13C-30,-5 -13,-18 0,-44Z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="-8" android:centerY="-18" android:gradientRadius="66"><item android:offset="0" android:color="#FFFFFFFF"/><item android:offset="0.28" android:color="#FFA6F5FF"/><item android:offset="0.7" android:color="#FF2FC7E6"/><item android:offset="1" android:color="#FF0B6F8F"/></gradient></aapt:attr></path>
+</group></group></group></vector>

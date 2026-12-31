@@ -219,9 +219,18 @@ def _kept_segments(payload: dict) -> list:
     kept = []
     for segment in _segments(payload):
         prob = _number(segment.get("no_speech_prob"))
-        if prob is None or prob < NO_SPEECH_PROB_MIN:
+        if (prob is None or prob < NO_SPEECH_PROB_MIN) and not is_loop(str(segment.get("text") or "")):
             kept.append(segment)
     return kept
+
+
+def is_loop(text: str) -> bool:
+    """«я не знаю, что это такое» thirty times: Whisper goes round in circles on noise, nobody speaks so."""
+    said = _normalized_phrase(text).split()
+    if len(said) < 16:
+        return False
+    fours = [tuple(said[n:n + 4]) for n in range(len(said) - 3)]
+    return len(set(fours)) < 0.4 * len(fours)
 
 
 def _speech_text(payload: dict, kept: list) -> str:
@@ -241,12 +250,24 @@ def _avg_logprob(payload: dict, kept: list) -> float | None:
     return sum(values) / len(values) if values else None
 
 
+def _names_known_here() -> str:
+    """The words for the ear, and the names of the apps Cepuk has been in on the phone."""
+    import phone_help_runtime
+    import phone_places_runtime
+
+    try:
+        at_a_computer = [HEARD_AT_A_COMPUTER] if phone_help_runtime.computer_open() else []
+        return ", ".join([HEARD_HERE, *at_a_computer, *phone_places_runtime.been_in()])
+    except Exception:  # noqa: BLE001  without them it hears as before
+        return HEARD_HERE
+
+
 def _transcribe_once(audio: Path, url: str, model: str, language: str | None, seconds: float | None,
                      expecting_answer: bool = False) -> dict:
     """One request to the transcription server, evaluated into the answer shape."""
     out = {"ok": False, "text": "", "language": None, "error": None}
 
-    data = {"model": model, "response_format": "verbose_json", "initial_prompt": NAME_HINT}
+    data = {"model": model, "response_format": "verbose_json", "prompt": _names_known_here()}
     if language:
         data["language"] = language
 
@@ -287,7 +308,7 @@ def _transcribe_once(audio: Path, url: str, model: str, language: str | None, se
         return out
 
     text = _speech_text(payload, kept)
-    if not text:
+    if not text or is_loop(text):
         # nothing left after the noise segments are dropped: the clip said nothing
         out["error"] = NO_SPEECH_ERROR
         return out
@@ -393,6 +414,10 @@ def error_reason(error) -> str | None:
 # the word and write Cyrillic look-alikes, so the request carries it as a vocabulary hint and every
 # transcript is normalized back to it.
 NAME_HINT = "Cepuk"
+# The words the ear would not know; the server reads them in the field "prompt" (30.12.: "cpuq.de", "Schiffgröße", "klein anzeigen").
+HEARD_HERE = f"{NAME_HINT}, cepuk.de, Schriftgröße, Einstellungen, Kleinanzeigen, Startbildschirm, размер шрифта, настройки"
+# Only while a computer's screen is open (31.12., on the owner's own words: "Scheidflasche" for Schaltfläche, "ZWM" for CMD).
+HEARD_AT_A_COMPUTER = "Schaltfläche, Taste, Fenster, Browser, CMD-Fenster, Eingabeaufforderung, Maximieren, окно, кнопка, вкладка, командная строка"
 NAME_PATTERN = re.compile(r"\b[цс][ыеэё]п[уо][кх](?:ами|ах|ам|ов|ом|а|у|е|и)?\b", re.IGNORECASE)
 
 
