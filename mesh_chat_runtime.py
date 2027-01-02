@@ -493,6 +493,8 @@ def handle_mesh_card_decision(slots: Any, text: str, project: str, user_id: str,
     slots = slots if isinstance(slots, dict) else {}
     answer = _answer_of(slots, text)
     if answer:
+        if mesh.latest_pending_card(project) is None and not re.search(r"карточ|kart(e|en)\b|\bcards?\b", str(text or ""), re.I):
+            return ""  # «yes, send it» without a card means something else: the model answers it from the talk
         return _answer_yes_no(answer, slots, project, language)
     waiting = mesh.latest_pending_card(project)
     wanted = str(slots.get("answer") or "").strip().lower()

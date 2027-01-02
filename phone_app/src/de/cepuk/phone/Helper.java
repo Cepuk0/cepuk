@@ -36,13 +36,21 @@ public class Helper extends AccessibilityService {
     private String id = "", task = "", trouble = "";
     private boolean chat;  // the wish was said in the talk, so its end belongs there
     private volatile boolean waiting;  // the task waits for words of the person
-    private Line line; private Voice voice; private Ear ear; private Card card; private Talk talk;
+    private Line line; private Voice voice; private Ear ear; private Card card; private Talk talk; Around around;
     private final List<AccessibilityNodeInfo> nodes = new ArrayList<>();
 
     @Override protected void onServiceConnected() {
         thread = new HandlerThread("cepuk"); thread.start(); work = new Handler(thread.getLooper());
         line = new Line(this); voice = new Voice(this, line); ear = new Ear(this); card = new Card(this, touched);
         voice.reads = new Voice.Reads() { public void reads(final String words, final int from, final int to, final int ms) { screen.post(new Runnable() { public void run() { card.reads(words, from, to, ms); } }); } };
+        around = new Around(this, voice, screen, new Around.Told() {
+            public boolean busy() { return running || card != null && card.open(); }
+            public void changed(int before, int now) {
+                if (now != Around.NOTHING) { talk.holds(); if (now == Around.CALL && !begunInACall) card.show(tell(R.string.pause_call), Card.BUSY); return; }
+                if (before == Around.CALL && !begunInACall) { if (!running) card.show(tell(R.string.pause_over), Card.WRITE); else if (waiting) card.show(question, kind); }
+                begunInACall = false; talk.goesAgain();
+            }
+        });
         talk = new Talk(this, line, voice, ear, card, screen);
         far = new Far(this, new Far.Told() { public void closed() { leavesThere(); } public void net() { Helper.this.net(); } });
         here = this; if (getSharedPreferences("cepuk", MODE_PRIVATE).getBoolean("russian", false)) speaks(true);
@@ -69,7 +77,24 @@ public class Helper extends AccessibilityService {
         try { line.join(code); say(tell(R.string.greeting), Card.WRITE); } catch (Line.Unknown e) { say(tell(R.string.unknown), Card.WRITE); } catch (Exception e) { say(tell(R.string.away), Card.WRITE); }
     } }); }
 
+    private volatile boolean begunInACall;  // «switch the loudspeaker on»: a wish of somebody who is on the phone
+
+    /** Asked when the wish is given, not when the work begins: a call may come in between. */
+    void wished() { begunInACall = around.call(); }
+    /** While somebody is on the phone the card says so, whatever goes on behind it. */
+    String shown(String words, int how) { return how == Card.BUSY && around.call() && !begunInACall ? tell(R.string.pause_call) : words; }
+
+    /** Somebody is on the phone: nothing is pressed until they have finished. Their call, in seconds; 0: there was none. */
+    private int waitsForTheCall(int mine) {
+        if (around.now() != Around.CALL || begunInACall) return 0;
+        long since = System.currentTimeMillis();
+        while (running && mine == turn && around.call()) { say(tell(R.string.pause_call), Card.BUSY); android.os.SystemClock.sleep(700); }
+        if (running && mine == turn) { android.os.SystemClock.sleep(1500); say(tell(R.string.thinking), Card.BUSY); }
+        return Math.max(1, (int) ((System.currentTimeMillis() - since) / 1000));
+    }
+
     private void begin(final String code, final String what, final boolean fromTalk) {
+        if (!fromTalk) wished();
         end(); if (!fromTalk) speaks(what);
         running = true; id = ""; task = what; trouble = ""; chat = fromTalk; there = far.id(); called = far.name();  // the screen that is open is the one the wish is about
         final int mine = ++turn;
@@ -98,17 +123,20 @@ public class Helper extends AccessibilityService {
     private void next(String answer, final int mine) {
         if (!running || mine != turn) return;
         try {
+            int called = waitsForTheCall(mine); if (!running || mine != turn) return;
             AccessibilityNodeInfo front = there.isEmpty() ? root() : null;
             if (front != null && getPackageName().contentEquals(String.valueOf(front.getPackageName()))) { goHome(); android.os.SystemClock.sleep(900); }  // going back may end in its own window, where nothing is to do
             JSONObject seen = there.isEmpty() ? look() : looksThere(mine); if (seen == null) return;
             JSONObject ask = new JSONObject().put("screen", seen).put("answer", answer).put("trouble", trouble).put("language", Locale.getDefault().getLanguage());
-            if (id.isEmpty()) line.from(ask, "user").put("task", task).put("apps", there.isEmpty() ? apps() : join(seen.optJSONArray("apps"))).put("computer", called).put("chat", chat); else ask.put("id", id);
+            if (called > 0) ask.put("call", called);
+            if (id.isEmpty()) line.from(ask, "user").put("task", task).put("apps", there.isEmpty() ? apps() : join(seen.optJSONArray("apps"))).put("computer", this.called).put("chat", chat); else ask.put("id", id);
             trouble = "";
             asking = true; JSONObject step;
             try { step = line.post("/v1/phone_help/step", ask); } finally { if (mine == turn) asking = false; }
             if (id.isEmpty() && mine != turn && running) id = step.optString("id");  // the person speaks already: the work keeps its name
             if (!running || mine != turn) return;
             id = step.optString("id");
+            int came = waitsForTheCall(mine); if (!running || mine != turn) return;  // a call came while it was thinking: the screen may be another one now
             String deed = step.optString("do"), text = step.optString("text"); int part = step.optInt("part", -1);
             if (deed.equals("done") && step.has("talk")) { running = false; id = ""; nodes.clear(); quiet(text, step.optString("talk")); return; }
             if (deed.equals("done")) { finish(text, mine); return; }
@@ -116,6 +144,7 @@ public class Helper extends AccessibilityService {
             if (deed.equals("hand_over")) { asks(text, Card.BY_HAND, step.optBoolean("stuck")); return; }
             if (deed.equals("ask") && step.has("write")) { asksInWriting(text, step.optString("write")); return; }
             if (deed.equals("ask")) { asks(text, Card.WRITE); return; }
+            if (came > 0) { trouble = deed + " " + text + ": not done, a call came in between"; next("", mine); return; }
             if (!step.optString("does").isEmpty()) say(step.optString("does"), Card.BUSY);
             finger = step.optBoolean("touch");
             if (!there.isEmpty()) {
@@ -376,7 +405,7 @@ public class Helper extends AccessibilityService {
 
     // ---------------------------------------------------------------- the card and the talk
 
-    private void say(final String words, final int how) { screen.post(new Runnable() { public void run() { card.show(words, how); } }); }
+    private void say(final String words, final int how) { screen.post(new Runnable() { public void run() { card.show(shown(words, how), how); around.now(); } }); }
 
     /** A question of the task: spoken too, when the voice is on. */
     private void asks(String words, int how) { asks(words, how, how != Card.BY_HAND); }
@@ -408,8 +437,8 @@ public class Helper extends AccessibilityService {
     void talks() { screen.post(new Runnable() { public void run() { card.showCircle(); touched.opened(); if (!talk.hears()) talk.microphone(); } }); }
 
     private final Card.Touched touched = new Card.Touched() {
-        public void wrote(String words) { if (running) { speaks(words); answered(words); } else talk.ask(words, ""); }
-        public void answer(String words) { if (running) answered(words); else talk.ask(words.equals("ja") ? tell(R.string.yes) : tell(R.string.no), ""); }
+        public void wrote(String words) { if (running) { speaks(words); answered(words); } else { wished(); talk.ask(words, ""); } }
+        public void answer(String words) { if (running) answered(words); else { wished(); talk.ask(words.equals("ja") ? tell(R.string.yes) : tell(R.string.no), ""); } }
         public void stop() { boolean was = running; end(); talk.stop(); say(tell(was ? R.string.stopped : R.string.greeting), Card.WRITE); }
         public void writes() { talk.hush(); }
         public void pen() { kind = Card.WRITE; talk.hush(); card.show(question, Card.WRITE); card.wantsWriting("", false); }
@@ -424,6 +453,7 @@ public class Helper extends AccessibilityService {
         }
         public void opened() { say(far.open() && !running ? getTongue().getString(R.string.far_ask, far.name()) : talk.last(), Card.WRITE); }
         public void map() { net(); }
+        public void chat() { if (net != null && net.shown()) net.close(); app("/"); }
         public void closed() { boolean was = running; if (was) end(); talk.closed(); }
     };
 
@@ -450,7 +480,8 @@ public class Helper extends AccessibilityService {
     private void net() {
         if (net != null && net.shown()) { net.close(); return; }
         final Net mine = net = new Net(this, getTongue(), card.circleX(), card.circleY(), far.id(), newer.isEmpty() ? "" : getTongue().getString(R.string.net_news, newer), new Net.Chosen() {
-            public void device(String id, String name) { if (!far.open() || !far.id().equals(id)) { leavesThere(); card.close(); card.low = true; far.open(id, name, getTongue().getString(R.string.far_waits, name), getTongue().getString(R.string.away)); card.raise(); } }
+            public void device(String id, String name) { shows(id, name); }
+            public void adds(String id) { app("/computers?add=" + android.net.Uri.encode(id)); }
             public void here() { far.close(false); leavesThere(); touched.opened(); }
             public void home() { app("/computers"); }
             public void news() { app("/"); }
@@ -473,6 +504,11 @@ public class Helper extends AccessibilityService {
             } finally { road.hold(false); }
         } }).start();
         looksForNews();
+    }
+    /** The screen of another device, over whatever is open; the net and the next wish are then about that one. */
+    void shows(String id, String name) {
+        if (far.open() && far.id().equals(id)) return;
+        leavesThere(); card.close(); card.low = true; far.open(id, name, getTongue().getString(R.string.far_waits, name), getTongue().getString(R.string.away)); card.raise();
     }
     /** Nobody works on a screen that is not looked at any more. */
     private void leavesThere() { card.low = far.open(); if (running && !there.isEmpty()) { end(); card.close(); } }

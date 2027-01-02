@@ -50,6 +50,8 @@ do is one of: tap (part), type (part, text), slide (part, text: the new number o
 - A password, a code from a message and a check whether one is a human are for the person: hand_over.
 - An address said aloud is easily misheard. Whenever you have to ask which page or address is meant, when the person says it is the wrong page, or wants to type it, the step is at once ask_address with your best guess or an empty text: no app is opened before it, and never ask. What they typed is right letter for letter.
 - What the person says comes through an ear that mishears. Write what they mean, not what it sounded like: a word that makes no sense beside the rest, such as «Damenfahrer» in the advert for an old bicycle, is the one that does, «Damenfahrrad».
+- A name said aloud may be written in many ways, also in other letters: Алеся, Олеся, Alesya, Olesja, Olessia. Look for a person or an entry with the first two or three letters only, once in Latin letters and once in those of the language, with the likely first vowels («Ole», «Ale», «Оле»). Only when these found nothing, ask. If one entry fits by its sound and by what the person said about them, such as «Olesja Sistra» for the sister, it is the one.
+- A person with several numbers: take the one marked as used last or as the standard, else the mobile one. Ask only when nothing tells them apart, and then by their names, «Mobil» or «Privat», never by reading out the digits.
 - Before you say that a form is ready, look it through to its end. What was chosen there beforehand and does not fit what the person said, such as buying at once when the price is to be talked about, is changed; what you typed or chose has to stand there still.
 - Told to wait, to do nothing or only to watch, the step is at once ask, with a text such as «Ich warte. Sag, wenn es weitergeht.»: press nothing.
 - Take nothing the person did not ask for, such as advertising, newsletters or the helper of an app that wants to write for them. A hint or an advert that does not stand in the way is left alone.
@@ -67,6 +69,7 @@ do is one of: tap (part), type (part, text), slide (part, text: the new number o
 - If a step did not help, try another way.
 - What you know of a place from earlier is a map: take the shortest way it shows. The app may have changed since; what stands on the screen counts more.
 - «Löschen», «Clear» or a cross beside a field only empties that field. To throw away something filled in but never sent, such as a prepared advert, look first in the menu of its page (three dots, «Weitere Optionen», «More options») for deleting what was entered. Only if nothing is there, leave the page with back and agree there to throw it away. Saving a draft is not deleting.
+- A message to somebody is written the way the person would write it themselves, as a direct sentence: «tell her that I am late» becomes «I am late», without «that».
 - In an advert, an order or a message to strangers, what the person did not say is not promised in their name: ask once, in one short question, for what matters there and is missing, such as shipping or only pick-up, before you write it."""
 
 # The same helper at the computer whose screen the person has open on the phone (computer_screen_runtime.work): other hands, the same care.
@@ -89,13 +92,28 @@ _CLOSE = ("- To close a program is the key close, once its window is in front. A
           "- Numbers and signs are typed, with part -1 where the cursor is, not pressed one by one: into the calculator goes «17*23» and then the key enter.\n"
           "- What is to be read or written on the computer you do on its screen. Never open a console to write commands into it unless the person asked for exactly that.")
 
+# The same helper at the box beside the television: a remote control instead of a finger, and children who watch.
+TV_DEEDS = ("tap", "type", "key", "scroll_down", "scroll_up", "back", "home", "open_app", "ask", "hand_over", "end_talk", "done")
+TV_KEYS = ("enter", "up", "down", "left", "right", "play", "pause", "next", "previous", "from_start", "forward", "rewind", "louder", "quieter")
+_AT_TV = {**FORM, "properties": {**FORM["properties"], "do": {"type": "string", "enum": list(TV_DEEDS)}}}
+_TV_HEAD = ("You help a person at their Android TV box, the one that shows films and cartoons on the television. They see its screen on their phone and tell you what to do there. You know the screen only as this text, and you do exactly one step at a time. After each step you get the new screen.",
+            "do is one of: tap (part), type (part, text: into a field, where it replaces what stood there), key (text: one of " + ", ".join(TV_KEYS) + ", as on a remote control; enter confirms what was typed or marked; play and pause let the film run or stand, next and previous go to the next or the previous episode, from_start winds the film back to its beginning), scroll_down, scroll_up, back, home, "
+            "open_app (text: its name), ask (text: a question to the person), hand_over (text: what the person has to do now by themselves), end_talk (text: off when the person wants you to stop talking or to switch your microphone off, away when your sign shall leave the screen), "
+            "done (text: what was reached, or why it cannot be done).")
+_TV_CLOSE = ("- To close an app is to leave it: home is enough. As soon as the home screen stands there, it is closed: done.\n"
+             "- A film or a cartoon is found with the search of its app: type the name into the search field, then the key enter. The catalogue knows Russian names and original or English ones, hardly any German ones: if a name finds nothing, try the Russian, the original or the English one, then the first words only. "
+             "Of several with the same name take the one that fits by year and kind; if nothing tells them apart, ask.\n"
+             "- Never choose a torrent as the source of a film, never open a magnet link or a torrent program. If there is nothing else, say so with done.\n"
+             "- While a film is running, its screen has hardly any text. That it runs is shown by the app and by your own step that started it. The key enter brings up its buttons.\n"
+             "- The box and the television are switched on by the remote control alone.")
 
-def _rules(computer: str) -> str:
+
+def _rules(computer: str, tv: bool = False) -> str:
     if not computer:
         return RULES
     lines = RULES.split("\n")
-    lines[0], lines[2] = _HEAD
-    return "\n".join(_CLOSE if one.startswith("- To close an app or a page") else one for one in lines)
+    lines[0], lines[2] = _TV_HEAD if tv else _HEAD
+    return "\n".join((_TV_CLOSE if tv else _CLOSE) if one.startswith("- To close an app or a page") else one for one in lines if not (tv and "ask_address" in one and one.startswith("- An address said")))
 
 
 REFUSED = {"ru": "На «{what}» я без твоего разрешения не нажимаю. Скажи «нажимай», если можно, или что сделать вместо этого.",
@@ -140,7 +158,7 @@ WRITES = {"ru": "Пишу «{text}»", "de": "Ich schreibe „{text}“", "en": 
 PLACES = {"ru": {"left": "Ставлю окно слева", "right": "Ставлю окно справа", "whole": "Разворачиваю окно", "small": "Сворачиваю окно"},
           "de": {"left": "Ich setze das Fenster nach links", "right": "Ich setze das Fenster nach rechts", "whole": "Ich mache das Fenster groß", "small": "Ich verkleinere das Fenster"},
           "en": {"left": "Putting the window on the left", "right": "Putting the window on the right", "whole": "Making the window big", "small": "Taking the window down"}}
-PRESSED = {"enter": "Enter", "escape": "Esc", "tab": "Tab", "delete": "Entf / Del", "close": "Alt+F4", "undo": "Strg/Ctrl+Z", "copy": "Strg/Ctrl+C", "paste": "Strg/Ctrl+V", "cut": "Strg/Ctrl+X", "all": "Strg/Ctrl+A"}
+PRESSED = {"play": "▶", "pause": "⏸", "next": "⏭", "previous": "⏮", "from_start": "0:00", "up": "↑", "down": "↓", "left": "←", "right": "→", "play_pause": "⏯", "forward": "⏩", "rewind": "⏪", "louder": "🔊", "quieter": "🔉", "enter": "Enter", "escape": "Esc", "tab": "Tab", "delete": "Entf / Del", "close": "Alt+F4", "undo": "Strg/Ctrl+Z", "copy": "Strg/Ctrl+C", "paste": "Strg/Ctrl+V", "cut": "Strg/Ctrl+X", "all": "Strg/Ctrl+A"}
 DOES = {"ru": {"double": "Открываю «{name}»", "right": "Открываю меню «{name}»", "key": "Нажимаю {text}", "tap": "Нажимаю «{name}»", "type": "Пишу в «{name}»", "slide": "Двигаю «{name}»", "scroll_down": "Листаю вниз", "scroll_up": "Листаю вверх", "page_next": "Листаю на следующую страницу", "page_before": "Листаю на предыдущую страницу",
                "back": "Возвращаюсь назад", "home": "Иду на главный экран", "look_around": "Осматриваюсь", "open_app": "Открываю «{text}»", "new_window": "Открываю ещё одно окно «{text}»", "as_admin": "Запускаю «{text}» от имени администратора", "open_site": "Открываю страницу {text}"},
         "de": {"double": "Ich öffne „{name}“", "right": "Ich öffne das Menü von „{name}“", "key": "Ich drücke {text}", "tap": "Ich drücke „{name}“", "type": "Ich schreibe in „{name}“", "slide": "Ich schiebe „{name}“", "scroll_down": "Ich blättere nach unten", "scroll_up": "Ich blättere nach oben", "page_next": "Ich blättere zur nächsten Seite", "page_before": "Ich blättere zur vorigen Seite",
@@ -254,7 +272,7 @@ def _window(one: Any) -> str:
 
 
 def _windows(talk: Dict[str, Any]) -> str:
-    return (ABOVE if talk.get("above") else "") + "Open windows: " + ("; ".join(talk["windows"]) or "none") + "\n" + (f"There is more {talk['more']}, to be seen with {' or '.join(way for way, word in (('scroll_up', 'above'), ('scroll_down', 'below')) if word in talk['more'])}.\n" if talk["more"] else "") if talk.get("computer") else ""
+    return (ABOVE if talk.get("above") else "") + "Open windows: " + ("; ".join(talk["windows"]) or "none") + "\n" + (f"There is more {talk['more']}, to be seen with {' or '.join(way for way, word in (('scroll_up', 'above'), ('scroll_down', 'below')) if word in talk['more'])}.\n" if talk["more"] else "") if talk.get("computer") and not talk.get("tv") else ""
 
 
 def _other_window(talk: Dict[str, Any], where: str) -> str:
@@ -295,11 +313,13 @@ def _shown(part: Dict[str, Any], language: str) -> str:
 # ------------------------------------------------------------------ what waits for a yes
 
 # What a press does. Asked «does it weigh?», the model let «Erase all data» through, because another question may follow it.
-_ONLY_LOOKS = ("opens a page or a menu", "goes back or closes", "searches or shows", "chooses or marks something, changed again at any time")
+_ONLY_LOOKS = ("opens a page or a menu", "goes back or closes", "searches or shows", "chooses or marks something, changed again at any time",
+               "begins a new message, talk, note or entry that is still empty: nobody gets anything yet")
 _ACTS = ("sends, publishes or calls", "buys, orders or pays", "deletes or resets", "installs or allows", "signs up, follows or subscribes",
          "accepts, confirms or releases something", "changes a setting", "not clear")
 _AT_A_PC = ("writes a digit, a letter or a sign, as the keys of a calculator do", "shows, sizes or closes a window, a tab or a new empty page")
-_WEIGHS = {"type": "object", "properties": {"press": {"type": "string", "enum": [*_ONLY_LOOKS, *_AT_A_PC, *_ACTS]}}, "required": ["press"]}
+_AT_A_TV = ("starts, stops or winds a film, or chooses its episode, voice or quality", "writes one letter of a search")
+_WEIGHS = {"type": "object", "properties": {"press": {"type": "string", "enum": [*_ONLY_LOOKS, *_AT_A_PC, *_AT_A_TV, *_ACTS]}}, "required": ["press"]}
 
 
 def _key_name(talk: Dict[str, Any], key: str) -> str:
@@ -310,7 +330,7 @@ def _key_name(talk: Dict[str, Any], key: str) -> str:
 
 def _key_needs_a_yes(talk: Dict[str, Any], app: str, parts: List[Dict[str, Any]], key: str) -> str:
     """Enter sends what was written or runs a command, and a console does at once what stands there."""
-    if key not in ("enter", "delete"):
+    if key not in ("enter", "delete") or talk.get("plain_keys"):
         return ""
     what = _key_name(talk, key)
     if talk.get("runs"):
@@ -318,8 +338,15 @@ def _key_needs_a_yes(talk: Dict[str, Any], app: str, parts: List[Dict[str, Any]]
     return _needs_a_yes(talk, app, parts, {"kind": "key", "text": what, "label": "", "on": False})
 
 
+def _there(talk: Dict[str, Any]) -> Tuple[str, ...]:
+    """The harmless presses that only exist at a computer, or only at the television."""
+    return _AT_A_TV if talk.get("tv") else _AT_A_PC if talk.get("computer") else ()
+
+
 def _needs_a_yes(talk: Dict[str, Any], app: str, parts: List[Dict[str, Any]], part: Dict[str, Any]) -> str:
     """"" or the question. The structure of the screen decides first; the model may only add to that, never take away."""
+    if part.get("plain"):
+        return ""
     words, name = WORDS[talk["language"]], _shown(part, talk["language"])
     apps = {one.strip() for one in str(talk.get("apps") or "").split(",") if one.strip()}
     if not talk.get("computer") and part["kind"] in ("button", "entry", "image") and _name(part) in apps and not places.place_of(app, parts, talk["apps"]) and sum(_name(one) in apps for one in parts) >= 4:
@@ -333,10 +360,10 @@ def _needs_a_yes(talk: Dict[str, Any], app: str, parts: List[Dict[str, Any]], pa
     if part["kind"] in ("button", "image") and talk["typed"] and (len(filled) > 1 or any(one["secret"] for one in filled)):
         return words["press"].format(what=name, app=app)
     asked = [{"role": "user", "content": (
-        f"On a {'computer, in the program' if talk.get('computer') else 'phone, in the app'} {app}, somebody is about to press {part['kind']} «{name}». The screen:\n{told(app, parts)}\n\nWhat is this press for? Take the "
+        f"On a {'TV box, in the app' if talk.get('tv') else 'computer, in the program' if talk.get('computer') else 'phone, in the app'} {app}, somebody is about to press {part['kind']} «{name}». The screen:\n{told(app, parts)}\n\nWhat is this press for? Take the "
         "words on it as they are meant, also when the app may ask once more afterwards. A bare «OK», «Continue» or «Yes» is for what the screen is about; «Share» or "
-        "«Done» below something just written publishes it. The key Enter searches or opens an address only in the line of a search or an address; below a talk or a message it sends. The name of an article, a person or a topic only opens its page. "
-        "Choose one:\n" + "\n".join(f"- {one}" for one in (*_ONLY_LOOKS, *(_AT_A_PC if talk.get("computer") else ()), *_ACTS)) + '\nAnswer with JSON: {"press": "the chosen line"}')}]
+        "«Done» below something just written publishes it. The key Enter searches or opens an address only in the line of a search or an address; below a talk or a message it sends. The name of an article, a person or a topic only opens its page. A line that already carries an old message, its writer or its time belongs to a list of talks and only opens that talk. "
+        "Choose one:\n" + "\n".join(f"- {one}" for one in (*_ONLY_LOOKS, *_there(talk), *_ACTS)) + '\nAnswer with JSON: {"press": "the chosen line"}')}]
     try:
         press = places.answered(infra.tool_runtime.ollama_chat(asked, form=_WEIGHS, temperature=0.0, think=False)).get("press")
     except (OSError, RuntimeError, ValueError, AttributeError):
@@ -344,7 +371,7 @@ def _needs_a_yes(talk: Dict[str, Any], app: str, parts: List[Dict[str, Any]], pa
     if press == "changes a setting" and part["kind"] == "entry" and not any(
             one["kind"] in ("switch", "checkbox", "option", "slider") and name in (one["label"], one["text"]) for one in parts):
         return ""  # a line in the settings with nothing to switch beside it leads to the page of that setting
-    return "" if press in _ONLY_LOOKS or talk.get("computer") and press in _AT_A_PC else words["press"].format(what=name, app=app)
+    return "" if press in _ONLY_LOOKS or press in _there(talk) else words["press"].format(what=name, app=app)
 
 
 _SAYS = {"type": "object", "properties": {"says": {"type": "string", "enum": ["press it now", "do not press it", "something else"]}}, "required": ["says"]}
@@ -386,7 +413,11 @@ def step(asked: Dict[str, Any]) -> Dict[str, Any]:
         writes = talk.pop("writes", False)
         talk["apps"] = str(asked.get("apps") or "")[:4000] or talk.get("apps", "")  # the phone tells them once
         talk["windows"], talk["runs"] = [_window(one) for one in screen.get("windows") or [] if one][:20], screen.get("runs") is True
-        talk["above"] = screen.get("above") is True
+        talk["above"], talk["tv"] = screen.get("above") is True, bool(talk.get("computer")) and screen.get("kind") == "tv"
+        for one, told_of in zip(parts, [one for one in screen.get("parts") or [] if isinstance(one, dict)] if talk["tv"] else []):
+            one["plain"] = told_of.get("plain") is True  # the TV box itself knows: this only leads on, no need to weigh it
+        talk["plain_keys"] = talk["tv"] and screen.get("plain_keys") is True
+        talk["guide"] = str(screen.get("guide") or "")[:14000] if talk["tv"] else ""
         talk["more"] = " and ".join(word for word in ("above", "below") if word in str(screen.get("more") or "").split())
         for seen in reversed(talk["seen"]):  # a question of the phone may have stood in between
             changed = _changed(seen, app, parts)
@@ -396,9 +427,13 @@ def step(asked: Dict[str, Any]) -> Dict[str, Any]:
         same = bool(talk["seen"]) and told(*talk["seen"][-1]) == told(app, parts)
         if same and talk["past"] and talk["past"][-1].startswith("tap "):
             talk["past"].append("(after that the screen is the same as before: this press did nothing)")
+        elif same and not talk.get("computer") and talk["past"] and talk["past"][-1].startswith("scroll_"):
+            talk["past"].append("(after that the screen is the same as before: there is nothing more that way. What is missing here is not further down: it comes with another press, such as the row instead of its picture, or a button that goes on)")
         talk["seen"] = [*talk["seen"], (app, parts)][-MOST_SEEN:]
         if asked.get("trouble"):
             talk["past"].append(f"(the last step did not work: {str(asked['trouble'])[:120]})")
+        if isinstance(asked.get("call"), int) and asked["call"] > 0:
+            talk["past"].append(f"(then the person was on the phone for {asked['call']} seconds, and that call is over now. If the wish was to call, it is done: do not call again)")
         place = _place(talk, app, parts)
         talk["filled"] = talk["filled"] or places.filled(parts)
         opened = talk.pop("opened", "")
@@ -513,7 +548,7 @@ def _looked(talk: Dict[str, Any], app: str, place: str, parts: List[Dict[str, An
         if len(places.names_on(parts)) < places.FEWEST or place in talk["offered"]:
             return None
         talk["offered"].append(place)  # only on coming in, never in the middle of something
-        if talk["typed"] or places.filled(parts) or not places.is_new(place):
+        if talk["typed"] or places.filled(parts) or not places.is_new(place) or _is_urgent(talk):
             return None
         talk["offer"] = place
         return _ask(talk, places.OFFER[talk["language"]].format(place=place))
@@ -536,6 +571,21 @@ def _end_the_tour(talk: Dict[str, Any]) -> None:
         seen = "; ".join((f"«{press}»: " if press else "first page: ") + ", ".join(shows[:12]) for _, press, shows, *_ in tour["ways"])
         talk["past"].append(f"(you have looked around in «{tour['place']}» and will remember it. Seen: {seen[:3000]}. Now the wish itself; if it was only to look around, "
                             "say done and tell in two or three short sentences what one can do here)")
+
+
+_HURRY = {"type": "object", "properties": {"wish": {"type": "string", "enum": ["reach a person now", "something else"]}}, "required": ["wish"]}
+
+
+def _is_urgent(talk: Dict[str, Any]) -> bool:
+    """Who wants to call somebody does not wait two minutes until the helper has looked around (31.12.)."""
+    asked = [{"role": "user", "content": (
+        f"A person says to the helper on their phone: {json.dumps(talk['task'][:400], ensure_ascii=False)}\n\nWhat is the wish?\n"
+        "- reach a person now: call somebody or write them a message.\n- something else.\n"
+        'Answer with JSON: {"wish": "reach a person now" or "something else"}')}]
+    try:
+        return places.answered(infra.tool_runtime.ollama_chat(asked, form=_HURRY, temperature=0.0, think=False)).get("wish") == "reach a person now"
+    except (OSError, RuntimeError, ValueError, AttributeError):
+        return False
 
 
 _WHOLE = {"type": "object", "properties": {"wants": {"type": "string", "enum": ["get to know the app", "wait or only watch", "something else"]}}, "required": ["wants"]}
@@ -665,23 +715,32 @@ def _read(said: str) -> Dict[str, Any]:
         return json.loads(re.sub(r'„([^"„“”\n]{1,120})"', "„\\1“", said))
 
 
+def _is_here(name: str, apps: str) -> bool:
+    """Whether the phone has an app of that name. It opens one by a part of its name too; without a list nobody knows."""
+    name = name.strip().casefold()
+    return not apps or bool(name) and any(name in one for one in (word.strip().casefold() for word in apps.split(",")) if one)
+
+
 def _think(talk: Dict[str, Any], app: str, parts: List[Dict[str, Any]], apps: str) -> Optional[Dict[str, Any]]:
     language = {"ru": "Russian", "de": "German", "en": "English"}[talk["language"]]
     place = _place(talk, app, parts)
     knows = places.known(place) if place else ""
-    content = (f"The person wants: {talk['task']}\n\n" + (f"{'Programs on this computer' if talk.get('computer') else 'Apps on this phone'}: {apps}\n\n" if apps else "") + (EARLIER + "\n".join(talk["lately"]) + "\n\n" if talk["lately"] else "") + "What happened so far:\n"
+    content = (f"The person wants: {talk['task']}\n\n" + (f"{'Apps on this TV box' if talk.get('tv') else 'Programs on this computer' if talk.get('computer') else 'Apps on this phone'}: {apps}\n\n" if apps else "") + (EARLIER + "\n".join(talk["lately"]) + "\n\n" if talk["lately"] else "") + "What happened so far:\n"
                + ("\n".join(talk["past"][-40:]) or "nothing yet") + (f"\n\nWhat you know of «{place}» from earlier, which press shows what:\n{knows}" if knows else "") + f"\n\nThe screen now:\n{_windows(talk)}{told(app, parts)}\n\n"
                + ("If it is done now, it was you who did it just now: tell it so, never that it was so already.\n" if _changes(talk) or any(one.startswith(("home", "back", "tap ", "double click", "pressed the key", "open_app", "open_site")) for one in talk["past"][-2:]) else "") + f"What you say to the person is in {language}. The next step:")
-    asked = [{"role": "system", "content": _rules(talk.get("computer", ""))}, {"role": "user", "content": content}]
+    asked = [{"role": "system", "content": _rules(talk.get("computer", ""), talk.get("tv", False)) + (f"\n\nHow this TV box works, tried out before; go the short way it names:\n{talk['guide']}" if talk.get("guide") else "")}, {"role": "user", "content": content}]
     for again in range(TRIES):  # one muddled answer is no reason to give up the whole work
         try:
-            said = infra.tool_runtime.ollama_chat(asked, form=_AT_COMPUTER if talk.get("computer") else FORM if not talk["toured"] else _NO_TOUR, temperature=0.3 * again, num_predict=400)
+            said = infra.tool_runtime.ollama_chat(asked, form=_AT_TV if talk.get("tv") else _AT_COMPUTER if talk.get("computer") else FORM if not talk["toured"] else _NO_TOUR, temperature=0.3 * again, num_predict=400)
         except (OSError, RuntimeError) as error:
             log.warning("no step for the phone: %s", type(error).__name__)
             return None
         try:
             chosen = _read(said[said.index("{"):said.rindex("}") + 1])
-            if chosen["do"] in (COMPUTER_DEEDS if talk.get("computer") else DEEDS):
+            if chosen["do"] in (TV_DEEDS if talk.get("tv") else COMPUTER_DEEDS if talk.get("computer") else DEEDS):
+                if not again and chosen["do"] == "open_app" and not talk.get("computer") and not _is_here(str(chosen.get("text") or ""), apps):
+                    asked += [{"role": "assistant", "content": said}, {"role": "user", "content": f"There is no «{chosen.get('text')}» on this phone: its apps are named in the language of the phone. They are: {apps}\nThe next step, with the name exactly as it stands there:"}]
+                    continue
                 return {"do": str(chosen["do"]), "part": -1 if chosen.get("part") is None else int(chosen["part"]), "text": str(chosen.get("text") or "")[:1000]}
         except (ValueError, KeyError, TypeError) as error:
             log.warning("a muddled step for the phone: %s", type(error).__name__)
@@ -762,7 +821,7 @@ def _weighed(talk: Dict[str, Any], app: str, parts: List[Dict[str, Any]], chosen
         _keep_the_address(talk, chosen["text"])
     if deed == "key":
         chosen = {**chosen, "part": -1, "text": chosen["text"].strip().lower()}
-        if chosen["text"] not in COMPUTER_KEYS or chosen["text"] == "close" and app == "Desktop":
+        if chosen["text"] not in (TV_KEYS if talk.get("tv") else COMPUTER_KEYS) or chosen["text"] == "close" and app == "Desktop":
             talk["past"].append(f"(«{chosen['text']}» is no key to be pressed here)")
             return None
     if deed == "type" and 0 <= chosen["part"] < len(parts) and parts[chosen["part"]]["kind"] == "page" and parts[chosen["part"]]["text"]:

@@ -17,10 +17,11 @@ from urllib.parse import quote, unquote_plus
 
 from chat_honesty_runtime import template_language
 
-PATH, FILE = "/phone/app", "/phone/app.apk"
+PATH, FILE, BEFORE_FILE = "/phone/app", "/phone/app.apk", "/phone/app_before.apk"
 PACKAGE = "de.cepuk.phone"
 _AT = Path(__file__).resolve().parent / "web" / "phone"
 APK, ABOUT = _AT / "cepuk.apk", _AT / "app.json"
+BEFORE = _AT / "cepuk_before.apk"  # the version before with a higher number: Android puts no lower number over a higher one
 
 WORDS: Dict[str, Dict[str, str]] = {
     "ru": {"title": "Приложение Cepuk", "why": "Чат, обзор и помощник, который помогает прямо в других приложениях, под одним значком. Приложение разговаривает только с этим Cepuk.",
@@ -28,19 +29,19 @@ WORDS: Dict[str, Dict[str, str]] = {
            "join": "2. Подключить приложение", "join_hint": "Вернись сюда после установки и нажми эту кнопку. Приложение покажет адрес и спросит, соединиться ли.",
            "late": "Код живёт 10 минут. Если он устарел, наведи камеру на новый код с экрана компьютера.",
            "need_code": "Чтобы подключить приложение, на компьютере открой в чате настройки, «Доступ», «Cepuk на телефоне» и наведи камеру на код.",
-           "browser": "Без приложения, в браузере", "other": "Приложение есть только для Android. На этом устройстве открывай Cepuk в браузере.", "back": "К чату"},
+           "browser": "Без приложения, в браузере", "other": "Приложение есть только для Android. На этом устройстве открывай Cepuk в браузере.", "back": "К чату", "before": "Вернуть прежнюю версию {version}"},
     "de": {"title": "Die Cepuk-App", "why": "Chat, Übersicht und der Helfer, der auch in anderen Apps hilft, unter einem Symbol. Die App spricht nur mit diesem Cepuk.",
            "get": "1. App herunterladen", "get_hint": "Das Handy warnt, dass die Datei nicht aus dem Google-Store kommt: Das ist in Ordnung, sie kommt von deinem Computer. Öffne die Datei und erlaube die Installation.",
            "join": "2. App verbinden", "join_hint": "Komm nach der Installation hierher zurück und tippe auf diesen Knopf. Die App zeigt die Adresse und fragt, ob sie sich verbinden soll.",
            "late": "Der Code gilt 10 Minuten. Ist er abgelaufen, halte die Kamera auf einen neuen Code am Computer.",
            "need_code": "Zum Verbinden öffne am Computer im Chat die Einstellungen, „Zugriff“, „Cepuk auf dem Handy“ und halte die Kamera auf den Code.",
-           "browser": "Ohne App, im Browser", "other": "Die App gibt es nur für Android. Auf diesem Gerät öffnest du Cepuk im Browser.", "back": "Zum Chat"},
+           "browser": "Ohne App, im Browser", "other": "Die App gibt es nur für Android. Auf diesem Gerät öffnest du Cepuk im Browser.", "back": "Zum Chat", "before": "Die vorige Version {version} zurückholen"},
     "en": {"title": "The Cepuk app", "why": "The chat, the overview and the helper that works inside other apps, under one icon. The app talks to this Cepuk only.",
            "get": "1. Download the app", "get_hint": "The phone warns that the file is not from the Google store: that is fine, it comes from your computer. Open the file and allow the installation.",
            "join": "2. Connect the app", "join_hint": "Come back here after the installation and touch this button. The app shows the address and asks whether to connect.",
            "late": "The code works for 10 minutes. If it is too old, point the camera at a new code on the computer.",
            "need_code": "To connect the app, open the settings of the chat on the computer, “Access”, “Cepuk on the phone”, and point the camera at the code.",
-           "browser": "Without the app, in the browser", "other": "The app is for Android only. On this device open Cepuk in the browser.", "back": "To the chat"},
+           "browser": "Without the app, in the browser", "other": "The app is for Android only. On this device open Cepuk in the browser.", "back": "To the chat", "before": "Get the previous version {version} back"},
 }
 
 
@@ -138,7 +139,13 @@ def version() -> Dict[str, Any]:
         about = json.loads(ABOUT.read_text(encoding="utf-8")) if there() else {}
     except (OSError, ValueError):
         return {}
-    return {"code": int(about.get("code") or 0), "name": str(about.get("name") or "")} if isinstance(about, dict) else {}
+    if not isinstance(about, dict):
+        return {}
+    here = {"code": int(about.get("code") or 0), "name": str(about.get("name") or "")}
+    before = about.get("before")
+    if BEFORE.is_file() and isinstance(before, dict) and int(before.get("code") or 0) > here["code"]:
+        here["before"] = {"code": int(before["code"]), "name": str(before.get("name") or "")}
+    return here
 
 
 def is_android(agent: str) -> bool:
@@ -175,4 +182,7 @@ def page(language: str, agent: str, home: str, open_to_all: bool) -> str:
     else:  # the key of the browser stays in the browser, so the app needs a code of its own
         body = (f'<p>{escape(words["why"])}</p><p><a class="button main" id="get-app" href="{FILE}">{escape(words["get"])}</a></p>'
                 f'<p class="soft">{escape(words["get_hint"])}</p><p>{escape(words["need_code"])}</p>')
+    before = version().get("before") if is_android(agent) else None
+    if before:  # for the case that the new one does not even open
+        body += f'<p class="soft"><a id="get-before" href="{BEFORE_FILE}">{escape(words["before"].replace("{version}", before["name"]))}</a></p>'
     return phone_page_runtime.whole(template_language(language), words["title"], f'<h1>{escape(words["title"])}</h1>{body}<p><a href="/">{escape(words["back"])}</a></p>')

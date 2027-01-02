@@ -30,4 +30,33 @@
 <string name="far_paused">Auf %1$s ist das Zeigen des Bildschirms angehalten.</string>
 <string name="far_away">Ich habe die Verbindung zu %1$s verloren.</string>
 <string name="far_slow">%1$s antwortet mir gerade nicht. Vielleicht hängt dort das Programm im Vordergrund.</string>
+<string name="pause_call">Pause: Du telefonierst. Ich bin still und warte.</string>
+<string name="pause_over">Der Anruf ist vorbei. Ich bin wieder da.</string>
+<string name="renew">App erneuern</string>
+<string name="renew_may">Android will einmal wissen, ob Cepuk seine eigenen Updates installieren darf. Erlaube es und geh zurück, dann geht es von selbst weiter.</string>
+<string name="renew_allow">Erlauben</string>
+<string name="renew_gets">Ich hole die neue Version…</string>
+<string name="renew_not">Das Update hat nicht geklappt. Deine jetzige Version bleibt und funktioniert weiter.</string>
+<string name="renew_same">Du hast schon die neueste Version.</string>
+<string name="renew_left">Nicht erneuert. Alles bleibt, wie es war.</string>
+<string name="renew_done">Cepuk ist jetzt auf Version %1$s</string>
+<string name="renew_open">Tippe, um ihn wieder zu öffnen</string>
+<string name="lid">Cartoon auf dem Tablet</string><string name="lid_off">Deckel weg</string><string name="lid_not">Die Erlaubnis „Über anderen Apps einblenden“ fehlt.</string><string name="paste">Einfügen</string><string name="renew_stop">Abbrechen</string>
+<string name="renew_ready">Version %1$s ist geladen</string>
+<string name="renew_ask">Jetzt ist %1$s installiert. Aktualisieren? Adresse, Zugang und Einstellungen bleiben. Danach kannst du wieder zurück.</string>
+<string name="renew_yes">Ja, aktualisieren</string>
+<string name="renew_well">Die geladene Datei ist schon gelöscht. Alles gut? Zur vorigen Version kommst du auch später zurück: „Einstellungen“, „Zugriff“.</string>
+<string name="renew_fine">Alles gut</string>
+<string name="renew_back">Vorige zurückholen</string>
+<string name="renew_back_ready">Die vorige Version %1$s ist geladen</string>
+<string name="renew_back_ask">Jetzt ist %1$s installiert. Die vorige zurückholen? Adresse, Zugang und Einstellungen bleiben.</string>
+<string name="renew_back_yes">Ja, zurückholen</string>
+<string name="renew_back_done">Die vorige Version ist wieder da. Das nächste Update biete ich an, wenn es erscheint.</string>
+<string name="renew_back_title">Wieder Version %1$s</string>
+  <string name="net_first">verbinden</string>
+  <string name="lock_title">Deine Geräte zu Hause</string>
+  <string name="lock_why">Dein Finger oder deine PIN öffnet die Geräte zu Hause.</string>
+  <string name="net_all_safe">Alle Wege sind verschlüsselt</string>
+  <string name="net_some_open">Orange: unverschlüsselt, nur im eigenen Heimnetz</string>
+  <string name="net_house_safe">Heimnetz, geschützt</string>
 </resources>

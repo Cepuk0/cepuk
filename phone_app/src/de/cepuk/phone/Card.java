@@ -28,7 +28,8 @@ import android.widget.TextView;
 
 /** The circle over every app and the slightly see-through card beside it. It only shows and tells what was touched. */
 class Card {
-    interface Touched { void writes(); void pen(); void wrote(String words); void answer(String words); void stop(); void microphone(); void voice(); void adds(); void opened(); void closed(); void map(); }
+    private long twice = -1000;  // when the last two quick touches ended; kept here, for the round sign is made anew over the net
+    interface Touched { void writes(); void pen(); void wrote(String words); void answer(String words); void stop(); void microphone(); void voice(); void adds(); void opened(); void closed(); void map(); void chat(); }
 
     static final int BUSY = 0, YES_NO = 1, BY_HAND = 2, WRITE = 3, END = 4;
     private static final int LETTERS_A_TICK = 3, TICK = 28;
@@ -88,7 +89,8 @@ class Card {
                         boolean left = circleAt.x + circleAt.width / 2 < wide() / 2; circleAt.x = left ? dp(4) : wide() - circleAt.width - dp(4);
                         update(circle, circleAt); kept.edit().putBoolean("left", left).putInt("height", circleAt.y).apply(); place();
                     } else if (e.getEventTime() - down > 700) { close(); hideCircle(); }  // held long: gone until the app is opened again
-                    else if (down - last < 330) { last = -1000; screen.removeCallbacks(opens); if (open() && (how == WRITE || how == END)) close(); tell.map(); }  // twice, quickly: the map of the devices
+                    else if (down - twice < 600) { twice = -1000; tell.chat(); }  // a third touch: the whole app, over the net that has just opened, so that two touches never wait
+                    else if (down - last < 330) { last = -1000; twice = e.getEventTime(); screen.removeCallbacks(opens); if (open() && (how == WRITE || how == END)) close(); tell.map(); }  // twice, quickly: the map of the devices
                     else { last = e.getEventTime(); if (open()) { if (how == WRITE || how == END) close(); } else screen.postDelayed(opens, 340); }
                 }
                 return true;
@@ -230,6 +232,7 @@ class Card {
         if (how == WRITE) {
             lines = knob(lines(), words.getString(R.string.lines), new Runnable() { public void run() { kept.edit().putBoolean("single", !kept.getBoolean("single", false)).apply(); lines.setImageResource(lines()); byHand = false; fit(); } });
             mouth = knob(mouth(), words.getString(R.string.voice), new Runnable() { public void run() { kept.edit().putBoolean("voice", !voiceOn()).apply(); mouth.setImageResource(mouth()); readsAlone(); tell.voice(); } });
+            knob(R.drawable.paste, words.getString(R.string.paste), new Runnable() { public void run() { pastes(); } });
             row.addView(new View(of), new LinearLayout.LayoutParams(0, 1, 1));
         }
         if (how == YES_NO) {
@@ -297,6 +300,23 @@ class Card {
     void talks(boolean on) { talking = on; if (how == WRITE) hand(); }
     private int lines() { return kept.getBoolean("single", false) ? R.drawable.lines_one : R.drawable.lines_many; }
     private int mouth() { return voiceOn() ? R.drawable.mouth_on : R.drawable.mouth_off; }
+
+    /** What was copied on this phone, as plain text. */
+    static String copied(Context of) {
+        android.content.ClipData kept = ((android.content.ClipboardManager) of.getSystemService(Context.CLIPBOARD_SERVICE)).getPrimaryClip();
+        CharSequence text = kept == null || kept.getItemCount() == 0 ? null : kept.getItemAt(0).coerceToText(of);
+        return text == null ? "" : text.toString();
+    }
+
+    private void pastes() {  // Android gives the copied text only to the window one writes in
+        if (line == null) return;
+        line.requestFocus();
+        line.postDelayed(new Runnable() { public void run() {
+            if (line == null) return;
+            String text = copied(of); int from = Math.max(0, Math.min(line.getSelectionStart(), line.getSelectionEnd())), to = Math.max(from, Math.max(line.getSelectionStart(), line.getSelectionEnd()));
+            line.getText().replace(from, to, text);
+        } }, 250);
+    }
 
     private ImageView knob(int sign, String about, final Runnable does) {
         ImageView one = new ImageView(of); one.setImageResource(sign); one.setContentDescription(about); one.setPadding(dp(13), dp(10), dp(13), dp(10));

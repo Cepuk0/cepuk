@@ -899,6 +899,7 @@ def understanding_answer(decision_text, project, user_id, session_id, cpath, lan
         elif skill == "mesh_card":
             reply = mesh_chat_runtime.handle_mesh_card_decision(
                 slots, decision_text, project, user_id, session_id, cpath, language)
+            for_the_model = for_the_model or not reply
         elif skill == "mesh_report":
             reply = mesh_chat_runtime.handle_mesh_report(
                 slots, decision_text, project, user_id, session_id, cpath, language)

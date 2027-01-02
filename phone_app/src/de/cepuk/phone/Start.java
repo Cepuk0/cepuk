@@ -78,7 +78,7 @@ public class Start extends Activity {
 
     /** Which page the net wants to see. */
     private String to = "";
-    private String first() { String where = to.isEmpty() ? "/" : to; to = ""; return home() + where; }
+    private String first() { String where = to.isEmpty() ? kept.getString("page", "/") : to; to = ""; return home() + where; }
     private void goes() { String at = String.valueOf(page.getUrl()), where = first(); if (!at.equals(where)) page.loadUrl(where); }
 
     private int look;
@@ -87,10 +87,12 @@ public class Start extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (!Renew.waits.isEmpty() && getPackageManager().canRequestPackageInstalls()) Renew.of(this, Renew.waits);  // allowed a moment ago: it goes on by itself
         page.onResume();
         Intent now = getIntent();
         if (House.isLink(now)) { setIntent(new Intent(this, Start.class)); joins(now.getData()); return; }
         if (joining) return;
+        Renew.welcome(this, kept, home());
         if (now.getBooleanExtra("ear", false)) { now.removeExtra("ear"); requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, EAR); }
         boolean anew = now.getBooleanExtra("anew", false); now.removeExtra("anew");
         if (now.hasExtra("to")) { to = now.getStringExtra("to"); now.removeExtra("to"); }
@@ -109,7 +111,8 @@ public class Start extends Activity {
     /** A link of a page wants to connect the app: the person sees the address and decides. */
     private boolean joining;
     private void joins(Uri link) {
-        final String to = House.of(link.getQueryParameter("home")), given = link.getQueryParameter("code"), said = given == null ? "" : given;
+        final String to = House.of(link.getQueryParameter("home")), given = link.getQueryParameter("code"), said = given == null ? "" : given, wish = String.valueOf(link.getQueryParameter("page"));
+        final String begins = wish.matches("(/[a-z0-9_-]+)+") ? wish : "/";  // the tablet of a child begins with its pictures, not with the chat
         final String code = said.matches("[A-Za-z0-9-]{4,12}") ? said : "";
         joining = true;
         if (to.isEmpty()) { notJoined(getString(R.string.home_wrong) + "\n\n" + link.getQueryParameter("home")); return; }
@@ -127,7 +130,7 @@ public class Start extends Activity {
                         if (trouble != 0) { notJoined(getString(trouble)); return; }
                         joining = false;
                         SharedPreferences.Editor now = kept.edit(); if (!got.isEmpty()) now.putString("key", got); else if (!to.equals(home())) now.remove("key");
-                        now.putString("home", to).apply(); opens();
+                        now.putString("home", to).putString("page", begins).apply(); opens();
                     } });
                 } }).start();
             } }).show();
@@ -171,11 +174,22 @@ public class Start extends Activity {
     private void asks(Uri what) {
         String all = what.getHost() + (what.getPath() == null ? "" : what.getPath());
         if (all.equals("assistant/on")) circle(true);
+        else if (all.startsWith("far/")) {  // chosen on the map: with the round sign there, the net has to know which screen is open
+            String id = what.getLastPathSegment(), name = String.valueOf(what.getQueryParameter("name"));
+            if (id != null && id.matches("[0-9a-f]{6,40}") && circleOn()) { Helper.here.shows(id, name.length() > 40 ? name.substring(0, 40) : name); page.evaluateJavascript("window.cepukFar && cepukFar()", null); }
+        }
+        else if (all.equals("lock")) {
+            CookieManager.getInstance().flush();
+            Lock.tell = new Lock.Told() { public void lock(String how) { if (!isDestroyed()) page.evaluateJavascript("window.cepukLock && cepukLock('" + how.replaceAll("[^a-z]", "") + "')", null); } };
+            startActivity(new Intent(this, Lock.class));
+        }
         else if (all.equals("assistant/off")) circle(false);
         else if (all.equals("assistant/talk")) { if (Helper.here == null) circle(true); else { final Line line = new Line(this); new Thread(new Runnable() { public void run() { final boolean may = line.helperAllowed(); runOnUiThread(new Runnable() { public void run() {
             if (may) { switches(true); if (Helper.here != null) Helper.here.talks(); } else { switches(false); Toast.makeText(Start.this, R.string.helper_off, Toast.LENGTH_LONG).show(); }
         } }); } }).start(); } }
         else if (all.equals("assistant/here")) { if (!circleOn()) circle(true); else { moveTaskToBack(true); Helper.here.here(); } }  // chosen on the map: this phone itself
+        else if (all.equals("paste")) page.evaluateJavascript("window.cepukPastes && cepukPastes(" + org.json.JSONObject.quote(Card.copied(this)) + ")", null);  // only after a touch on its own button
+        else if (all.equals("lid/on")) { if (android.provider.Settings.canDrawOverlays(this)) startForegroundService(new Intent(this, Lid.class)); else Toast.makeText(this, R.string.lid_not, Toast.LENGTH_LONG).show(); }
         else if (all.startsWith("settings")) startActivity(new Intent(this, Setup.class));
     }
 
@@ -241,6 +255,7 @@ public class Start extends Activity {
 
     private final DownloadListener saves = new DownloadListener() { public void onDownloadStart(String from, String agent, String about, String kind, long size) {
         if (!ours(from)) return;
+        if ("/phone/app.apk".equals(Uri.parse(from).getPath()) || "/phone/app_before.apk".equals(Uri.parse(from).getPath())) { Renew.of(Start.this, from); return; }
         String name = URLUtil.guessFileName(from, about, kind);
         if (Road.of(Start.this).isUp()) { Save.of(Start.this, from, name, kind); return; }  // the downloads of the phone do not go through the tunnel
         try {

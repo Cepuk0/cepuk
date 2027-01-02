@@ -167,6 +167,7 @@ _SAMPLES_AT_A_WINDOW = (
 _SAMPLES_ON_A_PHONE = (
     ("öffne YouTube", [("phone", {"task": "öffne YouTube"})]),
     ("включи тёмную тему", [("phone", {"task": "включи тёмную тему"})]),
+    ("text Tom that I am late", [("phone", {"task": "text Tom that I am late"})]),
     ("wie geht es dir?", [("conversation", {})]),
 )
 
@@ -305,7 +306,7 @@ def understanding_message(text: str, context: str, file_came_along: bool) -> str
                      "greeting and all that has nothing to do with it are not. Samples:\n"
                      + "\n".join(f'"{said}" {_sample(chosen)}' for said, chosen in _SAMPLES_AT_A_WINDOW))
     if phone_help_runtime.lent():
-        parts.append("The person writes this in the Cepuk app on their phone. What they want opened, switched, looked at or filled in there "
+        parts.append("The person writes this in the Cepuk app on their phone. What they want opened, switched, looked at or filled in there, and a message or a call to somebody, "
                      "is phone, not computer. A question, a greeting, the shopping list, notes and the weather are as always. Samples:\n"
                      + "\n".join(f'"{said}" {_sample(chosen)}' for said, chosen in _SAMPLES_ON_A_PHONE))
         if phone_help_runtime.computer_open():

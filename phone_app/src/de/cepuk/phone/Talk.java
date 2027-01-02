@@ -32,7 +32,7 @@ class Talk {
 
     String last() { return last.isEmpty() ? of.tell(R.string.greeting) : last; }
 
-    private void show(final String words, final int how, final int mine) { screen.post(new Runnable() { public void run() { if (mine == turn) card.show(words, how); } }); }
+    private void show(final String words, final int how, final int mine) { screen.post(new Runnable() { public void run() { if (mine == turn) card.show(of.shown(words, how), how); } }); }
 
     /** Marks of a chat page have no meaning here. */
     static String plain(String said) {
@@ -110,15 +110,22 @@ class Talk {
     private void answer(String words, boolean question, final int mine) {
         if (question) screen.post(new Runnable() { public void run() { card.asksAbout(-1); } });
         show(words, question ? Card.YES_NO : Card.WRITE, mine);
-        if (card.voiceOn()) voice.say(words, new Runnable() { public void run() { goOn(mine); } }); else goOn(mine);
+        if (aloud()) voice.say(words, new Runnable() { public void run() { goOn(mine); } }); else goOn(mine);
     }
 
     /** A question of a running task is a part of the talk: it is said, and then the ear opens for the answer. */
-    void asked(String words) { final int mine = ++turn; if (card.voiceOn()) voice.say(words, new Runnable() { public void run() { goOn(mine); } }); else goOn(mine); }
+    void asked(String words) { final int mine = ++turn; if (aloud()) voice.say(words, new Runnable() { public void run() { goOn(mine); } }); else goOn(mine); }
     /** What the person should write is only said; the talk goes on after it was sent. */
-    void asksForWriting(String words) { ++turn; if (card.voiceOn()) voice.say(words, null); }
+    void asksForWriting(String words) { ++turn; if (aloud()) voice.say(words, null); }
     /** The talk is on or off, and the button shows it at any moment: red as long as it goes on. */
     private void talks(boolean on) { spoken = on; screen.post(new Runnable() { public void run() { card.talks(spoken); } }); }
+    private boolean aloud() { return card.voiceOn() && of.around.now() == Around.NOTHING; }
+
+    /** The person telephones or listens to something else: not a word and no open ear until it is over. */
+    void holds() { voice.quiet(); if (ear.listens() && (!byHand || of.around.call())) hush(); }
+    /** It is over: whoever was talking with it goes on. */
+    void goesAgain() { if (spoken && job.isEmpty() && !hearing && !ear.listens()) goOn(turn); }
+    private boolean byHand;  // the person touched the microphone although something else sounds: then it listens this once
     /** The fingers answer: the open ear closes, the talk stays. */
     void hush() { if (ear.listens()) { ear.drop(); card.hears(-1); } }
 
@@ -128,7 +135,7 @@ class Talk {
     /** The person wants no more talk: said once, and nobody listens after it. */
     void ends(final String words) { screen.post(new Runnable() { public void run() { off = true; talks(false); hush(); told(words); } }); }
 
-    private void goOn(final int mine) { screen.postDelayed(new Runnable() { public void run() { if (mine == turn && spoken && card.open() && !card.writing()) listen(); } }, card.voiceOn() ? 0 : 1500); }
+    private void goOn(final int mine) { screen.postDelayed(new Runnable() { public void run() { if (mine == turn && spoken && card.open() && !card.writing() && of.around.now() == Around.NOTHING) { byHand = false; listen(); }; } }, card.voiceOn() ? 0 : 1500); }
 
     void microphone() {
         voice.quiet();
@@ -139,10 +146,11 @@ class Talk {
         if (of.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             card.close(); of.startActivity(new Intent(of, Start.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("ear", true)); return;
         }
-        silent = missed = 0; off = false; talks(true); listen();
+        silent = missed = 0; off = false; byHand = true; talks(true); listen();
     }
 
     private void listen() {
+        of.wished();
         boolean on = ear.begin(new Ear.Heard() {
             public void clip(File clip, double seconds) { adding = false; card.hears(-1); send(clip, seconds); }
             public void nothing() { card.hears(-1); if (adding) { enough(); return; } if (spoken && ++silent < PATIENT) goOn(turn); else talks(false); }

@@ -36,6 +36,7 @@ public class CepukComputer : ApplicationContext {
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int what, out Edges edges, int size);
   [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint rights, bool inherit, int id);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr one);
+  [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint needs);
   [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr token, int what, out int said, int size, out int needs);
   [DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr process, uint rights, out IntPtr token);
   [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint many, Input[] all, int size);
@@ -438,8 +439,11 @@ public class CepukComputer : ApplicationContext {
 
   void Shoots() {
     var codec = Array.Find(ImageCodecInfo.GetImageEncoders(), delegate(ImageCodecInfo c) { return c.MimeType == "image/jpeg"; }); var how = new EncoderParameters(1); how.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 60L);
+    // A screen that has gone dark is drawn no more, and the phone would see an old picture: the mouse moves by a hair and wakes it.
+    foreach (int step in new[] { 1, -1 }) Send(new Input { Kind = 0, What = new Either { Mouse = new Mouse { X = step, Flags = 1 } } });
     for (int waited = 0; waited < 12 && !Seen && !paused; waited++) Thread.Sleep(100);  // first the person sees that somebody looks, then a picture is made
     while (!ended && !paused && Seen) {
+      SetThreadExecutionState(3);  // it stays awake while somebody looks
       var clock = Stopwatch.StartNew(); var b = Screen.PrimaryScreen.Bounds; byte[] data;
       using (var whole = new Bitmap(b.Width, b.Height, PixelFormat.Format24bppRgb)) {
         var before = Hidden(); using (var g = Graphics.FromImage(whole)) { g.CopyFromScreen(b.Location, Point.Empty, b.Size); foreach (var box in new[] { before, Hidden() }) if (!box.IsEmpty) { var at = box; at.Offset(-b.X, -b.Y); g.FillRectangle(Brushes.Black, at); } }

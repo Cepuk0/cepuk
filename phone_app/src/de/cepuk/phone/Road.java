@@ -22,7 +22,7 @@ import java.net.URL;
 /** The way home from outside: a WireGuard tunnel inside this app. Only this app goes through it, and only while it is needed:
  *  at home it stays shut, and it shuts by itself when nobody has used Cepuk for a while. */
 class Road {
-    private static final long IDLE_MS = 10 * 60 * 1000;
+    private static final long IDLE_MS = 2 * 60 * 1000;
     private static Road one;
     static synchronized Road of(Context any) { if (one == null) one = new Road(any.getApplicationContext()); return one; }
 

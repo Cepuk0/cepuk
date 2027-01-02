@@ -172,7 +172,10 @@ it sends, buys or deletes; passwords and codes from messages you type yourself. 
 **The screen of a Windows computer.** Settings, “Access”, “Devices and connection”, “Add a computer”. The program shows a code there.
 Looking and controlling are two rights: for the second one somebody presses “Allow” at that computer. Its screen always
 shows that somebody looks, with “Stop” beside it. Windows of the administrator and the lock screen stay with you.
-Two quick touches on the round sign open the map of your devices.
+Two quick touches on the round sign open the map of your devices, three open the chat.
+
+**Updating the app.** In the settings of the app touch “Update the app”. It loads the new version from your Cepuk, asks before the
+exchange and keeps the old one: the way back is in the same place. You stay signed in.
 
 **Sending a file.** In the gallery or another app choose “Share”, “Cepuk”. You can put the phone away: the file goes to your computer in pieces and
 goes on by itself after a break. When “Cepuk has it” appears, touch the notice: the chat opens with this file and you can ask. For a day you can

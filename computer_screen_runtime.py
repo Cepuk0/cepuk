@@ -8,6 +8,7 @@ written nowhere. To press and to type is a second right: a device asks for it, a
 there. What a device does lies in the memory for a few seconds until the program has fetched it, and stands in no journal."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -35,6 +36,12 @@ MOST_DEEDS, DEED_SECONDS, ASK_SECONDS = 40, 5, 60  # an old press is never made 
 MOST_TEXT = 500
 PRESSES = ("click", "double", "right", "move", "down", "up")
 KEYS = ("enter", "back", "tab", "escape", "delete", "left", "right", "up", "down", "home", "end", "page_up", "page_down", "win", "copy", "paste", "cut", "undo", "all", "switch", "close")
+
+KINDS = ("", "tv", "server", "mac", "tablet", "phone")  # what stands there: a computer, a box at the television, …
+STATES = ("paused", "locked", "asks", "asleep")
+WRONG_PROOFS, PROOF_SECONDS = 5, 900
+LOCKED_KINDS = ("server", "mac", "tablet", "phone")  # opened by the fingerprint or PIN of the phone, once for each session
+SESSION_SECONDS, LONGEST_SESSION, CHALLENGE_SECONDS = 900, 12 * 3600, 120
 
 _LOCK = threading.RLock()
 _codes: Dict[str, Dict[str, Any]] = {}  # the print of a computer's key -> its code
@@ -82,8 +89,9 @@ def _same(one: Any, other: str) -> bool:
 
 # ------------------------------------------------------------------ what the program on the computer says
 
-def hello(key: str, name: str, new_code: bool = False, state: str = "", address: str = "") -> Optional[Dict[str, Any]]:
-    """The program is there. It hears whether somebody looks, and the code while nobody may yet or when it asks for one."""
+def hello(key: str, name: str, new_code: bool = False, state: str = "", address: str = "", kind: str = "", safe: bool = False) -> Optional[Dict[str, Any]]:
+    """The program is there. It hears whether somebody looks, and the code while nobody may yet or when it asks for one.
+    ``safe``: everything between this home and the computer is encrypted, or both are one machine. Only for the picture of the ways."""
     if not is_key(key):
         return None
     mine, now = _print(key), time.monotonic()
@@ -99,12 +107,12 @@ def hello(key: str, name: str, new_code: bool = False, state: str = "", address:
             _write(kept)
         viewers = known["viewers"] if known else []
         if mine not in _codes and (new_code or not viewers):
-            _codes[mine] = {"code": "".join(secrets.choice(LETTERS) for _ in range(CODE_LENGTH)), "until": now + CODE_SECONDS, "name": _name(name)}
+            _codes[mine] = {"code": "".join(secrets.choice(LETTERS) for _ in range(CODE_LENGTH)), "until": now + CODE_SECONDS, "name": _name(name), "kind": kind if kind in KINDS else ""}
         if not known:
             _live.pop(mine, None)
             return {"code": _codes[mine]["code"], "look": False, "who": "", "viewers": [], "asks": {}, "control": False, "program": program_mark()}
         live = _live.setdefault(mine, {})
-        live.update(here=now, address=address, state=state if state in ("paused", "locked", "asks") else "")
+        live.update(here=now, address=address, safe=safe is True, state=state if state in STATES else "")
         looks = _looks(live)
         if not looks or live["state"]:
             live.pop("picture", None)
@@ -167,6 +175,19 @@ def hold_all(key: str) -> bool:
         _write(kept)
         _live.get(mine, {}).pop("deeds", None)
         return True
+
+
+def is_looked_at(key: str) -> bool:
+    """For a program inside this Cepuk: whether to look after its screen now."""
+    with _LOCK:
+        return _looks(_live.get(_print(key), {}))
+
+
+def is_known(key: str) -> bool:
+    """Whether some device may look at this screen, or has been given a code for it."""
+    with _LOCK:
+        mine, now = _print(key), time.monotonic()
+        return any(_same(one["print"], mine) for one in _read()) or now <= _codes.get(mine, {}).get("until", -1)
 
 
 def deeds(key: str, wait: float = 10.0) -> Optional[Dict[str, Any]]:
@@ -235,13 +256,164 @@ def pair(said: str, viewer: str, about: str) -> str:
         key = viewer if is_key(viewer) and any(_same(v["print"], _print(viewer)) for one in kept for v in one["viewers"]) else secrets.token_urlsafe(32)
         one = next((one for one in kept if _same(one["print"], mine)), None)
         if one is None:
-            one = {"id": secrets.token_hex(6), "name": code["name"], "print": mine, "added": int(time.time()), "seen": int(time.time()), "viewers": []}
+            one = {"id": secrets.token_hex(6), "name": code["name"], "kind": code.get("kind", ""), "print": mine, "added": int(time.time()), "seen": int(time.time()), "viewers": []}
             kept = [*sorted(kept, key=lambda old: old.get("seen") or 0)[-(MOST_COMPUTERS - 1):], one]
         one["viewers"] = [*[v for v in one["viewers"] if not _same(v["print"], _print(key))][-(MOST_VIEWERS - 1):],
                           {"print": _print(key), "name": _name(about), "added": int(time.time())}]
         _write(kept)
         _live.setdefault(mine, {})["here"] = now  # its screen has just been read
         return key
+
+
+# ---- devices this home reaches by itself (plugins tell of them): nobody has to start a program there
+
+_offers: Dict[str, Dict[str, Any]] = {}
+_proofs: Dict[str, List[float]] = {}  # the wrong ones of the last minutes
+
+
+def offer(name: str, key: str, shown: str, kind: str, ask: str, prove: Any, here: Any, kept: Any = None, safe: bool = False) -> None:
+    """A device that stands on the map before anybody may look at it. ``ask`` is what it wants to hear the first time: a
+    "password", a "login" (name and password) or a "code" from its own screen. ``prove(said)`` checks it at the device
+    itself and gives back "" or why not; what was said is kept nowhere here. ``kept(said, key of the phone)`` follows a good proof."""
+    with _LOCK:
+        _offers[name] = {"key": key, "name": _name(shown), "kind": kind if kind in KINDS else "", "ask": ask, "prove": prove, "here": here, "kept": kept, "safe": safe is True}
+
+
+def withdraw(name: str) -> None:
+    with _LOCK:
+        _offers.pop(name, None)
+
+
+def offers(viewer: str) -> List[Dict[str, Any]]:
+    """Those this device has no right to yet."""
+    with _LOCK:
+        known, mine = _read(), _print(viewer) if is_key(viewer) else ""
+        open_ = {name: one for name, one in _offers.items() if not any(
+            _same(kept["print"], _print(one["key"])) and any(_same(v["print"], mine) for v in kept["viewers"]) for kept in known)}
+    return [{"id": name, "name": one["name"], "kind": one["kind"], "ask": one["ask"], "safe": one["safe"], "here": bool(one["here"]())} for name, one in open_.items()]
+
+
+def prove(name: str, said: Dict[str, Any], viewer: str, about: str) -> Tuple[str, str]:
+    """(the key of the viewer, "") or ("", why not). Who can say what the device asks for is let in and may press there too."""
+    now = time.monotonic()
+    with _LOCK:
+        one = _offers.get(name)
+        wrong = _proofs[name] = [at for at in _proofs.get(name, []) if now - at < PROOF_SECONDS]
+    if one is None:
+        return "", "away"
+    if len(wrong) >= WRONG_PROOFS:
+        return "", "wait"
+    why = str(one["prove"]({key: str(said.get(key) or "")[:200] for key in ("name", "secret")}))
+    if why:
+        if why == "wrong":
+            with _LOCK:
+                _proofs[name].append(now)
+        return "", why
+    with _LOCK:
+        _proofs.pop(name, None)
+        code = str((hello(one["key"], one["name"], True, "", "", one["kind"], one["safe"]) or {}).get("code") or "")
+        key = pair(code, viewer, about) if code else ""
+        kept = _read()
+        for computer in kept:
+            for v in computer["viewers"]:
+                if key and _same(computer["print"], _print(one["key"])) and _same(v["print"], _print(key)):
+                    v["control"] = True
+        _write(kept)
+        if key:
+            _proved[_print(key)] = _proved[_print(key) + _print(one["key"])] = now
+    if key and one.get("kept"):
+        one["kept"](said, key)
+    return key, "" if key else "wait"
+
+
+# ---- the lock: a key in the safe memory of the phone that works only after its fingerprint or PIN
+
+_challenges: Dict[str, Tuple[float, str]] = {}
+_sessions: Dict[str, Tuple[float, float]] = {}  # the print of a viewer -> begun, last looked
+_proved: Dict[str, float] = {}
+
+
+def _is_open(viewer: str) -> bool:
+    begun, last = _sessions.get(_print(viewer), (-1e9, -1e9))
+    now = time.monotonic()
+    return now - last < SESSION_SECONDS and now - begun < LONGEST_SESSION
+
+
+def _locks(viewer: str) -> List[Dict[str, Any]]:
+    return [v for one in _read() if one.get("kind") in LOCKED_KINDS for v in one["viewers"] if _same(v["print"], _print(viewer))]
+
+
+def challenge(viewer: str) -> Optional[Dict[str, Any]]:
+    """What the phone has to sign. ``first``: it has just proved itself and may leave its public key."""
+    with _LOCK:
+        if not is_key(viewer) or not _locks(viewer):
+            return None
+        mine, now = _print(viewer), time.monotonic()
+        for old in [name for name, (until, _) in _challenges.items() if now > until]:
+            del _challenges[old]
+        _challenges[mine] = (now + CHALLENGE_SECONDS, secrets.token_urlsafe(32))
+        return {"challenge": _challenges[mine][1], "first": now - _proved.get(mine, -1e9) < PROOF_SECONDS}
+
+
+def unlock(viewer: str, signature: str, public: str = "") -> str:
+    """"" when the session is open. "prove": the key of the phone is another one now, the devices have to be asked again."""
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    with _LOCK:
+        mine, now = _print(str(viewer)), time.monotonic()
+        until, asked = _challenges.pop(mine, (-1e9, ""))
+        mine_locks = _locks(viewer) if is_key(viewer) else []
+        if now > until or not mine_locks:
+            return "again"
+        fresh = now - _proved.get(mine, -1e9) < PROOF_SECONDS
+        known = next((v["lock"] for v in mine_locks if v.get("lock")), "")
+        # a phone that has just proved itself at a device may bring a new key; otherwise only the known one counts
+        use = str(public)[:400] if fresh and public else known
+        try:
+            lock = serialization.load_der_public_key(base64.b64decode(use, validate=True))
+            if not isinstance(lock, ec.EllipticCurvePublicKey):
+                return "again"
+            lock.verify(base64.b64decode(str(signature)[:400], validate=True), asked.encode(), ec.ECDSA(hashes.SHA256()))
+        except (InvalidSignature, ValueError, TypeError):
+            return "again" if not public or str(public) == known else "prove"
+        kept = _read()
+        for one in kept:
+            for v in one["viewers"]:
+                if one.get("kind") in LOCKED_KINDS and _same(v["print"], mine):
+                    if v.get("lock") not in (None, use) and _proved.get(mine + one["print"], -1e9) < now - PROOF_SECONDS:
+                        v["gone"] = True  # a new key opens only what was proved with it
+                    v["lock"] = use
+            one["viewers"] = [v for v in one["viewers"] if not v.get("gone")]
+        _write([one for one in kept if one["viewers"]])
+        _proved.pop(mine, None)
+        _sessions[mine] = (now, now)
+        return ""
+
+
+def viewer_key(key: str) -> str:
+    """For a program inside this Cepuk: the key of the phone that is looking right now. In the memory only."""
+    with _LOCK:
+        live = _live.get(_print(key), {})
+        return str(live.get("viewer_key") or "") if _looks(live) else ""
+
+
+def wake(viewer: str, computer: str) -> bool:
+    """A person wants the sleeping device to open its eyes; only one that may press there can say so."""
+    with _news:
+        one, _ = _mine(viewer, computer)
+        live = _live.get(one["print"], {}) if one else {}
+        if one is None or not _looks(live) or live.get("viewer") != _print(viewer) or not _controls(live, one["viewers"]):
+            return False
+        live["wake"] = time.monotonic()
+        return True
+
+
+def wants_waking(key: str) -> bool:
+    """For a program inside this Cepuk; asked once, answered once."""
+    with _LOCK:
+        return time.monotonic() - _live.get(_print(key), {}).pop("wake", -1e9) < 15
 
 
 def _mine(viewer: str, computer: str) -> Tuple[Optional[Dict[str, Any]], str]:
@@ -260,8 +432,8 @@ def computers(viewer: str) -> List[Dict[str, Any]]:
         return []
     mine, now = _print(viewer), time.monotonic()
     with _LOCK:
-        return [{"id": one["id"], "name": one["name"], "here": now - _live.get(one["print"], {}).get("here", -1e9) < HERE_SECONDS,
-                 "address": _live.get(one["print"], {}).get("address", ""), "watched": _looks(_live.get(one["print"], {})),
+        return [{"id": one["id"], "name": one["name"], "kind": one.get("kind", ""), "here": now - _live.get(one["print"], {}).get("here", -1e9) < HERE_SECONDS,
+                 "address": _live.get(one["print"], {}).get("address", ""), "safe": _live.get(one["print"], {}).get("safe") is True, "watched": _looks(_live.get(one["print"], {})),
                  "control": any(v.get("control") is True and _same(v["print"], mine) for v in one["viewers"])}
                 for one in _read() if any(_same(v["print"], mine) for v in one["viewers"])]
 
@@ -272,7 +444,12 @@ def look(viewer: str, computer: str) -> Optional[Dict[str, Any]]:
         one, who = _mine(viewer, computer)
         if one is None:
             return None
+        if one.get("kind") in LOCKED_KINDS:
+            if not _is_open(viewer):
+                return {"state": "closed", "picture": None, "number": 0, "control": False, "answer": ""}
+            _sessions[_print(viewer)] = (_sessions[_print(viewer)][0], time.monotonic())
         live, now = _live.setdefault(one["print"], {}), time.monotonic()
+        live["viewer_key"] = viewer
         here = now - live.get("here", -1e9) < HERE_SECONDS
         if live.get("viewer") != _print(viewer):
             live.pop("deeds", None)  # what another device pressed is not finished by this one
@@ -364,7 +541,7 @@ def work(viewer: str, computer: str, said: Any, wait: float = WORK_SECONDS) -> D
             told = live.get("told") or {}
             if told.get("ask") == deed["ask"]:
                 live.pop("told")
-                return {"done": told.get("done") is True, **{key: told[key] for key in ("app", "parts", "apps", "windows", "runs", "more", "above", "why") if key in told}}
+                return {"done": told.get("done") is True, **{key: told[key] for key in ("app", "parts", "apps", "windows", "runs", "more", "above", "why", "guide", "plain_keys") if key in told}, **({"kind": one["kind"]} if one.get("kind") else {})}
             if now >= until:
                 return {"trouble": "slow"}
             live["until"] = max(live["until"], now + LOOK_SECONDS)

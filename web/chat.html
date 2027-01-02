@@ -145,6 +145,8 @@
     .settings-row:last-child { border-bottom: 0; }
     label.settings-row { cursor: pointer; }
     .settings-row > span:first-child { min-width: 0; flex: 1 1 auto; }
+    .soft-link { margin-top: 6px; padding: 6px 0; border: 0; background: none; color: #5fdcf5; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+    .soft-link[hidden] { display: none; }
     .settings-hint { display: block; margin-top: 2px; color: #8fa3ab; font-size: 13px; }
     .settings-value { color: var(--lit); }
     .settings-switch {
@@ -337,6 +339,8 @@
       border: 1px solid #3a6d9d;
       border-radius: 8px;
     }
+    .made-file a.made-file-picture { flex: 1 1 100%; padding: 0; background: none; line-height: 0; }
+    .made-file-picture img { max-width: 100%; max-height: 60vh; border-radius: 10px; object-fit: contain; }
     .made-file-name { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
     .made-file-size { font-size: 12px; color: #999; }
     .made-file-buttons { display: flex; flex-shrink: 0; gap: 10px; }
@@ -585,6 +589,9 @@
       background: #2a2a2a;
     }
     
+    .paste-button { display: none; }
+    .can-paste .paste-button { display: inline-block; }
+    .paste-button svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
     .mic-button.recording {
       background: #7a2b2b;
       border-color: #b04a4a;
@@ -792,7 +799,7 @@
             <button type="button" class="mesh-change-btn" id="computers-btn" aria-describedby="computers-label" onclick="window.location.href = '/computers'"></button>
           </div>
           <div class="settings-row" id="phone-app-row">
-            <span><span id="phone-app-label"></span><span class="settings-hint" id="phone-app-hint"></span></span>
+            <span><span id="phone-app-label"></span><span class="settings-hint" id="phone-app-hint"></span><button type="button" class="soft-link" id="phone-app-before" onclick="askForApp('/phone/app_before.apk')" hidden></button></span>
             <button type="button" class="mesh-change-btn" id="phone-app-btn" aria-describedby="phone-app-label" onclick="phoneAppButton()"></button>
           </div>
           <div class="settings-row">
@@ -894,6 +901,7 @@
     <div class="attachment-chips" id="attachmentChips"></div>
     
     <button class="input-button file-button" onclick="showFileSelection()"></button>
+    <button class="input-button paste-button" id="paste-button" onclick="askPhoneApp('paste')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3M9 3h6v4H9z"/></svg></button>
     <button class="input-button mic-button" id="mic-button" onclick="toggleRecording()"></button>
     <button class="input-button talk-mode-button" id="talk-mode"></button>
     <input type="file" id="fileInput" multiple style="display: none;" />
@@ -955,6 +963,7 @@
         "file_note_text": "Вы открыли страницу как файл. Откройте папку windows, дважды щёлкните Cepuk-Setup и дождитесь конца установки. Потом чат живёт здесь:",
         "send_button": "Отправить",
         "attach_file": "Прикрепить файл",
+        "paste_copied": "Вставить скопированное",
         "mic_button": "Микрофон",
         "mic_recording": "Запись…",
         "mic_error": "Микрофон недоступен",
@@ -1069,6 +1078,9 @@
         "computers_row": "Устройства и связь", "computers_hint": "Карта: что с чем соединено, и экран другого компьютера",
         "phone_app_newer": "Стоит {mine}, есть новая версия {version}",
         "phone_app_get": "Скачать",
+        "phone_app_renew": "Обновить",
+        "phone_app_loads": "Загружается. Потом открой файл cepuk.apk в уведомлениях телефона",
+        "phone_app_before": "Вернуть {version}",
         "phone_app_hint": "Версия {mine}. Адрес Cepuk дома и доступ для помощника",
         "phone_app_open": "Открыть",
         "update_looking": "Проверяю…",
@@ -1091,6 +1103,7 @@
         "file_note_text": "Du hast die Seite als Datei geöffnet. Öffne den Ordner windows, doppelklicke auf Cepuk-Setup und warte, bis die Installation fertig ist. Danach findest du den Chat hier:",
         "send_button": "Senden",
         "attach_file": "Datei anhängen",
+        "paste_copied": "Kopiertes einfügen",
         "mic_button": "Mikrofon",
         "mic_recording": "Aufnahme…",
         "mic_error": "Mikrofon nicht verfügbar",
@@ -1204,6 +1217,9 @@
         "computers_row": "Geräte und Verbindung", "computers_hint": "Karte: was womit verbunden ist, und der Bildschirm eines anderen Computers",
         "phone_app_newer": "Installiert ist {mine}, neue Version {version} ist da",
         "phone_app_get": "Laden",
+        "phone_app_renew": "Aktualisieren",
+        "phone_app_loads": "Wird geladen. Öffne danach die Datei cepuk.apk in den Benachrichtigungen",
+        "phone_app_before": "{version} zurückholen",
         "phone_app_hint": "Version {mine}. Adresse von Cepuk zu Hause und Zugriff für den Helfer",
         "phone_app_open": "Öffnen",
         "update_looking": "Ich sehe nach…",
@@ -1230,6 +1246,7 @@
         "file_note_text": "You opened this page as a file. Open the windows folder, double-click Cepuk-Setup and wait for the installation to finish. After that the chat lives here:",
         "send_button": "Send",
         "attach_file": "Attach file",
+        "paste_copied": "Paste what was copied",
         "mic_button": "Microphone",
         "mic_recording": "Recording…",
         "mic_error": "Microphone not available",
@@ -1343,6 +1360,9 @@
         "computers_row": "Devices and connection", "computers_hint": "Map: what is connected with what, and the screen of another computer",
         "phone_app_newer": "You have {mine}, version {version} is here",
         "phone_app_get": "Get it",
+        "phone_app_renew": "Update",
+        "phone_app_loads": "Loading. Then open the file cepuk.apk in the notifications of the phone",
+        "phone_app_before": "Back to {version}",
         "phone_app_hint": "Version {mine}. Address of Cepuk at home and access for the helper",
         "phone_app_open": "Open",
         "update_looking": "Checking…",
@@ -1427,6 +1447,9 @@
          } else if (button.onclick && button.onclick.toString().includes('showFileSelection')) {
            button.textContent = currentTranslations.attach_file;
            button.title = currentTranslations.attach_file;
+         } else if (button.id === "paste-button") {
+           button.title = currentTranslations.paste_copied;
+           button.setAttribute("aria-label", button.title);
          } else if (button.onclick && button.onclick.toString().includes('toggleRecording')) {
            button.textContent = button.classList.contains('recording') ? currentTranslations.mic_recording : currentTranslations.mic_button;
          } else if (button.id === 'talk-mode') {
@@ -2131,7 +2154,22 @@ function madeFileCard(file) {
   const buttons = document.createElement("div");
   buttons.className = "made-file-buttons";
   card.append(name, buttons);
-  if (/\.html?$/i.test(file.name)) {
+  const picture = /\.(jpe?g|png|webp)$/i.test(file.name);
+  if (picture) {
+    // a finished photo is seen at once; a tap opens it large
+    const large = document.createElement("a");
+    large.className = "made-file-picture";
+    large.href = address + "&show=1";
+    large.target = "_blank";
+    large.rel = "noopener";
+    const shown = document.createElement("img");
+    shown.src = large.href;
+    shown.alt = file.name;
+    shown.addEventListener("error", () => large.remove());
+    large.append(shown);
+    card.prepend(large);
+  }
+  if (picture || /\.html?$/i.test(file.name)) {
     const open = madeFileLink("open_button", address + "&show=1");
     open.target = "_blank";
     open.rel = "noopener";
@@ -3249,9 +3287,24 @@ function iconSwitch(on) {
 // whether the helper is on.
 const IN_PHONE_APP = /\bCepukApp\//.test(navigator.userAgent);
 const MY_APP = (navigator.userAgent.match(/\bCepukApp\/([\d.]+)/) || ["", ""])[1];
+function appSince(big, small) {
+  const mine = MY_APP.split(".").map(Number);
+  return mine[0] > big || (mine[0] === big && (mine[1] || 0) >= small);
+}
 document.documentElement.classList.toggle("in-phone-app", IN_PHONE_APP);
+document.documentElement.classList.toggle("can-paste", IN_PHONE_APP && appSince(2, 4));
+
+// The copied text, put where the cursor stands; nothing is sent by it.
+if (IN_PHONE_APP) window.cepukPastes = function (text) {
+  const field = document.getElementById("messageInput");
+  if (!text) return;
+  field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  field.focus();
+};
 
 let newerApp = "";  // the version this home gives out, when the one on the phone is older
+let appBefore = "";  // the version before, which an app since 2.6 can have back
 let askedForNewer = false;
 
 function openPhonePage() {
@@ -3260,7 +3313,9 @@ function openPhonePage() {
 
 function namePhoneAppRow() {
   document.getElementById("phone-app-hint").textContent = (newerApp ? T().phone_app_newer.replace("{version}", newerApp) : T().phone_app_hint).replace("{mine}", MY_APP);
-  document.getElementById("phone-app-btn").textContent = newerApp ? T().phone_app_get : T().phone_app_open;
+  document.getElementById("phone-app-btn").textContent = newerApp ? (appSince(2, 2) ? T().phone_app_renew : T().phone_app_get) : T().phone_app_open;
+  document.getElementById("phone-app-before").hidden = !appBefore;
+  document.getElementById("phone-app-before").textContent = T().phone_app_before.replace("{version}", appBefore);
   document.documentElement.classList.toggle("newer-app", Boolean(newerApp));
 }
 
@@ -3270,11 +3325,19 @@ async function lookForNewerApp(mine) {
   try {
     const here = await (await fetch("/phone/app/version")).json();
     if (here.code > mine) { newerApp = here.name || String(here.code); namePhoneAppRow(); }
+    else if (here.before && here.before.code > mine && here.code === mine && appSince(2, 6)) { appBefore = here.before.name; namePhoneAppRow(); }
   } catch (e) { /* an older home gives out no app */ }
 }
 
 function phoneAppButton() {
-  if (newerApp) window.location.href = "/phone/app.apk"; else askPhoneApp("settings");
+  if (!newerApp) { askPhoneApp("settings"); return; }
+  askForApp("/phone/app.apk");
+  // Since 2.2 the app puts a new version on by itself; an older one only loads the file.
+  if (!appSince(2, 2)) document.getElementById("phone-app-hint").textContent = T().phone_app_loads;
+}
+
+function askForApp(file) {
+  window.location.href = file;
 }
 
 function askPhoneApp(what) {

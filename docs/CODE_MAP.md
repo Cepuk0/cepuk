@@ -1,7 +1,7 @@
 # Code map of Cepuk
 
 Written by a program from the sources; do not edit it by hand.
-Fingerprint of the sources: 054e26479aab
+Fingerprint of the sources: ed4bb95f5eed
 
 ## action_execution_runtime (99 lines)
 Runs a stored action set: checks that it may run, then does its actions one by one.
@@ -413,36 +413,47 @@ Used by: action_format_runtime, llm_runtime, main_impl, routes.chat_routes, smal
 - What is about to happen: «switch the computer off today at 23:00». `will_do(args, language)` — computer_control_runtime.py:353
 - What has happened, and for a planned switch-off how to take it back. `was_done(args, language)` — computer_control_runtime.py:358
 
-## computer_page_runtime (230 lines)
+## computer_page_runtime (287 lines)
 The page «Computers»: the other computers of the home as a phone sees them, each with its live screen (computer_screen_runtime.py).
 
 Used by: routes.computer_routes
 
-- `page(language, on_windows)` — computer_page_runtime.py:213
+- `page(language, on_windows)` — computer_page_runtime.py:266
 
-## computer_screen_runtime (426 lines)
+## computer_screen_runtime (603 lines)
 The screens of the other computers of the home, for the phone.
 
 Used by: routes.computer_routes
 
-- `is_key(key)` — computer_screen_runtime.py:71
-- The program is there. It hears whether somebody looks, and the code while nobody may yet or when it asks for one. `hello(key, name, new_code, state, address)` — computer_screen_runtime.py:85
-- So the program on the computer sees that this home has a newer one. `program_mark()` — computer_screen_runtime.py:116
-- The person at the computer has answered. The answer counts only for the question that stood there. `grant(key, asked, yes)` — computer_screen_runtime.py:138
-- Said at the computer: everybody may look on, nobody may press any more. `hold_all(key)` — computer_screen_runtime.py:157
-- What the device that looks has pressed since the last question. Waits for it, so that a press arrives at once. `deeds(key, wait)` — computer_screen_runtime.py:172
-- Whether to go on, and who controls or asks to. None: nobody knows this computer, or this is no picture. `take_picture(key, picture)` — computer_screen_runtime.py:195
-- Said at the computer itself: nobody may look any more. `forget_viewers(key)` — computer_screen_runtime.py:212
-- The device that knows the code of a computer may look at it from now on. Gives back its key, "" when the code is wrong. `pair(said, viewer, about)` — computer_screen_runtime.py:223
-- Those this device may look at. `computers(viewer)` — computer_screen_runtime.py:257
-- Says that this device looks, and gives the last picture. None: it may not. `look(viewer, computer)` — computer_screen_runtime.py:269
-- The device wants to press as well: the question comes up on the screen of the computer. `ask_control(viewer, computer)` — computer_screen_runtime.py:288
-- Only a device that may control and is looking right now: nobody presses on a screen without seeing it. `act(viewer, computer, said)` — computer_screen_runtime.py:320
-- One step of Cepuk itself on the computer, for the device that controls it, and what the program there says to it. `work(viewer, computer, said, wait)` — computer_screen_runtime.py:339
-- What the program on the computer answers to the step; kept until it is fetched and never written to the disk. `take_told(key, said)` — computer_screen_runtime.py:374
-- `stop(viewer, computer)` — computer_screen_runtime.py:387
-- This device gives its right back. A computer nobody may look at is forgotten; its program shows a code again. `leave(viewer, computer)` — computer_screen_runtime.py:399
-- A file for a double click: it fetches the program from this home and starts it. ``home`` has been checked by the caller. `starter(home)` — computer_screen_runtime.py:418
+- `is_key(key)` — computer_screen_runtime.py:78
+- The program is there. It hears whether somebody looks, and the code while nobody may yet or when it asks for one. `hello(key, name, new_code, state, address, kind, safe)` — computer_screen_runtime.py:92
+- So the program on the computer sees that this home has a newer one. `program_mark()` — computer_screen_runtime.py:124
+- The person at the computer has answered. The answer counts only for the question that stood there. `grant(key, asked, yes)` — computer_screen_runtime.py:146
+- Said at the computer: everybody may look on, nobody may press any more. `hold_all(key)` — computer_screen_runtime.py:165
+- For a program inside this Cepuk: whether to look after its screen now. `is_looked_at(key)` — computer_screen_runtime.py:180
+- Whether some device may look at this screen, or has been given a code for it. `is_known(key)` — computer_screen_runtime.py:186
+- What the device that looks has pressed since the last question. Waits for it, so that a press arrives at once. `deeds(key, wait)` — computer_screen_runtime.py:193
+- Whether to go on, and who controls or asks to. None: nobody knows this computer, or this is no picture. `take_picture(key, picture)` — computer_screen_runtime.py:216
+- Said at the computer itself: nobody may look any more. `forget_viewers(key)` — computer_screen_runtime.py:233
+- The device that knows the code of a computer may look at it from now on. Gives back its key, "" when the code is wrong. `pair(said, viewer, about)` — computer_screen_runtime.py:244
+- A device that stands on the map before anybody may look at it. ``ask`` is what it wants to hear the first time: a `offer(name, key, shown, kind, ask, prove, here, kept, safe)` — computer_screen_runtime.py:274
+- `withdraw(name)` — computer_screen_runtime.py:282
+- Those this device has no right to yet. `offers(viewer)` — computer_screen_runtime.py:287
+- (the key of the viewer, "") or ("", why not). Who can say what the device asks for is let in and may press there too. `prove(name, said, viewer, about)` — computer_screen_runtime.py:296
+- What the phone has to sign. ``first``: it has just proved itself and may leave its public key. `challenge(viewer)` — computer_screen_runtime.py:346
+- "" when the session is open. "prove": the key of the phone is another one now, the devices have to be asked again. `unlock(viewer, signature, public)` — computer_screen_runtime.py:358
+- For a program inside this Cepuk: the key of the phone that is looking right now. In the memory only. `viewer_key(key)` — computer_screen_runtime.py:395
+- A person wants the sleeping device to open its eyes; only one that may press there can say so. `wake(viewer, computer)` — computer_screen_runtime.py:402
+- For a program inside this Cepuk; asked once, answered once. `wants_waking(key)` — computer_screen_runtime.py:413
+- Those this device may look at. `computers(viewer)` — computer_screen_runtime.py:429
+- Says that this device looks, and gives the last picture. None: it may not. `look(viewer, computer)` — computer_screen_runtime.py:441
+- The device wants to press as well: the question comes up on the screen of the computer. `ask_control(viewer, computer)` — computer_screen_runtime.py:465
+- Only a device that may control and is looking right now: nobody presses on a screen without seeing it. `act(viewer, computer, said)` — computer_screen_runtime.py:497
+- One step of Cepuk itself on the computer, for the device that controls it, and what the program there says to it. `work(viewer, computer, said, wait)` — computer_screen_runtime.py:516
+- What the program on the computer answers to the step; kept until it is fetched and never written to the disk. `take_told(key, said)` — computer_screen_runtime.py:551
+- `stop(viewer, computer)` — computer_screen_runtime.py:564
+- This device gives its right back. A computer nobody may look at is forgotten; its program shows a code again. `leave(viewer, computer)` — computer_screen_runtime.py:576
+- A file for a double click: it fetches the program from this home and starts it. ``home`` has been checked by the caller. `starter(home)` — computer_screen_runtime.py:595
 
 ## computer_system_runtime (326 lines)
 The commands of Windows, macOS and Linux behind computer_control_runtime.
@@ -895,18 +906,18 @@ Used by: main_impl
 
 - `register_main_routes(app)` — main_route_registration_runtime.py:11
 
-## main_time_runtime (324 lines)
+## main_time_runtime (338 lines)
 Answers the time, the date and the day of the week, and updates the summary of a talk later.
 
 Used by: chat_conversation_router_runtime, chat_deterministic_runtime, chat_exec_runtime, chat_llm_runtime, chat_multi_request_runtime, chat_plan_runtime, main_impl, plan_answer_runtime, routes.chat_routes, routes.upload_routes, shopping_list_runtime, weather_runtime
 
-- Remember the session-summary update to run after the reply, not inside it. `defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, context_path)` — main_time_runtime.py:31
-- `pending_session_summary_updates()` — main_time_runtime.py:42
-- Run the remembered updates. Called after a reply, outside the fast path. `flush_pending_session_summary_updates(exclude)` — main_time_runtime.py:57
-- Start the background worker that runs the remembered updates, once. `start_session_summary_worker()` — main_time_runtime.py:73
-- Stop the worker, wait for it, and empty the queue so nothing leaks into the next test. `stop_session_summary_worker()` — main_time_runtime.py:86
-- The remembered updates after an upload: the words of the clip are asked about at once, so these leave the model to that answer. `flush_pending_behind_the_talk()` — main_time_runtime.py:117
-- Handle natural language time question before normal user episode write. `handle_natural_time_question()` — main_time_runtime.py:279
+- Remember the session-summary update to run after the reply, not inside it. `defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, context_path, words_follow)` — main_time_runtime.py:34
+- `pending_session_summary_updates()` — main_time_runtime.py:51
+- Run the remembered updates. Called after a reply, outside the fast path. `flush_pending_session_summary_updates(exclude)` — main_time_runtime.py:66
+- Start the background worker that runs the remembered updates, once. `start_session_summary_worker()` — main_time_runtime.py:82
+- Stop the worker, wait for it, and empty the queue so nothing leaks into the next test. `stop_session_summary_worker()` — main_time_runtime.py:95
+- The remembered updates after an upload: the words of the clip are asked about at once, so these leave the model to that answer. `flush_pending_behind_the_talk()` — main_time_runtime.py:126
+- Handle natural language time question before normal user episode write. `handle_natural_time_question()` — main_time_runtime.py:293
 
 ## memory.commands (101 lines)
 Write and delete the notes Cepuk keeps about a person (`semantic_notes`).
@@ -1109,7 +1120,7 @@ Used by: mesh_board_runtime, mesh_chat_runtime, mesh_exchange_runtime, mesh_poli
 - The owner's no: the card stays at home in rejected/, the reason goes into the journal. `reject_card(project, card_id, reason)` — mesh_card_runtime.py:569
 - The whole card and the question whether to send it, in the language of the talk. `format_proposal_for_owner(card, language)` — mesh_card_runtime.py:641
 
-## mesh_chat_runtime (839 lines)
+## mesh_chat_runtime (841 lines)
 Cards of experience in the chat: the owner tells a case and answers the question about it.
 
 Used by: routes.chat_routes
@@ -1122,9 +1133,9 @@ Used by: routes.chat_routes
 - Did Cepuk ask about a card in his last answer. `asked_in(last_answer)` — mesh_chat_runtime.py:460
 - The short way without the model: a card waits and the owner answered yes or no. `pending_card_answer(text, project, language, asked_just_now)` — mesh_chat_runtime.py:466
 - One answer of the skill mesh_card: the whole card with its question, or what the yes or no did. `handle_mesh_card_decision(slots, text, project, user_id, session_id, cpath, language)` — mesh_chat_runtime.py:490
-- Did the owner repeat one of the two offered answers, in any of the languages. `answer_to_choice_question(text)` — mesh_chat_runtime.py:517
-- The answer to "how is Mesh doing?" in four to six whole sentences. `mesh_report_text(project, question, language)` — mesh_chat_runtime.py:797
-- The skill mesh_report: what came from other homes, what is in the quarantine, on and off. `handle_mesh_report(slots, text, project, user_id, session_id, cpath, language)` — mesh_chat_runtime.py:819
+- Did the owner repeat one of the two offered answers, in any of the languages. `answer_to_choice_question(text)` — mesh_chat_runtime.py:519
+- The answer to "how is Mesh doing?" in four to six whole sentences. `mesh_report_text(project, question, language)` — mesh_chat_runtime.py:799
+- The skill mesh_report: what came from other homes, what is in the quarantine, on and off. `handle_mesh_report(slots, text, project, user_id, session_id, cpath, language)` — mesh_chat_runtime.py:821
 
 ## mesh_exchange_runtime (214 lines)
 The calm hourly exchange of cards with other homes.
@@ -1350,21 +1361,21 @@ Used by: computer_control_runtime, main_impl, phone_page_runtime, routes.compute
 - Shut it without a word about the next start. `stop_phone_door()` — phone_access_runtime.py:361
 - At the start of the program. The start does not wait for it. `start_phone_door()` — phone_access_runtime.py:369
 
-## phone_app_runtime (178 lines)
+## phone_app_runtime (188 lines)
 The app for Android phones: every home gives it out itself, and one touch connects it to exactly this Cepuk.
 
 Used by: phone_page_runtime, routes.computer_routes, routes.phone_help_routes, routes.phone_routes
 
-- Notes the phone and tells whether the helper may work there. It is a switch of the home, no lock: what a phone may `helper_allowed(said, address)` — phone_app_runtime.py:77
-- The id of the phone whose app asks from there, "" when it cannot be told: a browser on the same phone is no app. `known_at(address, agent)` — phone_app_runtime.py:102
-- `phones()` — phone_app_runtime.py:111
-- Switches the helper of one phone on or off; without ``helper`` the phone leaves the list. `change(key, helper)` — phone_app_runtime.py:115
-- `there()` — phone_app_runtime.py:131
-- What lies here to be given out: {"code": 11, "name": "1.1"}, or nothing. `version()` — phone_app_runtime.py:135
-- `is_android(agent)` — phone_app_runtime.py:144
-- Opens the app and nothing else: without the app the browser stays where it is. `link(home, code)` — phone_app_runtime.py:148
-- The two buttons. ``join`` is the address of the second one; "" when a script puts it there. `steps(language, join)` — phone_app_runtime.py:159
-- For a phone that may look at this Cepuk already. `page(language, agent, home, open_to_all)` — phone_app_runtime.py:166
+- Notes the phone and tells whether the helper may work there. It is a switch of the home, no lock: what a phone may `helper_allowed(said, address)` — phone_app_runtime.py:78
+- The id of the phone whose app asks from there, "" when it cannot be told: a browser on the same phone is no app. `known_at(address, agent)` — phone_app_runtime.py:103
+- `phones()` — phone_app_runtime.py:112
+- Switches the helper of one phone on or off; without ``helper`` the phone leaves the list. `change(key, helper)` — phone_app_runtime.py:116
+- `there()` — phone_app_runtime.py:132
+- What lies here to be given out: {"code": 11, "name": "1.1"}, or nothing. `version()` — phone_app_runtime.py:136
+- `is_android(agent)` — phone_app_runtime.py:151
+- Opens the app and nothing else: without the app the browser stays where it is. `link(home, code)` — phone_app_runtime.py:155
+- The two buttons. ``join`` is the address of the second one; "" when a script puts it there. `steps(language, join)` — phone_app_runtime.py:166
+- For a phone that may look at this Cepuk already. `page(language, agent, home, open_to_all)` — phone_app_runtime.py:173
 
 ## phone_files_runtime (103 lines)
 Big files from the phone of a person: a video comes in small pieces, for hours and over broken lines, and is put together here.
@@ -1374,21 +1385,21 @@ Used by: routes.phone_help_routes
 - How much of this file is here already. `arrived(mark, whole)` — phone_files_runtime.py:50
 - One piece, also a broken one: what came counts. A piece that does not follow what is here changes nothing. `take(mark, name, at, whole, data, user)` — phone_files_runtime.py:61
 
-## phone_help_runtime (967 lines)
+## phone_help_runtime (1026 lines)
 Cepuk works on the phone of the person: the app there tells what stands on the screen, as text, and gets one step back.
 
 Used by: chat_jobs_runtime, llm_runtime, mesh_chat_runtime, routes.chat_routes, routes.phone_help_routes, skills_registry_runtime, small_model_runtime, stt_runtime
 
-- Whether the message that is being answered came from the Cepuk app of a phone, which can do the work. `lend(phone, user, computer)` — phone_help_runtime.py:165
-- `lent()` — phone_help_runtime.py:179
-- `computer_open()` — phone_help_runtime.py:183
-- `beside_the_message()` — phone_help_runtime.py:187
-- The skill ``phone``: what is said to the person, the task the app begins with, and whether Cepuk itself shall be quiet or go. `begin(slots, message, language)` — phone_help_runtime.py:206
-- `told(app, parts)` — phone_help_runtime.py:272
-- The phone sends its screen and, if it was asked, the answer of the person. Back comes the one next step. `step(asked)` — phone_help_runtime.py:377
-- `stop(name)` — phone_help_runtime.py:628
-- Stop in the middle: asked later what was done there, Cepuk has to know how far it went. `stopped_by_the_person(name)` — phone_help_runtime.py:633
-- The screen could not be reached or may not be touched. Kept in the talk, or the wish before it counts as done (31.12.). `came_to_nothing(asked)` — phone_help_runtime.py:645
+- Whether the message that is being answered came from the Cepuk app of a phone, which can do the work. `lend(phone, user, computer)` — phone_help_runtime.py:183
+- `lent()` — phone_help_runtime.py:197
+- `computer_open()` — phone_help_runtime.py:201
+- `beside_the_message()` — phone_help_runtime.py:205
+- The skill ``phone``: what is said to the person, the task the app begins with, and whether Cepuk itself shall be quiet or go. `begin(slots, message, language)` — phone_help_runtime.py:224
+- `told(app, parts)` — phone_help_runtime.py:290
+- The phone sends its screen and, if it was asked, the answer of the person. Back comes the one next step. `step(asked)` — phone_help_runtime.py:404
+- `stop(name)` — phone_help_runtime.py:678
+- Stop in the middle: asked later what was done there, Cepuk has to know how far it went. `stopped_by_the_person(name)` — phone_help_runtime.py:683
+- The screen could not be reached or may not be touched. Kept in the talk, or the wish before it counts as done (31.12.). `came_to_nothing(asked)` — phone_help_runtime.py:695
 
 ## phone_page_runtime (259 lines)
 The two pages of the phones: the one on the screen of the computer, with the code and the list of the devices, and the one a phone sees that has no key yet; and what Cepuk says about it in the chat.
@@ -1606,18 +1617,18 @@ Used by: main_route_registration_runtime
 - What the settings show for removing Cepuk: the two ways and the command to start. `uninstall_info(lang)` — routes/basic_routes.py:345
 - `register_basic_routes(app_obj)` — routes/basic_routes.py:382
 
-## routes.brand_routes (153 lines)
+## routes.brand_routes (158 lines)
 The brand files of Cepuk and the HTTP types they are served with.
 
 Used by: main_route_registration_runtime
 
-- Type of a brand file by its extension; None for any other extension. `brand_content_type(name)` — routes/brand_routes.py:71
-- The directory the brand files are served from. `brand_page_root()` — routes/brand_routes.py:76
-- The directory the interface sounds are served from. `brand_sounds_root()` — routes/brand_routes.py:81
-- Resolve a brand name inside `root`; anything outside it is not a brand file. `brand_file(root, name)` — routes/brand_routes.py:86
-- Bytes of a brand file with the type of its extension, header exactly the mapped type. `brand_response(root, name, request)` — routes/brand_routes.py:100
-- The intro page as it is served: local font only, no absolute address, a link home. `intro_html(text)` — routes/brand_routes.py:117
-- `register_brand_routes(app_obj)` — routes/brand_routes.py:127
+- Type of a brand file by its extension; None for any other extension. `brand_content_type(name)` — routes/brand_routes.py:76
+- The directory the brand files are served from. `brand_page_root()` — routes/brand_routes.py:81
+- The directory the interface sounds are served from. `brand_sounds_root()` — routes/brand_routes.py:86
+- Resolve a brand name inside `root`; anything outside it is not a brand file. `brand_file(root, name)` — routes/brand_routes.py:91
+- Bytes of a brand file with the type of its extension, header exactly the mapped type. `brand_response(root, name, request)` — routes/brand_routes.py:105
+- The intro page as it is served: local font only, no absolute address, a link home. `intro_html(text)` — routes/brand_routes.py:122
+- `register_brand_routes(app_obj)` — routes/brand_routes.py:132
 
 ## routes.chat_jobs_routes (44 lines)
 Long answers as jobs: the page starts one and asks for its progress.
@@ -1637,24 +1648,24 @@ Used by: main_route_registration_runtime
 - `incoming(request, project)` — routes/chat_messages_routes.py:24
 - `register_chat_messages_routes(app_obj)` — routes/chat_messages_routes.py:31
 
-## routes.chat_routes (1411 lines)
+## routes.chat_routes (1412 lines)
 The road of one chat message: what was meant, which part of Cepuk answers, and what the person gets back.
 
 Used by: main_route_registration_runtime
 
 - One model call that decides which skill answers a wording the rules cannot settle. `understanding_answer(decision_text, project, user_id, session_id, cpath, language, command_ctx, stored_msg, left_to_us)` — routes/chat_routes.py:750
-- The non-command path of the conversation router: a message that is not a `model_conversation(raw_msg, project, user_id, session_id, cpath, app_obj, semantic_writeback, req_debug, ui_language, asked_to_act, done_already)` — routes/chat_routes.py:1025
-- A question about a file path is thought through, never run: name the file and the next step, `meta_answer(decision_text, project, user_id, session_id, cpath, language, stored_msg)` — routes/chat_routes.py:1050
-- `register_chat_routes(app_obj, stats_for, semantic_writeback)` — routes/chat_routes.py:1083
+- The non-command path of the conversation router: a message that is not a `model_conversation(raw_msg, project, user_id, session_id, cpath, app_obj, semantic_writeback, req_debug, ui_language, asked_to_act, done_already)` — routes/chat_routes.py:1026
+- A question about a file path is thought through, never run: name the file and the next step, `meta_answer(decision_text, project, user_id, session_id, cpath, language, stored_msg)` — routes/chat_routes.py:1051
+- `register_chat_routes(app_obj, stats_for, semantic_writeback)` — routes/chat_routes.py:1084
 
-## routes.computer_routes (161 lines)
+## routes.computer_routes (193 lines)
 Another computer of the home shows its screen to a phone (computer_screen_runtime.py): what its program asks for under /computer/, and the page of the phone under /computers.
 
 Used by: main_route_registration_runtime
 
-- `register_computer_routes(app)` — routes/computer_routes.py:52
+- `register_computer_routes(app)` — routes/computer_routes.py:57
 
-## routes.files_routes (108 lines)
+## routes.files_routes (114 lines)
 Hands a file of the person to the browser, which saves it like any other download or shows it when it is a page, and starts a program in the closed Python.
 
 Used by: main_route_registration_runtime
@@ -1663,8 +1674,8 @@ Used by: main_route_registration_runtime
 - `keep_for_a_page(asked)` — routes/files_routes.py:76
 - `same_for_a_page(asked)` — routes/files_routes.py:83
 - `run_for_a_page(asked)` — routes/files_routes.py:88
-- `download_file(request, path, project, show)` — routes/files_routes.py:94
-- `register_files_routes(app)` — routes/files_routes.py:107
+- `download_file(request, path, project, show)` — routes/files_routes.py:97
+- `register_files_routes(app)` — routes/files_routes.py:113
 
 ## routes.floating_icon_routes (49 lines)
 The switch for the icon on top of the screen, in the settings behind the gear.
@@ -1716,7 +1727,7 @@ Used by: main_route_registration_runtime
 
 - `register_phone_help_routes(app)` — routes/phone_help_routes.py:19
 
-## routes.phone_routes (80 lines)
+## routes.phone_routes (86 lines)
 The page with the code for a phone.
 
 Used by: main_route_registration_runtime
@@ -1863,19 +1874,19 @@ Used by: action_status_runtime, chat_conversation_router_runtime, chat_multi_req
 - Answer a chat message about the shopping list, or None if it is not about it. `handle_shopping_request(raw_msg, project, user_id, session_id, cpath, llm_call, show_list)` — shopping_list_runtime.py:1216
 - Apply the answer of a pending row of the list code. `apply_shopping_confirmation(project, user_id, answer, session_id, language, llm_call)` — shopping_list_runtime.py:1322
 
-## skills_registry_runtime (1052 lines)
+## skills_registry_runtime (1055 lines)
 The skills registry as data + one model-based understanding of a message.
 
 Used by: context_runtime, llm_runtime, mesh_chat_runtime, plugin_runtime, prompt_start_runtime, routes.chat_routes, weather_runtime
 
-- Put the skills the plugins contribute into the registry: the core entries are the `sync_plugin_skills(skills)` — skills_registry_runtime.py:584
-- The real callable behind a skill entry — registration proven by resolution. `skill_executor(name)` — skills_registry_runtime.py:601
-- The skills this home really has now. An entry may name in ``needs`` a check of what it `available_skills()` — skills_registry_runtime.py:636
-- True when the message names one of these skills by a WHOLE word of its name or `names_a_skill(text, names)` — skills_registry_runtime.py:700
-- What every such prompt begins with, whatever the message: the registry in human words. `understanding_rules()` — skills_registry_runtime.py:769
-- The model maps a message onto registry skills and slots; it gets one re-ask. `understand(text, context, llm_call, budget_seconds, language)` — skills_registry_runtime.py:959
-- The skills of this home in human words, one after another; `names` limits which. `skill_labels(language, names)` — skills_registry_runtime.py:1036
-- The «what can I do» line, built from the registry on every call — add an `skill_hint(language)` — skills_registry_runtime.py:1043
+- Put the skills the plugins contribute into the registry: the core entries are the `sync_plugin_skills(skills)` — skills_registry_runtime.py:585
+- The real callable behind a skill entry — registration proven by resolution. `skill_executor(name)` — skills_registry_runtime.py:602
+- The skills this home really has now. An entry may name in ``needs`` a check of what it `available_skills()` — skills_registry_runtime.py:637
+- True when the message names one of these skills by a WHOLE word of its name or `names_a_skill(text, names)` — skills_registry_runtime.py:701
+- What every such prompt begins with, whatever the message: the registry in human words. `understanding_rules()` — skills_registry_runtime.py:770
+- The model maps a message onto registry skills and slots; it gets one re-ask. `understand(text, context, llm_call, budget_seconds, language)` — skills_registry_runtime.py:962
+- The skills of this home in human words, one after another; `names` limits which. `skill_labels(language, names)` — skills_registry_runtime.py:1039
+- The «what can I do» line, built from the registry on every call — add an `skill_hint(language)` — skills_registry_runtime.py:1046
 
 ## skills_runtime (144 lines)
 Finds the skill folder that fits a message and gives its instructions to the model.
@@ -1887,21 +1898,21 @@ Used by: context_runtime
 - `select_skill(message)` — skills_runtime.py:117
 - `skill_context(skill)` — skills_runtime.py:137
 
-## small_model_runtime (382 lines)
+## small_model_runtime (383 lines)
 Short instructions for a computer without a graphics card.
 
 Used by: chat_llm_runtime, chat_phase_runtime, context_runtime, foundation_runtime, llm_runtime, memory_request_runtime, phone_help_runtime, program_book_chat_runtime, prompt_start_runtime, routes.chat_routes, skills_registry_runtime, speed_journal_runtime, trash_runtime, workshop_runtime, workshop_tool_runtime
 
 - Whether Cepuk runs on the processor alone; every other computer keeps the full texts. `active()` — small_model_runtime.py:35
-- The plan for «throw a.zip away», when the message is nothing but that and names every file. `files_to_delete(decisions, message)` — small_model_runtime.py:180
-- The short text about choosing a skill; the same for every message. `understanding_rules(skills)` — small_model_runtime.py:215
-- The form (JSON schema) Ollama holds the choice of a skill to. The model still chooses alone; `answer_form(skills)` — small_model_runtime.py:256
-- `about_a_phone_form()` — small_model_runtime.py:283
-- The one question more, before an answer about the way in for phones. `about_a_phone(prompt, message)` — small_model_runtime.py:287
-- What is said about this one message, after the rules. `understanding_message(text, context, file_came_along)` — small_model_runtime.py:294
-- What stands first in every conversation, the same for every message. `talk_start()` — small_model_runtime.py:367
-- `model_line()` — small_model_runtime.py:375
-- `time_line(clock, weekday)` — small_model_runtime.py:381
+- The plan for «throw a.zip away», when the message is nothing but that and names every file. `files_to_delete(decisions, message)` — small_model_runtime.py:181
+- The short text about choosing a skill; the same for every message. `understanding_rules(skills)` — small_model_runtime.py:216
+- The form (JSON schema) Ollama holds the choice of a skill to. The model still chooses alone; `answer_form(skills)` — small_model_runtime.py:257
+- `about_a_phone_form()` — small_model_runtime.py:284
+- The one question more, before an answer about the way in for phones. `about_a_phone(prompt, message)` — small_model_runtime.py:288
+- What is said about this one message, after the rules. `understanding_message(text, context, file_came_along)` — small_model_runtime.py:295
+- What stands first in every conversation, the same for every message. `talk_start()` — small_model_runtime.py:368
+- `model_line()` — small_model_runtime.py:376
+- `time_line(clock, weekday)` — small_model_runtime.py:382
 
 ## speed_journal_runtime (516 lines)
 Remembers how long every answer took and what the time was spent on, never the words themselves.
@@ -2106,18 +2117,18 @@ Used by: action_format_runtime, sandbox_policy_runtime, thinking_loop_runtime
 - Risky work (foreign code, downloads, checks) in a throwaway isolated place; only text comes `run_risk_work(project, argv, timeout)` — trust_policy_runtime.py:313
 - The platform, whether anything can confine a process, and ONLY what was really found: `isolation_state()` — trust_policy_runtime.py:373
 
-## tts_runtime (252 lines)
+## tts_runtime (263 lines)
 Text-to-speech for chat answers: agent-core only calls the host OpenAI-compatible speech server over HTTP.
 
 Used by: attachments_runtime, chat_honesty_runtime, context_runtime, llm_runtime, main_time_runtime, phone_help_runtime, routes.tts_routes, voice_fillers_runtime, weather_runtime
 
-- The text of an answer with only words left: letters, digits, spaces and the punctuation of a `words_only(text)` — tts_runtime.py:36
-- Drop markdown code blocks and inline code, keep only the words of each block, collapse `clean_text(text)` — tts_runtime.py:48
-- The script that dominates the text decides the voice: more Cyrillic than Latin letters -> ru, `guess_language(text)` — tts_runtime.py:108
-- Text cut into sentences: sentence-ending punctuation, also when the next sentence starts right after it `split_sentences(text)` — tts_runtime.py:115
-- Every sentence is read aloud in its own request, so every group is one sentence and the speech `sentence_groups(text)` — tts_runtime.py:146
-- `synthesize_mixed(text)` — tts_runtime.py:174
-- `synthesize(text, language)` — tts_runtime.py:222
+- The text of an answer with only words left: letters, digits, spaces and the punctuation of a `words_only(text)` — tts_runtime.py:46
+- Drop markdown code blocks and inline code, keep only the words of each block, collapse `clean_text(text)` — tts_runtime.py:59
+- The script that dominates the text decides the voice: more Cyrillic than Latin letters -> ru, `guess_language(text)` — tts_runtime.py:119
+- Text cut into sentences: sentence-ending punctuation, also when the next sentence starts right after it `split_sentences(text)` — tts_runtime.py:126
+- Every sentence is read aloud in its own request, so every group is one sentence and the speech `sentence_groups(text)` — tts_runtime.py:157
+- `synthesize_mixed(text)` — tts_runtime.py:185
+- `synthesize(text, language)` — tts_runtime.py:233
 
 ## uninstall_runtime (439 lines)
 Removes Cepuk from this computer.

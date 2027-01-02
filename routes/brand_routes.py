@@ -58,6 +58,11 @@ BRAND_TYPES = {
     # splash.js is the shared splash module of the chat and the home page, served from web/brand
     ".js": "application/javascript",
     ".webmanifest": "application/manifest+json",
+    # the little listener for the word «Cepuk» (web/brand/wake)
+    ".mjs": "application/javascript",
+    ".wasm": "application/wasm",
+    ".onnx": "application/octet-stream",
+    ".json": "application/json",
 }
 
 # The page must live locally: an absolute address is not allowed in what we serve.

@@ -30,4 +30,33 @@
 <string name="far_paused">On %1$s showing the screen is paused.</string>
 <string name="far_away">I have lost the connection to %1$s.</string>
 <string name="far_slow">%1$s does not answer me right now. The program in front there may be stuck.</string>
+<string name="pause_call">Paused: you are on the phone. I am silent and wait.</string>
+<string name="pause_over">The call is over. I am here again.</string>
+<string name="renew">Update the app</string>
+<string name="renew_may">Android wants to know once whether Cepuk may install its own updates. Allow it and go back; then it goes on by itself.</string>
+<string name="renew_allow">Allow</string>
+<string name="renew_gets">Getting the new version…</string>
+<string name="renew_not">The update did not work. The version you have stays and works on.</string>
+<string name="renew_same">You have the newest version already.</string>
+<string name="renew_left">Not updated. Everything stays as it was.</string>
+<string name="renew_done">Cepuk is updated to %1$s</string>
+<string name="renew_open">Tap to open it again</string>
+<string name="lid">Cartoon on the tablet</string><string name="lid_off">Take the lid away</string><string name="lid_not">The permission to show over other apps is missing.</string><string name="paste">Paste</string><string name="renew_stop">Cancel</string>
+<string name="renew_ready">Version %1$s is here</string>
+<string name="renew_ask">You have %1$s now. Update? The address, the access and the settings stay. You can go back afterwards.</string>
+<string name="renew_yes">Yes, update</string>
+<string name="renew_well">The fetched file is deleted already. All well? You can have the previous version back later too: “Settings”, “Access”.</string>
+<string name="renew_fine">All well</string>
+<string name="renew_back">Previous version</string>
+<string name="renew_back_ready">The previous version %1$s is here</string>
+<string name="renew_back_ask">You have %1$s now. Go back to the previous one? The address, the access and the settings stay.</string>
+<string name="renew_back_yes">Yes, go back</string>
+<string name="renew_back_done">The previous version is back. I offer the next update when it comes out.</string>
+<string name="renew_back_title">Back to version %1$s</string>
+  <string name="net_first">connect</string>
+  <string name="lock_title">Your devices at home</string>
+  <string name="lock_why">Your finger or PIN opens the devices of your home.</string>
+  <string name="net_all_safe">All ways are encrypted</string>
+  <string name="net_some_open">Orange: not encrypted, only inside your home</string>
+  <string name="net_house_safe">home network, protected</string>
 </resources>

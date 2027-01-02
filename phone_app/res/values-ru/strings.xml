@@ -30,4 +30,33 @@
 <string name="far_paused">На %1$s показ экрана остановлен.</string>
 <string name="far_away">Связь с %1$s пропала.</string>
 <string name="far_slow">%1$s сейчас не отвечает. Возможно, там зависла программа.</string>
+<string name="pause_call">Пауза: идёт звонок. Молчу и жду.</string>
+<string name="pause_over">Звонок закончился. Я снова здесь.</string>
+<string name="renew">Обновить приложение</string>
+<string name="renew_may">Android один раз спросит, можно ли Cepuk ставить свои обновления. Разреши и вернись назад, дальше всё пойдёт само.</string>
+<string name="renew_allow">Разрешить</string>
+<string name="renew_gets">Загружаю новую версию…</string>
+<string name="renew_not">Обновить не получилось. Твоя версия осталась и работает дальше.</string>
+<string name="renew_same">У тебя уже самая новая версия.</string>
+<string name="renew_left">Не обновлено. Всё осталось как было.</string>
+<string name="renew_done">Cepuk обновлён до версии %1$s</string>
+<string name="renew_open">Нажми, чтобы открыть снова</string>
+<string name="lid">Мультик на планшете</string><string name="lid_off">Убрать крышку</string><string name="lid_not">Нет разрешения «Поверх других приложений».</string><string name="paste">Вставить</string><string name="renew_stop">Отмена</string>
+<string name="renew_ready">Версия %1$s загружена</string>
+<string name="renew_ask">Сейчас стоит %1$s. Обновить? Адрес, вход и настройки останутся. Потом можно будет вернуться.</string>
+<string name="renew_yes">Да, обновить</string>
+<string name="renew_well">Загруженный файл уже удалён. Всё хорошо? Вернуть прежнюю версию можно и позже: «Настройки», «Доступ».</string>
+<string name="renew_fine">Всё хорошо</string>
+<string name="renew_back">Вернуть прежнюю</string>
+<string name="renew_back_ready">Прежняя версия %1$s загружена</string>
+<string name="renew_back_ask">Сейчас стоит %1$s. Вернуть прежнюю? Адрес, вход и настройки останутся.</string>
+<string name="renew_back_yes">Да, вернуть</string>
+<string name="renew_back_done">Прежняя версия снова на месте. Следующее обновление предложу, когда оно выйдет.</string>
+<string name="renew_back_title">Снова версия %1$s</string>
+  <string name="net_first">подключить</string>
+  <string name="lock_title">Твои устройства дома</string>
+  <string name="lock_why">Отпечаток или PIN открывает устройства дома.</string>
+  <string name="net_all_safe">Все пути зашифрованы</string>
+  <string name="net_some_open">Оранжевый: без шифрования, только внутри дома</string>
+  <string name="net_house_safe">домашняя сеть, защищена</string>
 </resources>

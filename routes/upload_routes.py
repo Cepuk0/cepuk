@@ -32,7 +32,7 @@ def _retryable_error(error) -> bool:
 def _defer_upload_summary(project, session_id, user_id, context_path, background):
     # The answer is formed without waiting for the summary work; the update stays the
     # same work, remembered here and run after the response (the fast-answer pattern).
-    defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, context_path)
+    defer_session_summary_update(update_session_summary_if_needed, project, session_id, user_id, context_path, words_follow=background is not None)
     if background is not None:
         background.add_task(flush_pending_behind_the_talk)
     else:

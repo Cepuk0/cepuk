@@ -9,6 +9,7 @@ remembered and written after the reply has been formed, never in the path that f
 import os
 import re
 import threading
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -26,14 +27,22 @@ _WORKER_STARTED = False
 _WORKER_THREAD = None
 # The window that lets a burst of defers for the same conversation settle into one entry.
 _SETTLE_SECONDS = 0.15
+_WORDS_FOLLOW_SECONDS = 4.0   # after an upload: longer than a phone needs to send the words of the clip
+_HOLD_UNTIL = 0.0
 
 
 def defer_session_summary_update(update_session_summary_if_needed, project, session_id,
-                                 user_id, context_path) -> None:
-    """Remember the session-summary update to run after the reply, not inside it."""
+                                 user_id, context_path, words_follow: bool = False) -> None:
+    """Remember the session-summary update to run after the reply, not inside it.
+
+    `words_follow`: a clip was just heard and its words arrive as a message of their own in a moment. Work begun
+    in that gap would keep the model busy exactly when the person asks, so the worker holds back for it."""
+    global _HOLD_UNTIL
     if update_session_summary_if_needed is None:
         return
     key = (project, session_id, user_id, context_path)
+    if words_follow:
+        _HOLD_UNTIL = time.monotonic() + _WORDS_FOLLOW_SECONDS
     with _PENDING_LOCK:
         _PENDING_SUMMARY_UPDATES[key] = update_session_summary_if_needed
     _QUEUE_EVENT.set()
@@ -115,7 +124,10 @@ def _run_in_background(update, key) -> None:
 
 
 def flush_pending_behind_the_talk() -> None:
-    """The remembered updates after an upload: the words of the clip are asked about at once, so these leave the model to that answer."""
+    """The remembered updates after an upload: the words of the clip are asked about at once, so these leave the model to that answer.
+    A running worker takes them itself once the words had their moment."""
+    if _WORKER_STARTED:
+        return
     while (item := _take_pending_item()) is not None:
         _run_in_background(*item)
 
@@ -127,6 +139,8 @@ def _summary_worker_loop() -> None:
             break
         # The last defers for a conversation wins: a burst settles before the worker takes it.
         _WORKER_STOP.wait(_SETTLE_SECONDS)
+        while not _WORKER_STOP.is_set() and (left := _HOLD_UNTIL - time.monotonic()) > 0:
+            _WORKER_STOP.wait(left)
         while True:
             item = _take_pending_item()
             if item is None:

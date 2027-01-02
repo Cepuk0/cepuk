@@ -46,6 +46,9 @@ body.revealing .lamp-wrap { animation: cepuk-lamp-reveal 1.7s ease both; }
   if (mode === "off") return;
   // automation switch: a page opened with ?splash=0 never shows the film and is not marked as shown
   if (/[?&]splash=0/.test(location.search)) return;
+  // An old tablet hangs for good while it draws the film (Galaxy Note Pro, 2 GB, 4 million points): it goes straight in.
+  const points = screen.width * screen.height * devicePixelRatio * devicePixelRatio, cores = navigator.hardwareConcurrency || 8;
+  if (/arm/i.test(navigator.platform) && (navigator.deviceMemory <= 2 || cores <= 4 && points > 3e6)) return;
   if (mode !== "always" && tabShown()) return;
   try { sessionStorage.setItem("splash_shown", "1"); } catch (e) { /* private mode: play anyway */ }
 

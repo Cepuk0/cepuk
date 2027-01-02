@@ -90,6 +90,9 @@ def run_for_a_page(asked: Dict[str, Any] = Depends(_asked_by_a_page)):
                                                str(asked.get("program")), str(asked.get("data")), str(asked.get("language"))))
 
 
+_PICTURES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+
+
 @router.get("/v1/files/download")
 def download_file(request: Request, path: str = "", project: str = DEFAULT_PROJECT, show: bool = False):
     file = _file(project, path)
@@ -100,6 +103,9 @@ def download_file(request: Request, path: str = "", project: str = DEFAULT_PROJE
         return HTMLResponse(made_pages_runtime.shown(file, path, language), headers={
             "Content-Security-Policy": f"{_ALONE}; connect-src {host}{made_pages_runtime.ADDRESS}", "Referrer-Policy": "no-referrer",
             "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+    picture = _PICTURES.get(file.suffix.lower()) if show else None
+    if picture:  # seen in the talk and opened large; anything else is only saved
+        return FileResponse(file, media_type=picture, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
     return FileResponse(file, filename=file.name, media_type="application/octet-stream",
                         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
 

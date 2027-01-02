@@ -176,7 +176,10 @@ Bevor er etwas sendet, kauft oder löscht, fragt er; Passwörter und Codes aus N
 **Der Bildschirm eines Windows-Computers.** Einstellungen, „Zugriff“, „Geräte und Verbindung“, „Computer hinzufügen“. Das Programm zeigt
 dort einen Code. Ansehen und Steuern sind zwei Rechte: Für das zweite drückt jemand an diesem Computer „Erlauben“. Man sieht dort
 immer, wenn jemand zuschaut, daneben steht „Stopp“. Fenster des Administrators und der Sperrbildschirm bleiben bei euch.
-Zweimal schnell auf das runde Zeichen tippen öffnet die Karte eurer Geräte.
+Zweimal schnell auf das runde Zeichen tippen öffnet die Karte eurer Geräte, dreimal den Chat.
+
+**Die App erneuern.** Tippt in den Einstellungen der App auf „App erneuern“. Sie lädt die neue Version von eurem Cepuk, fragt vor dem
+Tausch und hebt die alte auf: Zurück geht es an derselben Stelle. Anmeldung und Einstellungen bleiben.
 
 **Eine Datei schicken.** Wählt in der Galerie oder einer anderen App „Teilen“, „Cepuk“. Das Handy könnt ihr weglegen: Die Datei geht in Teilen
 zu eurem Computer und macht nach einer Unterbrechung von selbst weiter. Steht da „Ist bei Cepuk“, tippt auf die Nachricht: Der Chat öffnet

@@ -41,6 +41,10 @@ class Voice {
         return all;
     }
 
+    private volatile long soundedAt;
+    /** Its own voice, or the end of it, is in the air. */
+    synchronized boolean sounding() { return sounds != null || System.currentTimeMillis() - soundedAt < 1500; }
+
     synchronized void quiet() { turn++; if (sounds != null) { try { sounds.stop(); } catch (IllegalStateException e) { /* not begun */ } sounds.release(); sounds = null; } }
 
     /** after: what happens when all was said; not called when it was cut off. */
@@ -85,6 +89,6 @@ class Voice {
             if (reads != null) reads.reads(text, piece.from, piece.to, one.getDuration());
             synchronized (ended) { while (!over[0] && mine == turn) ended.wait(200); }
         } catch (java.io.IOException | IllegalStateException e) { /* this sentence stays silent */ }
-        synchronized (this) { if (sounds == one) { sounds = null; one.release(); } }
+        synchronized (this) { if (sounds == one) { sounds = null; one.release(); } soundedAt = System.currentTimeMillis(); }
     }
 }

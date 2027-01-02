@@ -69,6 +69,12 @@ def register_phone_routes(app: FastAPI) -> None:
             return JSONResponse({"error": "no app here"}, status_code=404)
         return FileResponse(phone_app_runtime.APK, media_type="application/vnd.android.package-archive", filename="cepuk.apk", headers={"Cache-Control": "no-store"})
 
+    @router.get(phone_app_runtime.BEFORE_FILE)
+    def app_before():
+        if "before" not in phone_app_runtime.version():
+            return JSONResponse({"error": "no app here"}, status_code=404)
+        return FileResponse(phone_app_runtime.BEFORE, media_type="application/vnd.android.package-archive", filename="cepuk_before.apk", headers={"Cache-Control": "no-store"})
+
     @router.get(phone_app_runtime.PATH + "/version")
     def app_version():
         return phone_app_runtime.version()

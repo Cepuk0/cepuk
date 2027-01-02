@@ -1,5 +1,33 @@
 [
  {
+  "version": "1.1.16",
+  "date": "02.01.2027",
+  "ru": [
+   "Приложение на телефоне обновляется одной кнопкой: настройки приложения, «Обновить приложение». Оно спросит перед заменой, и прежнюю версию можно вернуть. С версии 1.9 перейдите один раз вручную: настройки, «Доступ», «Cepuk на телефоне», скачайте и поставьте поверх. Вход останется.",
+   "Карта ваших устройств теперь паутинка поверх экрана: дважды быстро нажмите круглый значок. Нажатие на компьютер сразу открывает его экран, и видно, к какому из них идёт путь.",
+   "Три быстрых касания круглого значка открывают чат.",
+   "Видно, защищён ли путь: замочек означает шифрование, оранжевая линия означает «без шифрования, только внутри дома». Cepuk и компьютер, на котором он живёт, стоят рядом.",
+   "Во время звонка помощник молчит и ничего не нажимает, а после продолжает.",
+   "Приложения можно называть так, как они подписаны на вашем телефоне. Чтобы просто открыть переписку, согласие больше не нужно; перед отправкой Cepuk спрашивает, как и раньше."
+  ],
+  "de": [
+   "Die App auf dem Handy erneuert sich mit einem Knopf: Einstellungen der App, „App erneuern“. Sie fragt vorher, und die Version davor lässt sich zurückholen. Von Version 1.9 geht es einmal von Hand: Einstellungen, „Zugriff“, „Cepuk auf dem Handy“, herunterladen und darüber installieren. Die Anmeldung bleibt.",
+   "Die Karte eurer Geräte ist jetzt ein Netz über dem Bildschirm: zweimal schnell auf das runde Zeichen tippen. Ein Tipp auf einen Computer öffnet gleich seinen Bildschirm, und man sieht, zu welchem der Weg führt.",
+   "Dreimal schnell auf das runde Zeichen tippen öffnet den Chat.",
+   "Man sieht, ob ein Weg geschützt ist: Das Schloss heißt verschlüsselt, die orange Linie heißt „ohne Verschlüsselung, nur im Haus“. Cepuk und der Computer, auf dem er lebt, stehen nebeneinander.",
+   "Während eines Anrufs schweigt der Helfer und drückt nichts, danach macht er weiter.",
+   "Apps könnt ihr so nennen, wie sie auf eurem Handy heißen. Um einen Chat nur zu öffnen, braucht es kein Ja mehr; vor dem Senden fragt Cepuk wie bisher."
+  ],
+  "en": [
+   "The app on the phone updates itself with one button: settings of the app, “Update the app”. It asks first, and the version before can be brought back. From version 1.9 it takes one step by hand: settings, “Access”, “Cepuk on the phone”, download it and install it over the old one. You stay signed in.",
+   "The map of your devices is now a net over the screen: touch the round sign twice quickly. A touch on a computer opens its screen at once, and you see which one the way leads to.",
+   "Three quick touches on the round sign open the chat.",
+   "You see whether a way is protected: the lock means encrypted, the orange line means “not encrypted, only inside the house”. Cepuk and the computer he lives on stand side by side.",
+   "During a call the helper keeps silent and presses nothing; afterwards he goes on.",
+   "Apps can be called by the name they have on your phone. Just opening a chat needs no yes any more; before sending Cepuk asks as before."
+  ]
+ },
+ {
   "version": "1.1.15",
   "date": "31.12.2026",
   "ru": [

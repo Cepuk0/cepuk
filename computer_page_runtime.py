@@ -38,6 +38,12 @@ WORDS: Dict[str, Dict[str, str]] = {
            "s_locked": "The screen is locked: somebody has to sign in to Windows first.", "s_asks": "Windows asks there for the rights of an administrator. Only a person at that computer can press yes.", "lost": "No connection to Cepuk. I keep trying…", "big": "Zoom and move with two fingers.",
            "get": "Download the program for this computer", "get_hint": "Windows asks whether you trust the file: it comes from your Cepuk. The program shows a code for the phone. The phone sees the screen; it and Cepuk can press there only after a separate “Allow” on this computer. One always sees there that somebody looks, with “Stop” beside it."},
 }
+for _language, _more in {
+    "ru": {"home_safe": "домашняя сеть, защищена", "all_safe": "Все пути зашифрованы.", "some_open": "Оранжевый путь: без шифрования, только внутри дома.", "first": "подключить", "needs_app": "Для этого устройства нужно приложение Cepuk 2.7 или новее: его открывает отпечаток или PIN телефона.", "ask_password": "В первый раз нужен пароль этого компьютера. Он проверяется сразу и нигде не хранится. Потом хватит отпечатка или PIN телефона.", "ask_login": "В первый раз нужны имя и пароль входа в этот Mac. Они хранятся дома зашифрованными, ключ есть только у этого телефона. Потом хватит отпечатка или PIN телефона.", "ask_code": "Код сейчас появится на экране этого устройства. Введи его здесь. Потом хватит отпечатка или PIN телефона.", "user": "Имя на этом компьютере", "secret": "Пароль или код", "not_now": "Не сейчас", "open": "Открыть", "wake": "Разбудить", "s_closed": "Закрыто. Нажми «Открыть»: телефон попросит отпечаток или PIN.", "s_asleep": "Экран этого устройства спит.", "no_lock": "На телефоне нет блокировки экрана. Включи её в настройках телефона, тогда откроется.", "p_wrong": "Не подходит. Проверь и введи ещё раз.", "p_wait": "Слишком много попыток. Подожди 15 минут.", "p_away": "Устройство сейчас не отвечает."},
+    "de": {"home_safe": "Heimnetz, geschützt", "all_safe": "Alle Wege sind verschlüsselt.", "some_open": "Oranger Weg: unverschlüsselt, nur im eigenen Heimnetz.", "first": "verbinden", "needs_app": "Für dieses Gerät braucht es die Cepuk-App 2.7 oder neuer: Der Fingerabdruck oder die PIN des Telefons öffnet es.", "ask_password": "Beim ersten Mal braucht es das Passwort dieses Computers. Es wird sofort geprüft und nirgends gespeichert. Danach genügt der Fingerabdruck oder die PIN des Telefons.", "ask_login": "Beim ersten Mal braucht es Name und Passwort von diesem Mac. Sie liegen verschlüsselt zu Hause, den Schlüssel hat nur dieses Telefon. Danach genügt der Fingerabdruck oder die PIN des Telefons.", "ask_code": "Der Code erscheint gleich auf dem Bildschirm dieses Geräts. Gib ihn hier ein. Danach genügt der Fingerabdruck oder die PIN des Telefons.", "user": "Name auf diesem Computer", "secret": "Passwort oder Code", "not_now": "Nicht jetzt", "open": "Öffnen", "wake": "Aufwecken", "s_closed": "Geschlossen. Tippe auf „Öffnen“: Das Telefon fragt nach Fingerabdruck oder PIN.", "s_asleep": "Der Bildschirm dieses Geräts schläft.", "no_lock": "Das Telefon hat keine Bildschirmsperre. Schalte sie in den Einstellungen ein, dann geht es auf.", "p_wrong": "Das passt nicht. Prüfe es und gib es noch einmal ein.", "p_wait": "Zu viele Versuche. Warte 15 Minuten.", "p_away": "Das Gerät antwortet gerade nicht."},
+    "en": {"home_safe": "home network, protected", "all_safe": "All ways are encrypted.", "some_open": "Orange way: not encrypted, only inside your home.", "first": "connect", "needs_app": "This device needs the Cepuk app 2.7 or newer: the fingerprint or PIN of the phone opens it.", "ask_password": "The first time it needs the password of this computer. It is checked at once and kept nowhere. After that the fingerprint or PIN of the phone is enough.", "ask_login": "The first time it needs the name and password of this Mac. They are kept encrypted at home, and only this phone has the key. After that the fingerprint or PIN of the phone is enough.", "ask_code": "The code will appear on the screen of this device now. Type it in here. After that the fingerprint or PIN of the phone is enough.", "user": "Name on this computer", "secret": "Password or code", "not_now": "Not now", "open": "Open", "wake": "Wake up", "s_closed": "Closed. Touch “Open”: the phone asks for your fingerprint or PIN.", "s_asleep": "The screen of this device is asleep.", "no_lock": "The phone has no screen lock. Switch one on in its settings, then this opens.", "p_wrong": "That does not fit. Check it and type it again.", "p_wait": "Too many tries. Wait 15 minutes.", "p_away": "The device does not answer right now."},
+}.items():
+    WORDS[_language].update(_more)
 
 _LOOK = """:root{color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;padding:20px 14px;background:#0b0b0b;color:#eee;font:17px/1.5 system-ui,sans-serif}main{max-width:62rem;margin:0 auto}
@@ -58,7 +64,7 @@ input{font:600 1.35rem ui-monospace,monospace;letter-spacing:.1em;text-transform
 #map{display:block;width:100%;max-width:26rem;margin:0 auto}#map text{fill:#eee;font:600 14px system-ui,sans-serif;text-anchor:middle}#map .word{fill:#9aaab1;font-weight:400;font-size:12.5px}#map .way{fill:#bfeefa;font-weight:400;font-size:13px;text-anchor:start}
 .line{fill:none;stroke:#3f7885;stroke-width:2}.line.on{stroke:#5fdcf5}.line.off{stroke:#47555b;stroke-dasharray:3 7}.line.seen{stroke:#4a7480;stroke-dasharray:3 7}.line.busy{stroke-width:3.5}.run{fill:#fff}.halo{fill:#0c1a20;stroke:#5fdcf5;stroke-opacity:.5}
 .node rect{fill:#11222a;stroke:#4a8796;stroke-width:1.5}.node path{fill:none;stroke:#d8f8ff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.node.on rect,.node.me rect{stroke:#5fdcf5}.node.live rect,.node.me rect{fill:#14505f}.node.off rect{stroke:#47555b;stroke-dasharray:4 4;fill:#0e1417}.node.off path{stroke:#6f838b}
-.node[role=button]{cursor:pointer}.node:focus{outline:none}.node:focus-visible rect{stroke:#fff;stroke-width:3}@media(prefers-reduced-motion:reduce){.run{display:none}}.told{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.line.open{stroke:#ffb85c}.place{fill:#5fdcf514;stroke:#5fdcf555}.lock circle{fill:#08121a;stroke:#5fdcf5;stroke-width:1.3}.lock rect{fill:#5fdcf5}.lock path{fill:none;stroke:#5fdcf5;stroke-width:1.5}.lock.open circle,.lock.open path{stroke:#ffb85c}.lock.open rect{fill:#ffb85c}#ways{text-align:center;margin:6px 0 0;color:#5fdcf5}#ways.open{color:#ffb85c}.node[role=button]{cursor:pointer}.node:focus{outline:none}.node:focus-visible rect{stroke:#fff;stroke-width:3}@media(prefers-reduced-motion:reduce){.run{display:none}}.told{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px}"""
 
 _SCRIPT = """const W = __WORDS__; const $ = (id) => document.getElementById(id);
@@ -67,10 +73,14 @@ $("how").textContent = W.how.replace("{page}", location.origin + "/computers");
 if ($("get")) $("get").href = "/computer/Cepuk-Computer.cmd?home=" + encodeURIComponent(location.origin);
 const NS = "http://www.w3.org/2000/svg", ICONS = {
   phone: "M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2",
+  server: "M2 6.5h11v8.5H2zM7.5 15v4M5 19h5M16 4h6v4.5h-6zM16 9.8h6v4.5h-6zM16 15.6h6v4.5h-6zM17.8 6.2h.1M17.8 12h.1M17.8 17.8h.1",
   computer: "M5.5 5h13A1.5 1.5 0 0 1 20 6.5V16H4V6.5A1.5 1.5 0 0 1 5.5 5zM2 19h20",
+  tv: "M4 5h16A1.5 1.5 0 0 1 21.5 6.5v9A1.5 1.5 0 0 1 20 17H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 5zM12 17v3M8 20h8",
+  tablet: "M5 3h14a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 19 21H5a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 5 3zM11 18h2",
   router: "M5 13h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM7 16.5h.01M10.5 16.5h.01M8.5 9a5 5 0 0 1 7 0M6 6.3a8.6 8.6 0 0 1 12 0"};
 function part(kind, set, text) { const one = document.createElementNS(NS, kind); for (const key in set) one.setAttribute(key, set[key]); if (text !== undefined) one.textContent = text; return one; }
-let lastMap = "", all = null; const inApp = /CepukApp[/](1[.][5-9]|1[.][0-9][0-9]|[2-9])/.test(navigator.userAgent);  // an older app does not know the way back to the helper
+const KIND = {server: "server", tv: "tv", tablet: "tablet", phone: "phone"};
+let lastMap = "", all = null; const canLock = /CepukApp[/](2[.][7-9]|2[.][1-9][0-9]|[3-9])/.test(navigator.userAgent); const canFar = /CepukApp[/](2[.][8-9]|2[.][1-9][0-9]|[3-9])/.test(navigator.userAgent); const inApp = /CepukApp[/](1[.][5-9]|1[.][0-9][0-9]|[2-9])/.test(navigator.userAgent);  // an older app does not know the way back to the helper
 function short(name, most) { return name.length > most ? name.slice(0, most - 1) + "…" : name; }
 function draw() {
   if (!all) return;
@@ -82,6 +92,7 @@ function draw() {
     if (look.includes("busy")) for (let n = 0; n < 3; n++) { const dot = part("circle", {r: 3.5, class: "run"}); dot.append(part("animateMotion", {dur: "1.8s", begin: -n * 0.6 + "s", repeatCount: "indefinite", path: `M${x2} ${y2}L${x1} ${y1}`})); lines.append(dot); }
     if (word) lines.append(part("text", {x: x1 + 14, y: (y1 + y2) / 2 + 5, class: "way"}, word));
   };
+  const lock = (x, y, shut) => { const one = part("g", {transform: `translate(${x} ${y})`, class: "lock" + (shut ? "" : " open")}); one.append(part("circle", {r: 10}), part("rect", {x: -4.5, y: -0.5, width: 9, height: 6.5, rx: 1.4}), part("path", {d: shut ? "M-3 -0.5V-3a3 3 0 0 1 6 0V-0.5" : "M1 -0.5V-3a3 3 0 0 1 6 0V-1.5"})); nodes.append(one); };
   const node = (x, y, icon, name, word, look, touch) => {
     const one = part("g", {class: "node " + look, transform: `translate(${x} ${y})`});
     one.append(part("rect", {x: -28, y: -28, width: 56, height: 56, rx: 16}), part("path", {d: ICONS[icon], transform: "translate(-18 -18) scale(1.5)"}),
@@ -90,27 +101,42 @@ function draw() {
     nodes.append(one);
   };
   const busy = Boolean(watched), flow = busy ? " busy" : "", way = all.me.way; let y = 40;
+  const sure = way === "tunnel" || way === "here" || all.me.safe, own = all.computers.find((one) => one.kind === "server") || (all.offers || []).find((one) => one.kind === "server"), cx = own ? 128 : mid;
   if (way !== "here") {
     node(mid, y, /Windows|Mac|Linux/.test(all.me.name) ? "computer" : "phone", all.me.name === "?" ? W.this_one : all.me.name, W.this_one, "me", inApp ? () => { location.href = "cepuk://assistant/here"; } : null); says.push(all.me.name + " (" + W.this_one + ")");
-    if (way === "tunnel") { line(mid, y + 72, mid, y + 122, "on" + flow, "🔒 " + W.w_tunnel); y += 150; node(mid, y, "router", W.router, W.router_word, ""); says.push(W.w_tunnel, W.router); line(mid, y + 72, mid, y + 112, "on" + flow, W.w_home); y += 160; }
-    else { line(mid, y + 72, mid, y + 122, "on" + flow, way === "home" ? W.w_home : ""); y += 170; if (way === "home") says.push(W.w_home); }
+    if (way === "tunnel") { line(mid, y + 72, mid, y + 122, "on" + flow, "🔒 " + W.w_tunnel); y += 150; node(mid, y, "router", W.router, W.router_word, ""); says.push(W.w_tunnel, W.router); line(mid, y + 72, cx, y + (own ? 130 : 112), "on" + flow, W.w_home); y += own ? 178 : 160; }
+    else {
+      const low = own ? 138 : 122, at = y + 72 + (low - 72) / 2, x = (mid + cx) / 2 - (own ? 12 : 0), says_way = way === "home" ? (sure ? W.home_safe : W.w_home) : "";
+      line(mid, y + 72, cx, y + low, "on" + flow + (sure ? "" : " open"), ""); lock(x, at, sure); if (says_way) says.push(says_way);
+      if (own) says_way.split(", ").forEach((word, n, all_) => lines.append(part("text", {x: x - 17, y: at + (all_.length === 1 ? 5 : -2 + 16 * n), class: "way", style: "text-anchor:end"}, word)));
+      else lines.append(part("text", {x: x + 17, y: at + 5, class: "way"}, says_way));
+      y += low + 48;
+    }
   } else y += 14;
-  const c = y; nodes.append(part("circle", {cx: mid, cy: c, r: 50, class: "halo"}), part("image", {href: "/brand/icon_full_192.png", x: mid - 46, y: c - 46, width: 92, height: 92, "clip-path": "circle(46px at 46px 46px)"}));
-  nodes.append(part("text", {x: mid, y: c + 72, class: "name"}, "Cepuk"), part("text", {x: mid, y: c + 89, class: "word"}, way === "here" ? W.server_here : W.server)); says.push("Cepuk, " + W.server);
-  const rest = all.computers.map((one) => ({icon: "computer", name: one.name, computer: one, word: watched && watched.id === one.id ? W.watching : one.here ? (one.way === "tunnel" ? W.w_far : W.here) : W.away_short, look: one.here ? "on" : "off"}))
+  const c = y; if (own) lines.append(part("rect", {x: 62, y: c - 66, width: 250, height: 168, rx: 34, class: "place"}));
+  nodes.append(part("circle", {cx: cx, cy: c, r: 50, class: "halo"}), part("image", {href: "/brand/icon_full_192.png", x: cx - 46, y: c - 46, width: 92, height: 92, "clip-path": "circle(46px at 46px 46px)"}));
+  nodes.append(part("text", {x: cx, y: c + 72, class: "name"}, "Cepuk"), part("text", {x: cx, y: c + 89, class: "word"}, way === "here" ? W.server_here : W.server)); says.push("Cepuk, " + W.server);
+  const seenAs = (one) => ({icon: KIND[one.kind] || "computer", name: one.name, computer: one, safe: one.safe, word: watched && watched.id === one.id ? W.watching : one.here ? (one.way === "tunnel" ? W.w_far : W.here) : W.away_short, look: one.here ? "on" : "off"});
+  const offered = (one) => ({icon: KIND[one.kind] || "computer", name: one.name, offer: one, safe: one.safe, word: one.here ? W.first : W.away_short, look: one.here ? "seen" : "off"});
+  const opens = (one) => one.computer && one.computer.here ? () => watch(one.computer) : one.offer && one.offer.here ? () => asks(one.offer) : null; let open = sure ? 0 : 1;
+  const locks = (one, x, at) => { if (!(one.computer || one.offer) || one.look === "off") return; if (!one.safe) open++; lock(x + 26, at - 26, Boolean(one.safe)); };
+  if (own) { const one = own.ask ? offered(own) : seenAs(own), live = watched && watched.id === own.id; line(cx + 50, c, 222, c, one.look + (live ? " busy" : ""), ""); node(250, c, one.icon, one.name, one.word, one.look + (live ? " live" : ""), opens(one)); locks(one, 250, c); says.push(one.name + ", " + one.word); }
+  const rest = all.computers.filter((one) => one !== own).map(seenAs)
+    .concat((all.offers || []).filter((one) => one !== own).map(offered))
     .concat(all.phones.map((one) => ({icon: "phone", name: one.name, word: W.seen.replace("{day}", new Date(one.seen * 1000).toLocaleDateString(document.documentElement.lang, {day: "numeric", month: "numeric"})), look: "seen"}))).slice(0, 5);  // more would not be a picture any more; every computer stands in the list below
   const rows = rest.length ? [rest.slice(0, 3), rest.slice(3)].filter((row) => row.length) : [];
   let low = c + 100;
   rows.forEach((row, r) => { const at = c + 178 + r * 130; row.forEach((one, n) => {
-    const x = r === 0 ? 360 * (n + 0.5) / row.length : [120, 240][n], live = watched && one.computer && watched.id === one.computer.id;
-    if (r === 0) line(mid, c + 98, x, at - 30, one.look + (live ? " busy" : ""), ""); else lines.append(part("path", {d: `M${mid} ${c + 98}L${x} ${c + 140}L${x} ${at - 30}`, class: "line " + one.look + (live ? " busy" : "")}));  // straight from Cepuk, between the others
-    node(x, at, one.icon, one.name, one.word, one.look + (live ? " live" : ""), one.computer && one.computer.here ? () => watch(one.computer) : null); says.push(one.name + ", " + one.word); }); low = at + 76; });
-  map.setAttribute("viewBox", `0 0 360 ${low}`); $("told").textContent = says.join(" → ");
+    const x = r === 0 ? 360 * (n + 0.5) / row.length : [120, 240][n], bare_ = (one.computer || one.offer) && one.look !== "off" && !one.safe ? " open" : "", live = watched && one.computer && watched.id === one.computer.id;
+    if (r === 0) line(cx, c + 98, x, at - 30, one.look + bare_ + (live ? " busy" : ""), ""); else lines.append(part("path", {d: `M${cx} ${c + 98}L${x} ${c + 140}L${x} ${at - 30}`, class: "line " + one.look + bare_ + (live ? " busy" : "")}));  // straight from Cepuk, between the others
+    node(x, at, one.icon, one.name, one.word, one.look + (live ? " live" : ""), opens(one)); locks(one, x, at); says.push(one.name + ", " + one.word); }); low = at + 76; });
+  map.setAttribute("viewBox", `0 0 360 ${low}`); says.push(open ? W.some_open : W.all_safe); $("told").textContent = says.join(" → "); $("ways").textContent = open ? W.some_open : W.all_safe; $("ways").className = open ? "open" : "";
   $("touch").textContent = inApp ? W.touch_app : W.touch; $("touch").hidden = !inApp && !all.computers.some((one) => one.here);
 }
 function button(text, what, main) { const b = document.createElement("button"); b.type = "button"; b.textContent = text; if (main) b.className = "main"; b.onclick = what; return b; }
 async function list() {
   try { all = await (await fetch("/computers/list")).json(); } catch (e) { return; }
+  if (add) { const one = (all.offers || []).find((o) => o.id === add); add = null; if (one) asks(one); }
   draw(); $("none").hidden = all.computers.length > 0; const rows = $("rows"); rows.textContent = "";
   for (const one of all.computers) {
     const row = document.createElement("li"), name = document.createElement("span"), dot = document.createElement("span"), soft = document.createElement("span"), both = document.createElement("span");
@@ -175,7 +201,33 @@ $("control").onclick = async () => { if (!watched) return; const got = await pos
 $("type").onclick = () => { const on = $("letters").hidden; $("letters").hidden = $("keys").hidden = !on; allowed(may); place(); if (on) $("text").focus(); };
 $("letters").onsubmit = (e) => { e.preventDefault(); const text = $("text").value; if (text) act({kind: "text", text}); else act({kind: "key", key: "enter"}); $("text").value = ""; };
 for (const [key, sign] of [["enter", "⏎"], ["back", "⌫"], ["tab", "Tab"], ["escape", "Esc"], ["left", "←"], ["up", "↑"], ["down", "↓"], ["right", "→"], ["page_up", "⇞"], ["page_down", "⇟"], ["delete", "Del"], ["win", "Win"], ["all", W.k_all], ["copy", W.k_copy], ["paste", W.k_paste], ["undo", W.k_undo]]) { const b = button(sign, () => act({kind: "key", key})); b.setAttribute("aria-label", W["k_" + key] || key.replace("_", " ")); b.onpointerdown = (e) => e.preventDefault(); $("keys").append(b); }
-async function watch(one) {
+// ---- the first time the device itself is asked
+let asking = null;
+function asks(one) {
+  asking = one; $("proof").hidden = false; $("proof_name").textContent = one.name; $("proof_wrong").hidden = true; $("proof_user").hidden = one.ask !== "login"; $("proof_secret").value = "";
+  $("proof_why").textContent = !canLock ? W.needs_app : one.ask === "code" ? W.ask_code : one.ask === "login" ? W.ask_login : W.ask_password;
+  $("proof_form").hidden = !canLock; $("proof_secret").type = one.ask === "code" ? "text" : "password"; $("proof").scrollIntoView({block: "center"});
+  if (canLock && one.ask === "code") post("prove/" + one.id, {});  // it shows its code now
+  if (canLock) (one.ask === "login" ? $("proof_user") : $("proof_secret")).focus();
+}
+$("proof_not").onclick = () => { asking = null; $("proof").hidden = true; $("proof_secret").value = ""; };
+$("proof_form").onsubmit = async (e) => {
+  e.preventDefault(); const one = asking, go = $("proof_go"); if (!one) return; go.disabled = true; $("proof_wrong").hidden = true;
+  const got = await post("prove/" + one.id, {name: $("proof_user").value.trim(), secret: $("proof_secret").value}); go.disabled = false;
+  if (got && got.ok) { $("proof_not").click(); await list(); const mine = all && all.computers.find((c) => c.name === one.name && c.kind === one.kind); if (mine) watch(mine); return; }
+  let why = "away"; try { why = (await got.json()).why; } catch (e) { } $("proof_secret").value = ""; $("proof_wrong").textContent = W["p_" + why] || W.p_away; $("proof_wrong").hidden = false; };
+let lockOf = 0, add = new URLSearchParams(location.search).get("add");
+function opensLock() { location.href = "cepuk://lock"; }
+window.cepukLock = (how) => { if (!watched) return; if (how === "ok") { $("said").textContent = W.waits; $("open").hidden = true; } else if (how === "prove") { const one = watched; stop(true); fetch("/computers/" + one.id + "/leave", {method: "POST"}).then(list); } else { $("said").textContent = how === "none" ? W.no_lock : W.s_closed; } };
+$("open").onclick = opensLock; $("wake").onclick = () => { if (watched) post(watched.id + "/wake"); };
+let farFor = 0;
+window.cepukFar = () => { clearTimeout(farFor); farFor = 0; };  // the app shows it itself, so that its net leads to this screen
+function watch(one) {
+  if (!canFar || bare) { shows(one); return; }
+  clearTimeout(farFor); farFor = setTimeout(() => { farFor = 0; shows(one); }, 900);  // no round sign there: this page shows it
+  location.href = "cepuk://far/" + one.id + "?name=" + encodeURIComponent(one.name);
+}
+async function shows(one) {
   watched = one; const mine = ++turn; draw(); zoom = 1; asked = 0; may = false; allowed(Boolean(one.control)); $("name").textContent = one.name; $("live").hidden = false; document.documentElement.style.overflow = "hidden"; pic.hidden = true; $("said").textContent = W.waits; if (!bare) $("stop").focus({preventScroll: true});
   let number = "";
   while (watched === one && mine === turn) {
@@ -187,10 +239,11 @@ async function watch(one) {
       const state = got.headers.get("X-Cepuk-State"), now = got.headers.get("X-Cepuk-Number"), answer = got.headers.get("X-Cepuk-Answer");
       if (asked && (answer === "no" || Date.now() - asked > 60000)) { asked = 0; $("said").textContent = W.refused; }
       allowed(got.headers.get("X-Cepuk-Control") === "1");
+      if (got.status === 200) $("open").hidden = $("wake").hidden = true;
       if (got.status === 200 && now !== number) {
         const next = URL.createObjectURL(await got.blob()); if (mine !== turn) { URL.revokeObjectURL(next); return; }
         const old = shown; shown = next; number = now; pic.onload = () => { if (old) URL.revokeObjectURL(old); if (wide !== pic.naturalWidth || high !== pic.naturalHeight || pic.hidden) { wide = pic.naturalWidth; high = pic.naturalHeight; pic.hidden = false; if (!asked) $("said").textContent = may ? W.steers : W.big; } place(); }; pic.src = next;
-      } else if (got.status === 204) { pic.hidden = true; $("said").textContent = W["s_" + state] || (asked ? $("said").textContent : W.waits); }
+      } else if (got.status === 204) { pic.hidden = true; $("open").hidden = !(state === "closed" && canLock); if (state === "closed" && canLock && lockOf !== mine) { lockOf = mine; opensLock(); } $("wake").hidden = !(state === "asleep" && may); $("said").textContent = state === "closed" && !canLock ? W.needs_app : W["s_" + state] || (asked ? $("said").textContent : W.waits); }
     } catch (e) { $("said").textContent = W.lost; pic.hidden = true; }
     await new Promise((go) => setTimeout(go, may ? 250 : 600));
   }
@@ -216,7 +269,10 @@ def page(language: str, on_windows: bool) -> str:
     get = (f'<section class="card lit"><h2>{w["get"]}</h2><p class="soft">{w["get_hint"]}</p><p><a class="get main" id="get" href="#">{w["get"]}</a></p></section>') if on_windows else ""
     words = json.dumps(WORDS[language], ensure_ascii=False).replace("<", "\\u003c")
     html = (f'<!doctype html><html lang="{language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{w["title"]}</title><style>{_LOOK}</style></head><body>\n'
-            f'<main><h1>{w["title"]}</h1><section class="card"><svg id="map" viewBox="0 0 360 200" aria-describedby="told"></svg><p class="told" id="told"></p><p class="soft" id="touch" style="text-align:center;margin:8px 0 0" hidden>{w["touch"]}</p></section>'
+            f'<main><h1>{w["title"]}</h1><section class="card"><svg id="map" viewBox="0 0 360 200" aria-describedby="told"></svg><p class="told" id="told"></p><p id="ways" role="note"></p><p class="soft" id="touch" style="text-align:center;margin:8px 0 0" hidden>{w["touch"]}</p></section>'
+            f'<section class="card lit" id="proof" hidden><h2 id="proof_name"></h2><p class="soft" id="proof_why"></p><form id="proof_form" autocomplete="off"><input id="proof_user" maxlength="60" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="{w["user"]}" aria-label="{w["user"]}" hidden>'
+            f'<input id="proof_secret" type="password" maxlength="200" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="{w["secret"]}" placeholder="{w["secret"]}" required><p class="wrong" id="proof_wrong" role="alert" hidden></p>'
+            f'<button class="main" id="proof_go">{w["enter"]}</button></form><p><button type="button" id="proof_not">{w["not_now"]}</button></p></section>'
             f'<section class="card"><h2>{w["list"]}</h2><p class="soft">{w["why"]}</p><p class="soft" id="none">{w["none"]}</p><ul id="rows"></ul></section>{get}'
             f'<section class="card"><h2>{w["add"]}</h2><p class="soft" id="how"></p><form id="pair"><label for="code" class="soft">{w["code"]}</label>'
             f'<input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required><p class="wrong" id="wrong" role="alert" hidden></p>'
@@ -225,6 +281,7 @@ def page(language: str, on_windows: bool) -> str:
             f'<div id="stage"><img id="picture" alt="" hidden><div id="ring" hidden></div></div><p class="soft" id="said" role="status"></p>'
             f'<form id="letters" autocomplete="off" hidden><input id="text" maxlength="500" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="{w["text"]}" placeholder="{w["text"]}"><button class="main">{w["send"]}</button></form><div id="keys" hidden></div>'
             f'<div class="tools"><button type="button" id="smaller" aria-label="{w["smaller"]}">−</button><button type="button" id="bigger" aria-label="{w["bigger"]}">+</button>'
+            f'<button type="button" class="main" id="open" hidden>{w["open"]}</button><button type="button" class="main" id="wake" hidden>{w["wake"]}</button>'
             f'<button type="button" class="main" id="control">{w["control"]}</button><button type="button" class="main" id="type" hidden>{w["keyboard"]}</button></div></section>'
             f'<script>{_SCRIPT.replace("__WORDS__", words)}</script></body></html>')
     return home_page_runtime.insert_page_header(html, language)

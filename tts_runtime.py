@@ -33,12 +33,23 @@ _DECORATION = re.compile(r"[^\w\s.,!?:;\-—…'«»\"()%/]", re.U)
 _LETTER = re.compile(r"[^\W\d_]")
 
 
+# A telephone number is said digit by digit: «+491701234567» was read as four hundred and ninety-one milliards (31.12.).
+_TELEPHONE = re.compile(r"(?<![\w.,])(?:\+|00|0)\d(?:[ /()-]{0,2}\d){7,14}(?![\w])")
+
+
+def _by_digits(found: re.Match) -> str:
+    digits = re.sub(r"\D", "", found.group())
+    groups = [digits[i:i + 3] for i in range(0, len(digits), 3)]
+    return ", ".join(" ".join(one) for one in groups)
+
+
 def words_only(text: str) -> str:
     """The text of an answer with only words left: letters, digits, spaces and the punctuation of a
     sentence survive; markdown marks, table bars, code brackets, links and paths, emoji and other
     decorations turn into a space (a pause). So "| Желтки | 2 шт. |" reads as "Желтки 2 шт." and a row
     of nothing but decorations such as "|---|---|" comes back with no letters to read."""
     s = _URL_PATH.sub(" ", _PLACE_LINE.sub(" ", str(text or "")))
+    s = _TELEPHONE.sub(_by_digits, s)
     s = s.replace("|", " ").replace("_", "")
     s = _LIST_BULLET.sub(" ", s)
     s = _DECORATION.sub(" ", s)

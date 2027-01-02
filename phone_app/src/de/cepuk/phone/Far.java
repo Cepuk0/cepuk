@@ -45,7 +45,7 @@ class Far {
         page.getSettings().setUserAgentString(page.getSettings().getUserAgentString() + " CepukApp/" + Setup.name(of));
         page.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest one) {
-                String to = String.valueOf(one.getUrl()); if (to.equals("cepuk://net")) tell.net(); else if (to.equals("cepuk://near")) close(true);
+                String to = String.valueOf(one.getUrl()); if (to.equals("cepuk://net")) tell.net(); else if (to.equals("cepuk://near")) close(true); else if (to.equals("cepuk://lock") && mine == turn) asks();
                 return true;  // this window shows one page and leads nowhere else
             }
             @Override public void onPageFinished(WebView v, String to) { if (mine == turn && page != null && !broken) { page.setVisibility(View.VISIBLE); waits.setText(""); all.setBackgroundColor(Color.BLACK); } }
@@ -69,6 +69,16 @@ class Far {
                 page.loadUrl(home + "/computers?screen=" + id);
             } });
         } }).start();
+    }
+
+    /** Android's question for the finger lies below this window, so the window steps aside for it. */
+    private void asks() {
+        final int mine = turn; all.setVisibility(View.GONE);
+        Lock.tell = new Lock.Told() { public void lock(String how) {
+            if (mine != turn || all == null) return;
+            all.setVisibility(View.VISIBLE); page.evaluateJavascript("window.cepukLock && cepukLock('" + how.replaceAll("[^a-z]", "") + "')", null);
+        } };
+        of.startActivity(new android.content.Intent(of, Lock.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     void close(boolean tells) {

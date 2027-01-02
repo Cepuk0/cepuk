@@ -49,6 +49,11 @@ def _home(request: Request) -> str:
     return said
 
 
+def _encrypted(request: Request) -> bool:
+    """Whether the caller came by https, as a server in between says it. Good for the picture of the ways, never for a right."""
+    return request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").split(",")[0].strip() == "https"
+
+
 def register_computer_routes(app: FastAPI) -> None:
     # ---------------------------------------------- the program on the computer
 
@@ -66,7 +71,7 @@ def register_computer_routes(app: FastAPI) -> None:
     @router.post("/computer/hello")
     async def hello(request: Request) -> Any:
         said = await _said(request)
-        told = screens.hello(request.headers.get(screens.HEADER, ""), str(said.get("name") or ""), said.get("code") is True, str(said.get("state") or ""), phones.address_of(request.scope))
+        told = screens.hello(request.headers.get(screens.HEADER, ""), str(said.get("name") or ""), said.get("code") is True, str(said.get("state") or ""), phones.address_of(request.scope), str(said.get("kind") or ""), _encrypted(request))
         return told if told is not None else JSONResponse(_NO, status_code=403)
 
     @router.post("/computer/picture")
@@ -112,7 +117,8 @@ def register_computer_routes(app: FastAPI) -> None:
         name = next((one["name"] for one in apps if one["id"] == me), "") or phones.kind_of(agent)
         return {"computers": [{**{key: value for key, value in one.items() if key != "address"}, "way": network_way_runtime.of(one["address"], own)}
                               for one in screens.computers(request.cookies.get(screens.COOKIE, ""))],
-                "me": {"name": name, "way": network_way_runtime.of(address, own)},
+                "offers": screens.offers(request.cookies.get(screens.COOKIE, "")),
+                "me": {"name": name, "safe": _encrypted(request), "way": network_way_runtime.of(address, own)},
                 "phones": [{"name": one["name"], "seen": int(float(one.get("seen") or 0))} for one in apps if one["id"] != me][:6]}
 
     @router.post("/computers/pair")
@@ -123,6 +129,32 @@ def register_computer_routes(app: FastAPI) -> None:
         answer = JSONResponse({"ok": True})
         answer.set_cookie(screens.COOKIE, key, max_age=phones.KEY_DAYS * 86400, httponly=True, samesite="strict", path="/computers")
         return answer
+
+    @router.post("/computers/prove/{name}")
+    async def prove(name: str, request: Request) -> Any:
+        """The first time the device itself is asked: its password, or a code from its screen. What was typed is written nowhere."""
+        said = await _said(request)
+        key, why = await run_in_threadpool(screens.prove, name, said, request.cookies.get(screens.COOKIE, ""), phones.kind_of(request.headers.get("user-agent", "")))
+        if not key:
+            return JSONResponse({"why": why}, status_code=200 if why == "shown" else 403)
+        answer = JSONResponse({"ok": True})
+        answer.set_cookie(screens.COOKIE, key, max_age=phones.KEY_DAYS * 86400, httponly=True, samesite="strict", path="/computers")
+        return answer
+
+    @router.post("/computers/challenge")
+    def challenge(request: Request) -> Any:
+        told = screens.challenge(request.cookies.get(screens.COOKIE, ""))
+        return told if told else JSONResponse(_NO, status_code=403)
+
+    @router.post("/computers/unlock")
+    async def unlock(request: Request) -> Any:
+        said = await _said(request)
+        why = await run_in_threadpool(screens.unlock, request.cookies.get(screens.COOKIE, ""), str(said.get("signature") or ""), str(said.get("public") or ""))
+        return {"ok": not why, "why": why}
+
+    @router.post("/computers/{computer}/wake")
+    def wake(computer: str, request: Request) -> Any:
+        return {"ok": screens.wake(request.cookies.get(screens.COOKIE, ""), computer)}
 
     @router.post("/computers/{computer}/look")
     def look(computer: str, request: Request) -> Any:
